@@ -126,7 +126,8 @@ Source of truth for who can do what: the **Admin levels** tab of the "Turon Admi
 - **Build order:** 1 per-project access → 2 shared applications + admin Applications page → 3 Vibe team apply page → 4 Research apply page → 5 messaging → 6 tests + security check + docs.
 - **Messaging (user sets up 2026-11-29):** email moves from Resend to a new **Gmail** account (SMTP on port 465 with an app password; also use it as Supabase Auth custom SMTP; ~500/day limit). **Telegram moves from the SG's desktop app to the TuronMUN account on a server** (chosen over a bot; warn about ban risk and keep the 30–60 s spacing). Needs api_id/api_hash from my.telegram.org and a saved login session as a secret, plus a scheduler that sends one queued message per run (check what Supabase Edge Functions / pg_cron / Vercel plan allow).
 - **Answered 2026-11-28:** decision emails: Owners only. Application questions: Leads edit them in the admin (so step 2 needs a question editor, not questions in code). CSV export: Owners only. Vibe teams: alone or up to 4; members can change until applications close.
-- **Still open:** "who starts a new round" was answered "judge"; check whether the user meant Debate rounds or a new application round (e.g. Vibe 2028). Launch step 4 (Auth Site URL) must be done before any form opens.
+- New application round (e.g. Vibe 2028): Owners only. Debate rounds on event day: Owner, Lead and **Judges** can start them.
+- Launch step 4 (Auth Site URL) must be done before any form opens.
 
 ## Suggested next steps
 1. Fill the placeholders.
