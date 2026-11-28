@@ -117,6 +117,16 @@ Animations (all off with reduced motion): first-visit hint chip + dial nudge aft
 - Mobile-first: most visitors come from Instagram/Telegram on phones.
 - No stock photos; real Turon photos only. No invented stats: every number needs a source (see "Facts used").
 
+## Admin panel for 4 projects (planned 2026-11-28, build starts 2026-11-29)
+Source of truth for who can do what: the **Admin levels** tab of the "Turon Admin Plan" sheet (https://claude.ai/artifact/6GKHSfWtvEwhhkKMgNK5j2). Re-read it before building; the user may have edited it. The **Admins** tab is a list of who holds each place.
+- **Today:** one global role per admin (`admin_users.role`, email UNIQUE); `academics` sees MUN and Debate alike. No per-project scoping.
+- **Levels:** Owner (all projects), Lead, Reviewer, Desk per project; Academics + Logistics (MUN only), Judge (Debate only). Chairs stay as now. Plan: `admin_memberships(admin, project in mun|debate|vibe|research|*, role)` + `has_project_role(project, roles)`; old `has_admin_role` keeps meaning MUN; Debate policies move to `has_project_role('debate', …)`. DB is empty, so no data to migrate.
+- **Decisions:** Leads add/remove only Reviewers + Desk in their own project (only Owners create Leads). Reviewers see full applications and can accept / waitlist / reject (**no scoring**). Desk sees name, team/committee and status only (no contact details). MUN Academics also get contact messages + form and fees. Logistics unchanged. Judges are on all rounds, can score any round and see results. **Telegram broadcasts and website text: Owners only**; Leads only open/close applications (dates; the Vibe Status switch counts as this).
+- **Applications:** one shared system for Vibe + Research (forms per round, applications with status pending/accepted/waitlisted/rejected, admin notes). **Vibe = teams** (captain applies, gets a code, teammates sign in and join with it; decision per team). **Research = text answers**, sign-in required, apply page at research.turon.one/apply served by the React app. **Debate keeps its own registration.**
+- **Build order:** 1 per-project access → 2 shared applications + admin Applications page → 3 Vibe team apply page → 4 Research apply page → 5 messaging → 6 tests + security check + docs.
+- **Messaging (user sets up 2026-11-29):** email moves from Resend to a new **Gmail** account (SMTP on port 465 with an app password; also use it as Supabase Auth custom SMTP; ~500/day limit). **Telegram moves from the SG's desktop app to the TuronMUN account on a server** (chosen over a bot; warn about ban risk and keep the 30–60 s spacing). Needs api_id/api_hash from my.telegram.org and a saved login session as a secret, plus a scheduler that sends one queued message per run (check what Supabase Edge Functions / pg_cron / Vercel plan allow).
+- **Still open:** who sends decision emails; who edits application questions (suggested: in code for round 1); who starts a new round; who can export CSV; Vibe team size, member changes after applying, solo teams. Launch step 4 (Auth Site URL) must be done before any form opens.
+
 ## Suggested next steps
 1. Fill the placeholders.
 2. Move photos and fonts into the repo (self-host), then tighten the CSP.
