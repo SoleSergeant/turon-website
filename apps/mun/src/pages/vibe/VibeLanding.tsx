@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { MotionConfig, motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Instagram, Send } from 'lucide-react';
 import { useContent } from '@/content/store';
+import { useVibePath } from './paths';
 
 /**
  * Vibe Turon landing (vibe.turon.one, and /vibe on the app host).
@@ -15,13 +17,16 @@ import { useContent } from '@/content/store';
 
 type Status = 'coming_soon' | 'open' | 'finished';
 
-/** Which state the page is in. "open" needs a link and an unexpired deadline. */
+/**
+ * Which state the page is in. "open" needs an unexpired deadline; with no
+ * Registration link the Register button goes to the built-in /apply form.
+ */
 export function useVibeState() {
   const v = useContent('vibe');
   const deadline = v.registration_deadline ? new Date(v.registration_deadline) : null;
   const beforeDeadline = !deadline || isNaN(deadline.getTime()) || Date.now() < deadline.getTime();
   let status = (['coming_soon', 'open', 'finished'].includes(v.status) ? v.status : 'coming_soon') as Status;
-  if (status === 'open' && (!v.registration_url || !beforeDeadline)) status = 'coming_soon';
+  if (status === 'open' && !beforeDeadline) status = 'coming_soon';
   return status;
 }
 
@@ -60,6 +65,7 @@ export default function VibeLanding() {
   const v = useContent('vibe');
   const general = useContent('general');
   const status = useVibeState();
+  const path = useVibePath();
   const telegram = v.telegram_url || general.telegram_url;
   const instagram = v.instagram_url || general.instagram_url;
 
@@ -100,12 +106,20 @@ export default function VibeLanding() {
         {label}
       </a>
     ) : null;
-  const registerLink = (className: string, tabIndex?: number) => (
-    <a href={v.registration_url} target="_blank" rel="noopener noreferrer" className={`group ${className}`} tabIndex={tabIndex}>
-      {v.register_button}
-      <ArrowRight aria-hidden className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-    </a>
-  );
+  const registerLink = (className: string, tabIndex?: number) => {
+    const inner = (
+      <>
+        {v.register_button}
+        <ArrowRight aria-hidden className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+      </>
+    );
+    // No external link set: the built-in apply form.
+    return v.registration_url ? (
+      <a href={v.registration_url} target="_blank" rel="noopener noreferrer" className={`group ${className}`} tabIndex={tabIndex}>{inner}</a>
+    ) : (
+      <Link to={path('/apply')} className={`group ${className}`} tabIndex={tabIndex}>{inner}</Link>
+    );
+  };
   const mainButton = (className: string, tabIndex?: number) =>
     status === 'open' ? registerLink(className, tabIndex) : telegramLink(className, undefined, tabIndex);
 

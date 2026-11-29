@@ -17,7 +17,8 @@ import '@/styles/mobile.css';
 // Route guards stay eager — they're tiny and run before any page renders.
 import AdminRoute from "./components/admin/AdminRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
-import CheckInRoute from "./components/admin/CheckInRoute";
+import { useAdminRole } from "./hooks/useAdminRole";
+import type { Access, Level } from "./lib/adminNav";
 import ChairRoute from "./components/chair/ChairRoute";
 
 import SplashScreen from "./components/ui/SplashScreen";
@@ -78,6 +79,9 @@ const FormSettings = lazy(() => import("./pages/admin/FormSettings"));
 const AdminAccounts = lazy(() => import("./pages/admin/AdminAccounts"));
 const Seasons = lazy(() => import("./pages/admin/Seasons"));
 const ActivityLog = lazy(() => import("./pages/admin/ActivityLog"));
+const ProgramApplications = lazy(() => import("./pages/admin/ProgramApplications"));
+const ProgramRoundSettings = lazy(() => import("./pages/admin/ProgramRound"));
+const ProgramCheckIn = lazy(() => import("./pages/admin/ProgramCheckIn"));
 
 // Delegate dashboard
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -96,6 +100,9 @@ const DebateLogin = lazy(() => import("./pages/debate/DebateLogin"));
 const DebateRegister = lazy(() => import("./pages/debate/DebateRegister"));
 // Vibe Turon (vibe.turon.one)
 const VibeLanding = lazy(() => import("./pages/vibe/VibeLanding"));
+const VibeApply = lazy(() => import("./pages/vibe/VibeApply"));
+// Turon Research apply form (research.turon.one/apply)
+const ResearchApply = lazy(() => import("./pages/research/ResearchApply"));
 
 const ChairLogin = lazy(() => import("./pages/chair/ChairLogin"));
 const ChairDashboardLayout = lazy(() => import("./pages/dashboard/ChairDashboard"));
@@ -120,7 +127,7 @@ const queryClient = new QueryClient({
 });
 
 /** Turon Debate and Vibe Turon pages on the main host: light, no MUN splash. */
-const isProjectPath = () => /^\/(debat|vibe)(\/|$)/.test(window.location.pathname);
+const isProjectPath = () => /^\/(debat|vibe|research)(\/|$)/.test(window.location.pathname);
 
 // Lightweight fallback while a route chunk is being fetched. Navy on the
 // public site so pages don't flash white; the admin, chair and Turon Debate
@@ -201,6 +208,21 @@ const ScrollToTop = () => {
   return null;
 };
 
+// Certificates sits in two menus: MUN lead/academics and Debate lead.
+const CertificatesRoute = ({ children }: { children: ReactNode }) => {
+  const { can, loading } = useAdminRole();
+  if (loading) return <AdminRoute project="mun" roles={['lead', 'academics']}>{children}</AdminRoute>;
+  return can('debate', ['lead'])
+    ? <AdminRoute project="debate" roles={['lead']}>{children}</AdminRoute>
+    : <AdminRoute project="mun" roles={['lead', 'academics']}>{children}</AdminRoute>;
+};
+
+// A path this app doesn't serve on this host (research.turon.one): load the static site.
+const LeaveApp = ({ to }: { to: string }) => {
+  useEffect(() => { window.location.replace(to); }, [to]);
+  return null;
+};
+
 // Old admin address → new one, keeping the query (?stage=…, ?subdomain=…).
 const KeepQueryRedirect = ({ to }: { to: string }) => {
   const { search } = useLocation();
@@ -230,41 +252,53 @@ const App = () => {
 
   const renderRoutes = () => {
     if (subdomain === 'admin') {
+      // Who may open each page: docs/ADMIN_V2_SPEC.md section 1, the same pairs as src/lib/adminNav.ts.
+      const MUN_ACADEMIC = ['lead', 'academics'] as Level[];
+      const gate = (project: Access['project'], roles: Level[], page: ReactNode) => <AdminRoute project={project} roles={roles}>{page}</AdminRoute>;
+      const owner = (page: ReactNode) => gate('all', ['owner'], page);
       return (
         <Routes>
           <Route path="/" element={<AdminLogin />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-          <Route path="/committees" element={<AdminRoute allow={['sg','academics']}><AdminCommittees /></AdminRoute>} />
-          <Route path="/schedule" element={<AdminRoute allow={['sg','academics']}><AdminSchedule /></AdminRoute>} />
-          <Route path="/resources" element={<AdminRoute allow={['sg','academics']}><AdminResources /></AdminRoute>} />
+          <Route path="/dashboard" element={gate('mun', ['lead', 'academics', 'logistics'], <AdminDashboard />)} />
+          <Route path="/committees" element={gate('mun', MUN_ACADEMIC, <AdminCommittees />)} />
+          <Route path="/schedule" element={gate('mun', MUN_ACADEMIC, <AdminSchedule />)} />
+          <Route path="/resources" element={gate('mun', MUN_ACADEMIC, <AdminResources />)} />
           <Route path="/applications" element={<KeepQueryRedirect to="/delegates" />} />
-          <Route path="/messages" element={<AdminRoute allow={['sg']}><AdminMessages /></AdminRoute>} />
-          <Route path="/telegram" element={<AdminRoute allow={['sg','academics']}><AdminTelegram /></AdminRoute>} />
-          <Route path="/delegates" element={<AdminRoute allow={['sg','academics']}><Delegates /></AdminRoute>} />
-          <Route path="/allocation" element={<AdminRoute allow={['sg','academics']}><Allocation /></AdminRoute>} />
+          <Route path="/messages" element={gate('mun', MUN_ACADEMIC, <AdminMessages />)} />
+          <Route path="/telegram" element={owner(<AdminTelegram />)} />
+          <Route path="/delegates" element={gate('mun', MUN_ACADEMIC, <Delegates />)} />
+          <Route path="/allocation" element={gate('mun', MUN_ACADEMIC, <Allocation />)} />
           <Route path="/country-matrix" element={<Navigate to="/allocation?view=matrix" replace />} />
-          <Route path="/chairs" element={<AdminRoute allow={['sg','academics']}><ChairManagement /></AdminRoute>} />
-          <Route path="/volunteers" element={<AdminRoute allow={['sg','logistics']}><AdminVolunteers /></AdminRoute>} />
-          <Route path="/debate" element={<AdminRoute allow={['sg','academics']}><DebateRegistrations /></AdminRoute>} />
-          <Route path="/debate-day" element={<AdminRoute allow={['sg','academics']}><DebateDay /></AdminRoute>} />
-          <Route path="/debate-home" element={<AdminRoute allow={['sg','academics']}><DebateHome /></AdminRoute>} />
-          <Route path="/debate-site" element={<AdminRoute allow={['sg']}><SiteContent only="debate" /></AdminRoute>} />
-          <Route path="/judging" element={<AdminRoute allow={['sg','academics','judge']}><Judging /></AdminRoute>} />
-          <Route path="/judging/print" element={<AdminRoute allow={['sg','academics','judge']}><JudgingPrint /></AdminRoute>} />
-          <Route path="/analytics" element={<AdminRoute allow={['sg','academics']}><AdminAnalytics /></AdminRoute>} />
-          <Route path="/awards" element={<AdminRoute allow={['sg','academics']}><AdminAwards /></AdminRoute>} />
-          <Route path="/certificates" element={<AdminRoute allow={['sg','academics']}><AdminCertificates /></AdminRoute>} />
-          <Route path="/content" element={<AdminRoute allow={['sg']}><SiteContent /></AdminRoute>} />
+          <Route path="/chairs" element={gate('mun', MUN_ACADEMIC, <ChairManagement />)} />
+          <Route path="/volunteers" element={gate('mun', ['lead', 'logistics'], <AdminVolunteers />)} />
+          <Route path="/debate" element={gate('debate', ['lead', 'reviewer'], <DebateRegistrations />)} />
+          <Route path="/debate-day" element={gate('debate', ['lead'], <DebateDay />)} />
+          <Route path="/debate-home" element={gate('debate', ['lead', 'reviewer'], <DebateHome />)} />
+          <Route path="/debate-site" element={owner(<SiteContent only="debate" />)} />
+          <Route path="/judging" element={gate('debate', ['lead', 'judge', 'reviewer'], <Judging />)} />
+          <Route path="/judging/print" element={gate('debate', ['lead', 'judge', 'reviewer'], <JudgingPrint />)} />
+          <Route path="/analytics" element={gate('mun', MUN_ACADEMIC, <AdminAnalytics />)} />
+          <Route path="/awards" element={gate('mun', MUN_ACADEMIC, <AdminAwards />)} />
+          {/* Certificates is in both menus: MUN lead/academics, Debate lead. */}
+          <Route path="/certificates" element={<CertificatesRoute><AdminCertificates /></CertificatesRoute>} />
+          <Route path="/content" element={owner(<SiteContent />)} />
           <Route path="/homepage" element={<Navigate to="/content" replace />} />
-          <Route path="/team" element={<AdminRoute allow={['sg']}><AdminTeam /></AdminRoute>} />
-          <Route path="/check-in" element={<CheckInRoute><CheckIn /></CheckInRoute>} />
-          <Route path="/debate-check-in" element={<CheckInRoute><DebateCheckIn /></CheckInRoute>} />
+          <Route path="/team" element={owner(<AdminTeam />)} />
+          <Route path="/check-in" element={gate('mun', ['lead', 'academics', 'logistics', 'desk'], <CheckIn />)} />
+          <Route path="/debate-check-in" element={gate('debate', ['lead', 'desk'], <DebateCheckIn />)} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
-          <Route path="/forms" element={<AdminRoute allow={['sg']}><FormSettings /></AdminRoute>} />
-          <Route path="/accounts" element={<AdminRoute allow={['sg']}><AdminAccounts /></AdminRoute>} />
-          <Route path="/seasons" element={<AdminRoute allow={['sg']}><Seasons /></AdminRoute>} />
-          <Route path="/activity" element={<AdminRoute allow={['sg']}><ActivityLog /></AdminRoute>} />
+          <Route path="/forms" element={gate('mun', MUN_ACADEMIC, <FormSettings />)} />
+          <Route path="/accounts" element={gate('any', ['lead'], <AdminAccounts />)} />
+          <Route path="/seasons" element={owner(<Seasons />)} />
+          <Route path="/activity" element={owner(<ActivityLog />)} />
+          {/* Vibe Turon and Turon Research */}
+          <Route path="/vibe/applications" element={gate('vibe', ['lead', 'reviewer'], <ProgramApplications project="vibe" />)} />
+          <Route path="/vibe/round" element={gate('vibe', ['lead'], <ProgramRoundSettings project="vibe" />)} />
+          <Route path="/vibe/check-in" element={gate('vibe', ['lead', 'desk'], <ProgramCheckIn project="vibe" />)} />
+          <Route path="/vibe-site" element={owner(<SiteContent only="vibe" />)} />
+          <Route path="/research/applications" element={gate('research', ['lead', 'reviewer'], <ProgramApplications project="research" />)} />
+          <Route path="/research/round" element={gate('research', ['lead'], <ProgramRoundSettings project="research" />)} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       );
@@ -287,7 +321,22 @@ const App = () => {
       return (
         <Routes>
           <Route path="/" element={<VibeLanding />} />
+          <Route path="/apply" element={<VibeApply />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/reset-password-change" element={<ResetPasswordChange />} />
           <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      );
+    }
+
+    // research.turon.one: the site is static; this app only serves /apply and the sign-in return pages.
+    if (subdomain === 'research') {
+      return (
+        <Routes>
+          <Route path="/apply" element={<ResearchApply />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/reset-password-change" element={<ResetPasswordChange />} />
+          <Route path="*" element={<LeaveApp to="/" />} />
         </Routes>
       );
     }
@@ -350,6 +399,10 @@ const App = () => {
 
         {/* Vibe Turon at /vibe (same page as vibe.turon.one) */}
         <Route path="/vibe" element={<VibeLanding />} />
+        <Route path="/vibe/apply" element={<VibeApply />} />
+
+        {/* Turon Research apply form at /research/apply (research.turon.one/apply on the live site) */}
+        <Route path="/research/apply" element={<ResearchApply />} />
 
         {/* Chair login & dashboard (non-subdomain access) */}
         <Route path="/chair-login" element={<ChairLogin />} />

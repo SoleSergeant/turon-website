@@ -755,7 +755,7 @@ export const SECTIONS = {
       ], hint: 'Changes the badge, the main button and the closing message.' },
       { key: 'date_text', label: 'Date', type: 'text', hint: 'As shown, e.g. "March 2027" or "13–14 March 2027".' },
       { key: 'venue_text', label: 'Venue', type: 'text', hint: 'Shown next to the date once registration is open.' },
-      { key: 'registration_url', label: 'Registration link', type: 'url', hint: 'Google Form, Telegram bot or any page. The Register button only appears when this is filled in and Status is "Registration open".' },
+      { key: 'registration_url', label: 'Registration link', type: 'url', hint: 'Leave empty to use the built-in form (vibe.turon.one/apply; dates and questions in Vibe Turon → Round). Or paste a Google Form or any other page.' },
       { key: 'registration_deadline', label: 'Registration deadline (optional)', type: 'date', hint: 'After this the page goes back to the Telegram button.' },
       { key: 'name', label: 'Name', type: 'text' },
       { key: 'headline', label: 'Headline', type: 'text', hint: 'Wrap one word in *stars* to highlight it in violet.' },

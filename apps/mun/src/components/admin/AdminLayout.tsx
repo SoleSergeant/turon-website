@@ -3,12 +3,12 @@ import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useAdminRole, ROLE_LABELS } from '@/hooks/useAdminRole';
+import { useAdminRole } from '@/hooks/useAdminRole';
 import { adminPath } from '@/lib/adminPath';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
 import { confirmLeave } from '@/hooks/useUnsavedChanges';
-import { PROJECT_KEY, SHARED, locate, readProject, visibleGroups, visibleProjects, type BadgeKey, type NavGroup, type ProjectId } from '@/lib/adminNav';
+import { PROJECT_KEY, SHARED, describeMemberships, locate, readProject, visibleGroups, visibleProjects, type BadgeKey, type NavGroup, type ProjectId } from '@/lib/adminNav';
 import {
   Award, Calendar, Gavel, Globe, Home, LogOut, Mail, Menu, Mic, Monitor, Moon, QrCode, ScrollText, Send, Settings, Sun, Swords, Users, X,
   type LucideIcon,
@@ -64,7 +64,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { role, fullName, loading: roleLoading } = useAdminRole();
+  const { memberships, fullName, loading: roleLoading } = useAdminRole();
   const displayName = fullName || 'Admin';
 
   const isRealAdminSubdomain = window.location.hostname.startsWith('admin.');
@@ -87,18 +87,18 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
     getCurrentSeason().then(season => setSeasonName(season?.name ?? null));
   }, []);
   useEffect(() => {
-    if (role) fetchCounts().then(setCounts).catch(() => {});
-  }, [role, location.pathname]);
+    if (memberships.length) fetchCounts().then(setCounts).catch(() => {});
+  }, [memberships.length, location.pathname]);
 
   // While the role is still loading, render no menu so a restricted role
   // never sees a flash of pages it can't open.
-  const ready = !roleLoading && !!role;
-  const projects = ready ? visibleProjects(role) : [];
+  const ready = !roleLoading && memberships.length > 0;
+  const projects = ready ? visibleProjects(memberships) : [];
   const here = locate(location.pathname, readProject());
   const projectId: ProjectId = projects.some(p => p.id === here?.project) ? here!.project
     : projects.some(p => p.id === readProject()) ? readProject() : projects[0]?.id ?? 'mun';
   const project = projects.find(p => p.id === projectId);
-  const shared = ready ? visibleGroups(SHARED, role) : [];
+  const shared = ready ? visibleGroups(SHARED, memberships) : [];
   const group = here ? [...(project?.groups ?? []), ...shared].find(g => g.id === here.group.id) : undefined;
 
   useEffect(() => {
@@ -266,7 +266,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-900 truncate">{displayName}</p>
               <p className="text-xs text-gray-500 truncate">
-                {role ? ROLE_LABELS[role] : 'Admin'}
+                {describeMemberships(memberships)}
               </p>
             </div>
             <button

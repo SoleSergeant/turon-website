@@ -1,49 +1,43 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { can as canWith, legacyRole, type Access, type Level, type Membership } from '@/lib/adminNav';
+import { fetchMyMemberships } from '@/lib/program';
 
+/** Old single MUN role, still read by pages that check `role === 'sg'`. */
 export type AdminRole = 'sg' | 'academics' | 'logistics' | 'registration' | 'judge' | null;
-
-// Legacy roles treated as SG. Migration 036 rewrites these rows to 'sg';
-// this only keeps such accounts working until that migration has run.
-// Safe to delete once 036 is applied everywhere.
-const LEGACY_SG = new Set(['admin', 'superadmin']);
 
 interface RoleSnapshot {
   email: string | null;
-  role: AdminRole;
   fullName: string | null;
+  memberships: Membership[];
+  role: AdminRole;
 }
 
+const EMPTY: RoleSnapshot = { email: null, fullName: null, memberships: [], role: null };
+
 // ── Module-level cache ────────────────────────────────────────────────
-// Without this, every AdminLayout / AdminRoute / dashboard / page that
-// calls useAdminRole re-fetches on mount. That re-fetch races with
-// route changes and causes a flash where role==null briefly lets nav
-// items render that should be hidden. We resolve once per session and
-// invalidate on auth-state changes.
+// Without this, every AdminLayout / AdminRoute / page that calls
+// useAdminRole re-fetches on mount, which races with route changes and
+// briefly shows menu items a restricted admin can't open. Resolved once per
+// session; cleared on auth-state changes.
 let cached: RoleSnapshot | null = null;
 let inflight: Promise<RoleSnapshot> | null = null;
 
 const fetchSnapshot = async (): Promise<RoleSnapshot> => {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email) return { email: null, role: null, fullName: null };
+  if (!user?.email) return EMPTY;
+  const email = user.email.toLowerCase();
 
-  const { data } = await supabase
-    .from('admin_users')
-    .select('role, full_name, is_active')
-    .eq('email', user.email)
-    .eq('is_active', true)
-    .single();
-
-  const raw = (data as any)?.role as string | undefined;
-  const fullName = (data as any)?.full_name ?? null;
-  let role: AdminRole = null;
-  if (raw) {
-    if (LEGACY_SG.has(raw)) role = 'sg';
-    else if (raw === 'sg' || raw === 'academics' || raw === 'logistics' || raw === 'registration' || raw === 'judge') {
-      role = raw;
-    }
-  }
-  return { email: user.email, role, fullName };
+  const [memberships, { data: row }] = await Promise.all([
+    fetchMyMemberships(),
+    supabase.from('admin_users').select('full_name, is_active').eq('email', email).eq('is_active', true).maybeSingle(),
+  ]);
+  return {
+    email,
+    fullName: (row as { full_name?: string | null } | null)?.full_name ?? null,
+    memberships,
+    role: legacyRole(memberships),
+  };
 };
 
 const getSnapshot = (): Promise<RoleSnapshot> => {
@@ -55,48 +49,49 @@ const getSnapshot = (): Promise<RoleSnapshot> => {
   return inflight;
 };
 
-// Invalidate on auth changes so a sign-out or sign-in re-fetches.
 supabase.auth.onAuthStateChange(() => {
   cached = null;
   inflight = null;
 });
 
+/** Forget the cached access (after an owner changes their own memberships). */
+export const refreshAdminRole = () => { cached = null; inflight = null; };
+
 /**
- * Normalises the admin_users.role of the logged-in user into one of:
- *   'sg' | 'academics' | 'logistics' | 'registration' | null
- * Legacy 'admin' and 'superadmin' map to 'sg' so existing accounts keep
- * full access with no DB changes required.
- *
- * The first call in a session does a Supabase round-trip; subsequent
- * calls (route changes, child components) read from the module cache
- * and return synchronously with loading=false. This is what prevents
- * the flash-of-everything when navigating between admin pages.
+ * The signed-in admin's access, from `my_memberships()`:
+ *   memberships  [{ project: 'all' | 'mun' | 'debate' | 'vibe' | 'research', role }]
+ *   isOwner      an owner passes every check
+ *   can(p, r)    true when the admin holds one of `r` in project `p` (or is an owner)
+ *   role         the old single MUN role for pages not yet moved over:
+ *                owner or MUN lead → 'sg', academics, logistics,
+ *                MUN desk → 'registration', debate judge → 'judge'
+ * The first call in a session hits Supabase; later calls read the cache.
  */
 export function useAdminRole() {
-  // Seed state from the cache so we never start in a loading state once
-  // the role has been resolved once this session.
-  const [role, setRole] = useState<AdminRole>(cached?.role ?? null);
-  const [fullName, setFullName] = useState<string | null>(cached?.fullName ?? null);
+  const [snap, setSnap] = useState<RoleSnapshot>(cached ?? EMPTY);
   const [loading, setLoading] = useState(cached === null);
 
   useEffect(() => {
-    if (cached) return; // already resolved this session — no-op
+    if (cached) return;
     let cancelled = false;
     getSnapshot()
-      .then(snap => {
-        if (cancelled) return;
-        setRole(snap.role);
-        setFullName(snap.fullName);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-      });
+      .then(s => { if (!cancelled) { setSnap(s); setLoading(false); } })
+      .catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
 
-  return { role, fullName, loading };
+  const isOwner = snap.memberships.some(m => m.project === 'all' && m.role === 'owner');
+  const can = (project: Access['project'], roles: Level[]) => canWith(snap.memberships, project, roles);
+
+  return {
+    role: snap.role,
+    fullName: snap.fullName,
+    email: snap.email,
+    memberships: snap.memberships,
+    isOwner,
+    can,
+    loading,
+  };
 }
 
 export const ROLE_LABELS: Record<NonNullable<AdminRole>, string> = {

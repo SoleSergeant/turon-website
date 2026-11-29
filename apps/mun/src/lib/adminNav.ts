@@ -1,116 +1,209 @@
 /**
- * The admin menu: two projects, each a list of groups; a group's tabs are
- * the existing admin pages at their existing paths, so every link and
- * bookmark keeps working. Shared groups sit at the bottom of both menus.
- * Who sees what stays as before: each tab keeps its page's roles, which must
- * match the `allow` lists on the routes in App.tsx (and migration 036).
- * Pure data + helpers (unit-tested in tests/adminNav.test.ts).
+ * The admin menu: four projects, each a list of groups, plus shared groups at
+ * the bottom of every menu. Every tab says who may open it as
+ * `{ project, roles }` (docs/ADMIN_V2_SPEC.md, section 1); the routes in
+ * App.tsx use the same pairs, so the menu and the pages never disagree.
+ * An owner passes every check. Pure data + helpers (tests/adminNav.test.ts).
  */
 
+/** Old single-role names (admin_users.role before memberships). Kept for pages not yet moved over. */
 export type Role = 'sg' | 'academics' | 'logistics' | 'registration' | 'judge' | 'chair' | 'co_chair';
 export type BadgeKey = 'applications' | 'debaters' | 'messages';
-export type ProjectId = 'mun' | 'debate';
+export type ProjectId = 'mun' | 'debate' | 'vibe' | 'research';
+/** Where a membership applies: one project, or 'all' (owners). */
+export type Scope = 'all' | ProjectId;
+export type Level = 'owner' | 'lead' | 'academics' | 'logistics' | 'desk' | 'reviewer' | 'judge';
 
-export interface NavTab { path: string; label: string; roles: Role[] }
+export interface Membership { project: Scope; role: Level }
+/**
+ * Who may open a page. `project: 'any'` means the role in any one project
+ * (Admin accounts: every project lead). Owners always pass.
+ */
+export interface Access { project: ProjectId | 'all' | 'any'; roles: Level[] }
+
+export interface NavTab extends Access { path: string; label: string }
 export interface NavGroup { id: string; label: string; icon: string; badge?: BadgeKey; tabs: NavTab[] }
 export interface NavProject { id: ProjectId; label: string; groups: NavGroup[] }
 
-const SG: Role[] = ['sg'];
-const ACADEMIC: Role[] = ['sg', 'academics'];
+/** The levels each project has (section 1). */
+export const PROJECT_LEVELS: Record<Scope, Level[]> = {
+  all: ['owner'],
+  mun: ['lead', 'academics', 'logistics', 'desk'],
+  debate: ['lead', 'reviewer', 'judge', 'desk'],
+  vibe: ['lead', 'reviewer', 'desk'],
+  research: ['lead', 'reviewer'],
+};
+
+export const PROJECT_LABELS: Record<Scope, string> = {
+  all: 'All projects', mun: 'TuronMUN', debate: 'Turon Debate', vibe: 'Vibe Turon', research: 'Turon Research',
+};
+
+export const LEVEL_LABELS: Record<Level, string> = {
+  owner: 'Owner', lead: 'Lead', academics: 'Academics', logistics: 'Logistics', desk: 'Desk', reviewer: 'Reviewer', judge: 'Judge',
+};
+
+export const LEVEL_HINTS: Record<Level, string> = {
+  owner: 'Everything in every project, including accounts, website text, Telegram and emails',
+  lead: 'Runs the project: every page in it, and adds Reviewers and Desk',
+  academics: 'Applications, chairs, committees, schedule, awards, form and fees, messages',
+  logistics: 'Volunteers, overview and check-in',
+  desk: 'Check-in only: names, team and status, no contact details',
+  reviewer: 'Reads applications and accepts, waitlists or rejects them',
+  judge: 'Starts and scores debate rounds, sees results',
+};
+
+/** True when these memberships pass `{ project, roles }`. */
+export function can(memberships: Membership[], project: Access['project'], roles: Level[]): boolean {
+  if (memberships.some(m => m.project === 'all' && m.role === 'owner')) return true;
+  return memberships.some(m =>
+    m.project !== 'all' && roles.includes(m.role) && (project === 'any' || m.project === project),
+  );
+}
+
+const OWNER: Access = { project: 'all', roles: ['owner'] };
+const mun = (...roles: Level[]): Access => ({ project: 'mun', roles });
+const debate = (...roles: Level[]): Access => ({ project: 'debate', roles });
+const vibe = (...roles: Level[]): Access => ({ project: 'vibe', roles });
+const research = (...roles: Level[]): Access => ({ project: 'research', roles });
+
+const MUN_ACADEMIC = mun('lead', 'academics');
 
 export const PROJECTS: NavProject[] = [
   {
     id: 'mun', label: 'TuronMUN', groups: [
       { id: 'home', label: 'Home', icon: 'home', tabs: [
-        { path: '/analytics', label: 'Analytics', roles: ACADEMIC },
-        { path: '/dashboard', label: 'Overview', roles: ['sg', 'academics', 'logistics'] },
+        { path: '/analytics', label: 'Analytics', ...MUN_ACADEMIC },
+        { path: '/dashboard', label: 'Overview', ...mun('lead', 'academics', 'logistics') },
       ] },
       { id: 'applications', label: 'Applications', icon: 'users', badge: 'applications', tabs: [
-        { path: '/delegates', label: 'Delegates', roles: ACADEMIC },
-        { path: '/chairs', label: 'Chairs', roles: ACADEMIC },
-        { path: '/volunteers', label: 'Volunteers', roles: ['sg', 'logistics'] },
-        { path: '/forms', label: 'Form and fees', roles: SG },
+        { path: '/delegates', label: 'Delegates', ...MUN_ACADEMIC },
+        { path: '/chairs', label: 'Chairs', ...MUN_ACADEMIC },
+        { path: '/volunteers', label: 'Volunteers', ...mun('lead', 'logistics') },
+        { path: '/forms', label: 'Form and fees', ...MUN_ACADEMIC },
       ] },
       { id: 'committees', label: 'Committees', icon: 'globe', tabs: [
-        { path: '/committees', label: 'Setup', roles: ACADEMIC },
-        { path: '/allocation', label: 'Seats', roles: ACADEMIC },
+        { path: '/committees', label: 'Setup', ...MUN_ACADEMIC },
+        { path: '/allocation', label: 'Seats', ...MUN_ACADEMIC },
       ] },
       { id: 'programme', label: 'Programme', icon: 'calendar', tabs: [
-        { path: '/schedule', label: 'Schedule', roles: ACADEMIC },
-        { path: '/resources', label: 'Resources', roles: ACADEMIC },
+        { path: '/schedule', label: 'Schedule', ...MUN_ACADEMIC },
+        { path: '/resources', label: 'Resources', ...MUN_ACADEMIC },
       ] },
       { id: 'checkin', label: 'Check-in', icon: 'qr', tabs: [
-        { path: '/check-in', label: 'Check-in', roles: ['sg', 'academics', 'logistics', 'registration'] },
+        { path: '/check-in', label: 'Check-in', ...mun('lead', 'academics', 'logistics', 'desk') },
       ] },
       { id: 'results', label: 'Results', icon: 'award', tabs: [
-        { path: '/awards', label: 'Awards', roles: ACADEMIC },
-        { path: '/certificates', label: 'Certificates', roles: ACADEMIC },
+        { path: '/awards', label: 'Awards', ...MUN_ACADEMIC },
+        { path: '/certificates', label: 'Certificates', ...MUN_ACADEMIC },
       ] },
       { id: 'inbox', label: 'Inbox', icon: 'mail', badge: 'messages', tabs: [
-        { path: '/messages', label: 'Messages', roles: SG },
-        { path: '/telegram', label: 'Telegram', roles: ACADEMIC },
+        { path: '/messages', label: 'Messages', ...MUN_ACADEMIC },
+        { path: '/telegram', label: 'Telegram', ...OWNER },
       ] },
     ],
   },
   {
     id: 'debate', label: 'Turon Debate', groups: [
       { id: 'dhome', label: 'Home', icon: 'home', tabs: [
-        { path: '/debate-home', label: 'Overview', roles: ACADEMIC },
+        { path: '/debate-home', label: 'Overview', ...debate('lead', 'reviewer') },
       ] },
       { id: 'dreg', label: 'Registrations', icon: 'mic', badge: 'debaters', tabs: [
-        { path: '/debate', label: 'Registrations', roles: ACADEMIC },
+        { path: '/debate', label: 'Registrations', ...debate('lead', 'reviewer') },
       ] },
       { id: 'dday', label: 'Event day', icon: 'swords', tabs: [
-        { path: '/debate-day', label: 'Teams and rounds', roles: ACADEMIC },
-        { path: '/debate-check-in', label: 'Check-in', roles: ['sg', 'academics', 'logistics', 'registration'] },
+        { path: '/debate-day', label: 'Teams and rounds', ...debate('lead') },
+        { path: '/debate-check-in', label: 'Check-in', ...debate('lead', 'desk') },
       ] },
       { id: 'djudge', label: 'Judging', icon: 'gavel', tabs: [
-        { path: '/judging', label: 'Judging', roles: ['sg', 'academics', 'judge'] },
+        { path: '/judging', label: 'Judging', ...debate('lead', 'judge', 'reviewer') },
       ] },
       { id: 'dcert', label: 'Certificates', icon: 'scroll', tabs: [
-        { path: '/certificates', label: 'Certificates', roles: ACADEMIC },
+        { path: '/certificates', label: 'Certificates', ...debate('lead') },
       ] },
       { id: 'dtelegram', label: 'Telegram', icon: 'send', tabs: [
-        { path: '/telegram', label: 'Telegram', roles: ACADEMIC },
+        { path: '/telegram', label: 'Telegram', ...OWNER },
       ] },
       { id: 'dsite', label: 'Debate website', icon: 'monitor', tabs: [
-        { path: '/debate-site', label: 'Debate site', roles: SG },
+        { path: '/debate-site', label: 'Debate site', ...OWNER },
+      ] },
+    ],
+  },
+  {
+    id: 'vibe', label: 'Vibe Turon', groups: [
+      { id: 'vapps', label: 'Applications', icon: 'users', tabs: [
+        { path: '/vibe/applications', label: 'Applications', ...vibe('lead', 'reviewer') },
+      ] },
+      { id: 'vround', label: 'Round', icon: 'calendar', tabs: [
+        { path: '/vibe/round', label: 'Round', ...vibe('lead') },
+      ] },
+      { id: 'vcheckin', label: 'Check-in', icon: 'qr', tabs: [
+        { path: '/vibe/check-in', label: 'Check-in', ...vibe('lead', 'desk') },
+      ] },
+      { id: 'vsite', label: 'Vibe website', icon: 'monitor', tabs: [
+        { path: '/vibe-site', label: 'Vibe site', ...OWNER },
+      ] },
+    ],
+  },
+  {
+    id: 'research', label: 'Turon Research', groups: [
+      { id: 'rapps', label: 'Applications', icon: 'users', tabs: [
+        { path: '/research/applications', label: 'Applications', ...research('lead', 'reviewer') },
+      ] },
+      { id: 'rround', label: 'Round', icon: 'calendar', tabs: [
+        { path: '/research/round', label: 'Round', ...research('lead') },
       ] },
     ],
   },
 ];
 
-/** Bottom of both menus. */
+/** Bottom of every menu. */
 export const SHARED: NavGroup[] = [
   { id: 'website', label: 'Website', icon: 'monitor', tabs: [
-    { path: '/content', label: 'Content', roles: SG },
-    { path: '/team', label: 'Team', roles: SG },
+    { path: '/content', label: 'Content', ...OWNER },
+    { path: '/team', label: 'Team', ...OWNER },
   ] },
   { id: 'settings', label: 'Settings', icon: 'settings', tabs: [
-    { path: '/accounts', label: 'Admin accounts', roles: SG },
-    { path: '/seasons', label: 'Seasons', roles: SG },
-    { path: '/activity', label: 'Activity log', roles: SG },
+    { path: '/accounts', label: 'Admin accounts', project: 'any', roles: ['lead'] },
+    { path: '/seasons', label: 'Seasons', ...OWNER },
+    { path: '/activity', label: 'Activity log', ...OWNER },
   ] },
 ];
 
-/** Groups with only the tabs this role may open; groups left empty are dropped. */
-export function visibleGroups(groups: NavGroup[], role: Role | null): NavGroup[] {
-  if (!role) return [];
+/** The access rule of a page, from the menu (first match). */
+export function accessFor(path: string): Access | null {
+  for (const g of [...PROJECTS.flatMap(p => p.groups), ...SHARED]) {
+    const t = g.tabs.find(x => x.path === path);
+    if (t) return { project: t.project, roles: t.roles };
+  }
+  return null;
+}
+
+/** Groups with only the tabs these memberships may open; groups left empty are dropped. */
+export function visibleGroups(groups: NavGroup[], memberships: Membership[]): NavGroup[] {
   return groups
-    .map(g => ({ ...g, tabs: g.tabs.filter(t => t.roles.includes(role)) }))
+    .map(g => ({ ...g, tabs: g.tabs.filter(t => can(memberships, t.project, t.roles)) }))
     .filter(g => g.tabs.length > 0);
 }
 
-/** Projects this role has at least one page in (one → no switcher). */
-export function visibleProjects(role: Role | null): NavProject[] {
+/** Projects the admin has at least one page in (one → no switcher). */
+export function visibleProjects(memberships: Membership[]): NavProject[] {
   return PROJECTS
-    .map(p => ({ ...p, groups: visibleGroups(p.groups, role) }))
+    .map(p => ({ ...p, groups: visibleGroups(p.groups, memberships) }))
     .filter(p => p.groups.length > 0);
 }
 
+/** The first page this admin may open: where a sign-in or a refused page lands. */
+export function homePath(memberships: Membership[], preferred?: ProjectId): string | null {
+  const projects = visibleProjects(memberships);
+  const p = projects.find(x => x.id === preferred) ?? projects[0];
+  if (p) return p.groups[0].tabs[0].path;
+  const shared = visibleGroups(SHARED, memberships);
+  return shared[0]?.tabs[0].path ?? null;
+}
+
 /**
- * Which project and group a path belongs to. A page in both projects
- * (Certificates) or in the shared groups keeps the project you were in.
+ * Which project and group a path belongs to. A page in several projects
+ * (Certificates, Telegram) or in the shared groups keeps the project you were in.
  */
 export function locate(path: string, current: ProjectId): { project: ProjectId; group: NavGroup } | null {
   const has = (g: NavGroup) => g.tabs.some(t => t.path === path);
@@ -122,8 +215,48 @@ export function locate(path: string, current: ProjectId): { project: ProjectId; 
   return shared ? { project: current, group: shared } : null;
 }
 
+/** Short line under the admin's name, e.g. "Owner" or "Vibe Turon lead · Debate judge". */
+export function describeMemberships(memberships: Membership[]): string {
+  if (memberships.some(m => m.project === 'all' && m.role === 'owner')) return 'Owner';
+  if (!memberships.length) return 'Admin';
+  return memberships
+    .filter(m => m.project !== 'all')
+    .map(m => `${PROJECT_LABELS[m.project]} ${LEVEL_LABELS[m.role].toLowerCase()}`)
+    .join(' · ');
+}
+
 /** The project the admin is working in, kept per browser tab. */
 export const PROJECT_KEY = 'admin-project';
+const IDS: ProjectId[] = ['mun', 'debate', 'vibe', 'research'];
 export function readProject(): ProjectId {
-  try { return sessionStorage.getItem(PROJECT_KEY) === 'debate' ? 'debate' : 'mun'; } catch { return 'mun'; }
+  try {
+    const v = sessionStorage.getItem(PROJECT_KEY) as ProjectId | null;
+    return v && IDS.includes(v) ? v : 'mun';
+  } catch { return 'mun'; }
+}
+
+/**
+ * Old `allow={['sg','academics']}` lists → memberships. 'sg' means MUN lead
+ * (owners pass anyway); 'judge' means a Turon Debate judge.
+ */
+export function canLegacy(memberships: Membership[], allow: (Role | null)[]): boolean {
+  const munRoles: Level[] = [];
+  if (allow.includes('sg')) munRoles.push('lead');
+  if (allow.includes('academics')) munRoles.push('academics');
+  if (allow.includes('logistics')) munRoles.push('logistics');
+  if (allow.includes('registration')) munRoles.push('desk');
+  if (munRoles.length && can(memberships, 'mun', munRoles)) return true;
+  if (allow.includes('judge') && can(memberships, 'debate', ['judge'])) return true;
+  return can(memberships, 'all', ['owner']);
+}
+
+/** The single legacy MUN role old pages read (`role === 'sg'` and so on). */
+export function legacyRole(memberships: Membership[]): 'sg' | 'academics' | 'logistics' | 'registration' | 'judge' | null {
+  const has = (project: Scope, role: Level) => memberships.some(m => m.project === project && m.role === role);
+  if (has('all', 'owner') || has('mun', 'lead')) return 'sg';
+  if (has('mun', 'academics')) return 'academics';
+  if (has('mun', 'logistics')) return 'logistics';
+  if (has('mun', 'desk')) return 'registration';
+  if (has('debate', 'judge')) return 'judge';
+  return null;
 }

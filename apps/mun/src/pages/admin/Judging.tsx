@@ -100,12 +100,12 @@ function ScoreCard({ team, tone, data, criteria, userId, judgeName, onSaved, onD
 export default function Judging() {
   const { toast } = useToast();
   const debate = useContent('debate');
-  const { fullName, role } = useAdminRole();
+  const { fullName, can } = useAdminRole();
   const [userId, setUserId] = useState<string | null>(null);
   // SG/Academics can type in a paper judge's sheet; null = scoring as myself.
   const [scoringFor, setScoringFor] = useState<{ id: string; name: string } | null>(null);
   const [newJudge, setNewJudge] = useState<string | null>(null);
-  const isStaff = role === 'sg' || role === 'academics';
+  const isStaff = can('debate', ['lead']);
   const [data, setData] = useState<EventData | null>(null);
   const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState<Tab>('scores');
