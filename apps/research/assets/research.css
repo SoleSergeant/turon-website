@@ -114,7 +114,8 @@ details p{padding:0 0 18px;color:#3C4478}
 /* footer */
 .site-footer{padding:36px 0}
 .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
-.hub{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font:800 20px var(--display);letter-spacing:-.02em}
+.foot-name{margin:0;font:700 16px var(--display);letter-spacing:-.02em;color:#fff}
+.foot-name span{font-family:Inter,system-ui,sans-serif;font-weight:400;font-size:14px;letter-spacing:0;color:var(--on-navy)}
 .foot-links{display:flex;flex-wrap:wrap;gap:4px 20px}
 .foot-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--on-navy);text-decoration:none}
 .foot-links a:hover{color:#fff;text-decoration:underline}
