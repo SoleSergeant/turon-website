@@ -8,7 +8,7 @@ const clean = (v, d) => (v && /^https:\/\//.test(v) ? v.replace(/\/+$/, '') : d)
 const SITE = clean(process.env.VITE_SITE_URL, 'https://www.turonmun.com');
 const VIBE = clean(process.env.VITE_VIBE_URL, 'https://vibe.turon.one');
 const TITLE = 'Vibe Turon';
-const DESCRIPTION = 'An AI-aided hackathon in Fergana for everyone. Bring an idea and build a working app in a weekend. No coding needed.';
+const DESCRIPTION = 'A hackathon in Fergana where AI helps you build. Bring an idea and build a working app in two days. No coding needed.';
 const IMAGE = `${SITE}/vibe/og-image.png`;
 
 let html = readFileSync('dist/index.html', 'utf8');

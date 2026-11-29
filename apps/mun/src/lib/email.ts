@@ -4,7 +4,7 @@ import { SITE_URL } from '@/lib/domains';
 /**
  * Admin-panel email. Sends through the send-email Edge Function
  * (supabase/functions/send-email), which checks the caller's role,
- * delivers via Resend and writes activity_log.
+ * delivers via Gmail and writes activity_log.
  */
 
 export interface OutgoingEmail {
@@ -21,6 +21,7 @@ export type EmailKind =
   | 'payment_reminder'
   | 'message_reply'
   | 'debate_decision'
+  | 'program_decision'
   | 'custom';
 
 const BATCH = 100;
@@ -64,8 +65,17 @@ export async function sendEmails(messages: OutgoingEmail[], kind: EmailKind): Pr
     }
     const delivered: string[] = (data as any)?.delivered ?? chunk.map(m => m.to);
     delivered.forEach(e => result.delivered.add(e.trim().toLowerCase()));
-    result.skipped.push(...((data as any)?.skipped ?? []));
+    const skipped: string[] = (data as any)?.skipped ?? [];
+    result.skipped.push(...skipped);
     result.sent += delivered.length;
+    // Gmail failed part-way: the server answers 200 with who was emailed in
+    // `delivered`, the rest in `skipped` and the reason in `error`. Stop here
+    // so callers record the delivered ones and tell the user about the rest.
+    const partial = (data as any)?.error;
+    if (partial) {
+      const notSent = skipped.length + messages.slice(i + BATCH).length;
+      throw new EmailError(`${partial} (${result.sent} sent, ${notSent} not sent)`, result);
+    }
   }
   return result;
 }
@@ -87,17 +97,17 @@ export const textToHtml = (text: string) =>
     .map(p => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
 
-const layout = (bodyHtml: string, cta?: { label: string; href: string }) => `<!doctype html>
+const layout = (bodyHtml: string, cta?: { label: string; href: string }, brand?: { name: string; url: string }) => `<!doctype html>
 <html><body style="margin:0;background:#f4f6fb;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1f2937">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
-        <tr><td style="background:#0a1a30;padding:20px 28px;color:#f7a31c;font-size:20px;font-weight:700;letter-spacing:.5px">TuronMUN</td></tr>
+        <tr><td style="background:#0a1a30;padding:20px 28px;color:#f7a31c;font-size:20px;font-weight:700;letter-spacing:.5px">${escapeHtml(brand?.name ?? 'TuronMUN')}</td></tr>
         <tr><td style="padding:28px;font-size:15px;line-height:1.6">
           ${bodyHtml}
           ${cta ? `<p style="margin:24px 0 0"><a href="${cta.href}" style="display:inline-block;background:#f7a31c;color:#0a1a30;text-decoration:none;font-weight:600;padding:10px 20px;border-radius:8px">${escapeHtml(cta.label)}</a></p>` : ''}
         </td></tr>
-        <tr><td style="padding:16px 28px;background:#f9fafb;color:#6b7280;font-size:12px">TuronMUN · Fergana, Uzbekistan · <a href="${SITE_URL}" style="color:#6b7280">${SITE_URL.replace(/^https?:\/\//, '')}</a></td></tr>
+        <tr><td style="padding:16px 28px;background:#f9fafb;color:#6b7280;font-size:12px">${escapeHtml(brand?.name ?? 'TuronMUN')} · Fergana, Uzbekistan · <a href="${brand?.url ?? SITE_URL}" style="color:#6b7280">${(brand?.url ?? SITE_URL).replace(/^https?:\/\//, '')}</a></td></tr>
       </table>
     </td></tr>
   </table>
@@ -186,6 +196,28 @@ export const templates = {
         textToHtml(`Dear ${firstName(p.name)},\n\n${lines[p.status]}\n\nBest regards,\nThe ${p.event} team`),
         { label: 'View my registration', href: `${SITE_URL}/debat/register` },
       ),
+    };
+  },
+
+  /** Vibe Turon / Turon Research decision. `url`: the apply page, where the status shows. */
+  programDecision: (p: { to: string; name: string; status: 'accepted' | 'waitlisted' | 'rejected'; program: string; siteUrl: string; applyUrl: string; team?: string | null }): OutgoingEmail => {
+    const who = p.team ? `your team, ${p.team},` : 'you';
+    const lines = {
+      accepted: `Good news: ${who} got a place at ${p.program}. We will email the schedule and details closer to the date.`,
+      waitlisted: `Thank you for applying to ${p.program}. All places are taken for now, so ${p.team ? 'your team is' : 'you are'} on the waiting list. We will email you if a place opens.`,
+      rejected: `Thank you for applying to ${p.program}. We can't offer ${p.team ? 'your team' : 'you'} a place this time. We hope you apply again.`,
+    };
+    const subjects = {
+      accepted: `${p.program}: you have a place`,
+      waitlisted: `${p.program}: you are on the waiting list`,
+      rejected: `Your ${p.program} application`,
+    };
+    const body = `Dear ${firstName(p.name)},\n\n${lines[p.status]}\n\nBest regards,\nThe ${p.program} team`;
+    return {
+      to: p.to,
+      subject: subjects[p.status],
+      html: layout(textToHtml(body), { label: 'See my application', href: p.applyUrl }, { name: p.program, url: p.siteUrl }),
+      text: body,
     };
   },
 

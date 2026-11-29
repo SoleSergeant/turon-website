@@ -100,15 +100,17 @@ function ScoreCard({ team, tone, data, criteria, userId, judgeName, onSaved, onD
 export default function Judging() {
   const { toast } = useToast();
   const debate = useContent('debate');
-  const { fullName, role } = useAdminRole();
+  const { fullName, can } = useAdminRole();
   const [userId, setUserId] = useState<string | null>(null);
   // SG/Academics can type in a paper judge's sheet; null = scoring as myself.
   const [scoringFor, setScoringFor] = useState<{ id: string; name: string } | null>(null);
   const [newJudge, setNewJudge] = useState<string | null>(null);
-  const isStaff = role === 'sg' || role === 'academics';
+  const isStaff = can('debate', ['lead']);
+  // Reviewers see results and standings only; scoring is lead and judges (RLS agrees).
+  const canScore = can('debate', ['lead', 'judge']);
   const [data, setData] = useState<EventData | null>(null);
   const [missing, setMissing] = useState(false);
-  const [tab, setTab] = useState<Tab>('scores');
+  const [tab, setTab] = useState<Tab>(canScore ? 'scores' : 'rankings');
   const [dirtyTeams, setDirtyTeams] = useState<Record<string, boolean>>({});
   const criteria: Criterion[] = (debate.judging_criteria || []).filter((c: Criterion) => c.label);
 
@@ -163,10 +165,10 @@ export default function Judging() {
   };
 
   const tabs: { key: Tab; label: string; icon: typeof Trophy }[] = [
-    { key: 'scores', label: 'Score teams', icon: ClipboardList },
-    { key: 'pairs', label: 'One-on-one', icon: Swords },
-    { key: 'rankings', label: 'Rankings', icon: Trophy },
-  ];
+    { key: 'scores' as Tab, label: 'Score teams', icon: ClipboardList },
+    { key: 'pairs' as Tab, label: 'One-on-one', icon: Swords },
+    { key: 'rankings' as Tab, label: 'Rankings', icon: Trophy },
+  ].filter(t => canScore || t.key === 'rankings');
   const scored = data && judgeId ? data.scores.filter(s => s.judge_id === judgeId).length : 0;
   const voted = data && judgeId ? data.votes.filter(v => v.judge_id === judgeId).length : 0;
 
@@ -232,7 +234,7 @@ export default function Judging() {
             </div>
 
             {/* Kept mounted (just hidden) so unsaved scores survive switching tabs. */}
-            <div hidden={tab !== 'scores'}>
+            <div hidden={tab !== 'scores' || !canScore}>
               {data.teams.length === 0 ? (
                 <p className="rounded-xl border bg-white px-5 py-10 text-center text-sm text-gray-500">The organisers haven't set up the teams yet.</p>
               ) : (
@@ -244,7 +246,7 @@ export default function Judging() {
               )}
             </div>
 
-            {tab === 'pairs' && (
+            {tab === 'pairs' && canScore && (
               data.pairings.length === 0 ? (
                 <p className="rounded-xl border bg-white px-5 py-10 text-center text-sm text-gray-500">No one-on-one pairs yet.</p>
               ) : (

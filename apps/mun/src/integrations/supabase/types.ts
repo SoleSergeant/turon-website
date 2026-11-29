@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -49,6 +49,41 @@ export type Database = {
           summary?: string
         }
         Relationships: []
+      }
+      admin_memberships: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string
+          id: string
+          project: string
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email: string
+          id?: string
+          project: string
+          role: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          id?: string
+          project?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_memberships_email_fkey"
+            columns: ["email"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["email"]
+          },
+        ]
       }
       admin_users: {
         Row: {
@@ -292,30 +327,30 @@ export type Database = {
       }
       attendance: {
         Row: {
-          application_id: string | null
+          application_id: string
           created_at: string | null
           id: string
           is_voting: boolean | null
-          session_id: string | null
-          status: string | null
+          session_id: string
+          status: string
           updated_at: string | null
         }
         Insert: {
-          application_id?: string | null
+          application_id: string
           created_at?: string | null
           id?: string
           is_voting?: boolean | null
-          session_id?: string | null
-          status?: string | null
+          session_id: string
+          status?: string
           updated_at?: string | null
         }
         Update: {
-          application_id?: string | null
+          application_id?: string
           created_at?: string | null
           id?: string
           is_voting?: boolean | null
-          session_id?: string | null
-          status?: string | null
+          session_id?: string
+          status?: string
           updated_at?: string | null
         }
         Relationships: [
@@ -464,14 +499,14 @@ export type Database = {
       }
       committee_sessions: {
         Row: {
-          committee_id: string | null
+          committee_id: string
           created_at: string | null
           created_by: string | null
-          current_mode: string | null
+          current_mode: string
           current_speaker_id: string | null
           current_topic: string | null
           id: string
-          status: string | null
+          status: string
           timer_duration: number | null
           timer_remaining: number | null
           timer_running: boolean | null
@@ -481,14 +516,14 @@ export type Database = {
           yield_type: string | null
         }
         Insert: {
-          committee_id?: string | null
+          committee_id: string
           created_at?: string | null
           created_by?: string | null
-          current_mode?: string | null
+          current_mode?: string
           current_speaker_id?: string | null
           current_topic?: string | null
           id?: string
-          status?: string | null
+          status?: string
           timer_duration?: number | null
           timer_remaining?: number | null
           timer_running?: boolean | null
@@ -498,14 +533,14 @@ export type Database = {
           yield_type?: string | null
         }
         Update: {
-          committee_id?: string | null
+          committee_id?: string
           created_at?: string | null
           created_by?: string | null
-          current_mode?: string | null
+          current_mode?: string
           current_speaker_id?: string | null
           current_topic?: string | null
           id?: string
-          status?: string | null
+          status?: string
           timer_duration?: number | null
           timer_remaining?: number | null
           timer_running?: boolean | null
@@ -520,6 +555,13 @@ export type Database = {
             columns: ["committee_id"]
             isOneToOne: false
             referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_sessions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
             referencedColumns: ["id"]
           },
         ]
@@ -609,7 +651,15 @@ export type Database = {
           response_message?: string | null
           subject?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contact_messages_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       country_assignments: {
         Row: {
@@ -661,6 +711,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      country_flag_overrides: {
+        Row: {
+          country_name: string
+          flag_url: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          country_name: string
+          flag_url: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          country_name?: string
+          flag_url?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       debate_pair_votes: {
         Row: {
@@ -842,6 +913,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "debate_registrations_checked_in_by_fkey"
+            columns: ["checked_in_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "debate_registrations_team_id_fkey"
             columns: ["team_id"]
             isOneToOne: false
@@ -963,8 +1041,8 @@ export type Database = {
           is_open: boolean
           max_capacity: number | null
           opens_at: string | null
-          sat_discount: number
           returning_discount: number
+          sat_discount: number
           step_labels: Json
           updated_at: string | null
           updated_by: string | null
@@ -981,8 +1059,8 @@ export type Database = {
           is_open?: boolean
           max_capacity?: number | null
           opens_at?: string | null
-          sat_discount?: number
           returning_discount?: number
+          sat_discount?: number
           step_labels?: Json
           updated_at?: string | null
           updated_by?: string | null
@@ -999,8 +1077,8 @@ export type Database = {
           is_open?: boolean
           max_capacity?: number | null
           opens_at?: string | null
-          sat_discount?: number
           returning_discount?: number
+          sat_discount?: number
           step_labels?: Json
           updated_at?: string | null
           updated_by?: string | null
@@ -1009,32 +1087,26 @@ export type Database = {
       }
       matrix_countries: {
         Row: {
-          committee_id: string | null
           country_name: string
           created_at: string | null
-          id: string
-          is_available: boolean | null
+          created_by: string | null
         }
         Insert: {
-          committee_id?: string | null
           country_name: string
           created_at?: string | null
-          id?: string
-          is_available?: boolean | null
+          created_by?: string | null
         }
         Update: {
-          committee_id?: string | null
           country_name?: string
           created_at?: string | null
-          id?: string
-          is_available?: boolean | null
+          created_by?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "matrix_countries_committee_id_fkey"
-            columns: ["committee_id"]
+            foreignKeyName: "matrix_countries_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
-            referencedRelation: "committees"
+            referencedRelation: "admin_users"
             referencedColumns: ["id"]
           },
         ]
@@ -1049,9 +1121,9 @@ export type Database = {
           proposer_country: string | null
           proposer_name: string
           seconded_by: string | null
-          session_id: string | null
+          session_id: string
           speaking_time: number | null
-          status: string | null
+          status: string
           total_time: number | null
           votes_abstain: number | null
           votes_against: number | null
@@ -1066,9 +1138,9 @@ export type Database = {
           proposer_country?: string | null
           proposer_name: string
           seconded_by?: string | null
-          session_id?: string | null
+          session_id: string
           speaking_time?: number | null
-          status?: string | null
+          status?: string
           total_time?: number | null
           votes_abstain?: number | null
           votes_against?: number | null
@@ -1083,9 +1155,9 @@ export type Database = {
           proposer_country?: string | null
           proposer_name?: string
           seconded_by?: string | null
-          session_id?: string | null
+          session_id?: string
           speaking_time?: number | null
-          status?: string | null
+          status?: string
           total_time?: number | null
           votes_abstain?: number | null
           votes_against?: number | null
@@ -1269,6 +1341,170 @@ export type Database = {
           },
         ]
       }
+      program_applications: {
+        Row: {
+          admin_notes: string | null
+          answers: Json
+          captain_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_emailed_at: string | null
+          id: string
+          join_code: string | null
+          project: string
+          round_id: string
+          status: string
+          team_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          answers?: Json
+          captain_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_emailed_at?: string | null
+          id?: string
+          join_code?: string | null
+          project: string
+          round_id: string
+          status?: string
+          team_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          answers?: Json
+          captain_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_emailed_at?: string | null
+          id?: string
+          join_code?: string | null
+          project?: string
+          round_id?: string
+          status?: string
+          team_name?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_applications_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "program_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      program_members: {
+        Row: {
+          application_id: string
+          checked_in_at: string | null
+          checked_in_by: string | null
+          city: string | null
+          email: string | null
+          full_name: string
+          grade: string | null
+          id: string
+          is_captain: boolean
+          joined_at: string
+          phone: string | null
+          round_id: string
+          school: string | null
+          telegram: string | null
+          user_id: string
+        }
+        Insert: {
+          application_id: string
+          checked_in_at?: string | null
+          checked_in_by?: string | null
+          city?: string | null
+          email?: string | null
+          full_name: string
+          grade?: string | null
+          id?: string
+          is_captain?: boolean
+          joined_at?: string
+          phone?: string | null
+          round_id: string
+          school?: string | null
+          telegram?: string | null
+          user_id: string
+        }
+        Update: {
+          application_id?: string
+          checked_in_at?: string | null
+          checked_in_by?: string | null
+          city?: string | null
+          email?: string | null
+          full_name?: string
+          grade?: string | null
+          id?: string
+          is_captain?: boolean
+          joined_at?: string
+          phone?: string | null
+          round_id?: string
+          school?: string | null
+          telegram?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_members_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "program_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_members_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "program_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      program_rounds: {
+        Row: {
+          closes_at: string | null
+          created_at: string
+          id: string
+          is_current: boolean
+          name: string
+          opens_at: string | null
+          project: string
+          questions: Json
+          team_max: number
+        }
+        Insert: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          is_current?: boolean
+          name: string
+          opens_at?: string | null
+          project: string
+          questions?: Json
+          team_max?: number
+        }
+        Update: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          is_current?: boolean
+          name?: string
+          opens_at?: string | null
+          project?: string
+          questions?: Json
+          team_max?: number
+        }
+        Relationships: []
+      }
       resources: {
         Row: {
           category: string | null
@@ -1319,42 +1555,48 @@ export type Database = {
           committee_id: string | null
           created_at: string | null
           description: string | null
-          end_time: string | null
-          event_date: string | null
+          end_time: string
+          event_date: string
           event_type: string | null
           id: string
           is_mandatory: boolean | null
           location: string | null
-          start_time: string | null
+          registered_count: number | null
+          start_time: string
           title: string
+          updated_at: string | null
         }
         Insert: {
           capacity?: number | null
           committee_id?: string | null
           created_at?: string | null
           description?: string | null
-          end_time?: string | null
-          event_date?: string | null
+          end_time: string
+          event_date: string
           event_type?: string | null
           id?: string
           is_mandatory?: boolean | null
           location?: string | null
-          start_time?: string | null
+          registered_count?: number | null
+          start_time: string
           title: string
+          updated_at?: string | null
         }
         Update: {
           capacity?: number | null
           committee_id?: string | null
           created_at?: string | null
           description?: string | null
-          end_time?: string | null
-          event_date?: string | null
+          end_time?: string
+          event_date?: string
           event_type?: string | null
           id?: string
           is_mandatory?: boolean | null
           location?: string | null
-          start_time?: string | null
+          registered_count?: number | null
+          start_time?: string
           title?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1460,7 +1702,7 @@ export type Database = {
           event_type: string
           id: string
           message: string
-          session_id: string | null
+          session_id: string
         }
         Insert: {
           created_at?: string | null
@@ -1468,7 +1710,7 @@ export type Database = {
           event_type: string
           id?: string
           message: string
-          session_id?: string | null
+          session_id: string
         }
         Update: {
           created_at?: string | null
@@ -1476,7 +1718,7 @@ export type Database = {
           event_type?: string
           id?: string
           message?: string
-          session_id?: string | null
+          session_id?: string
         }
         Relationships: [
           {
@@ -1512,41 +1754,41 @@ export type Database = {
       speakers_list: {
         Row: {
           added_at: string | null
-          application_id: string | null
+          application_id: string
           delegate_country: string | null
           delegate_name: string
           id: string
-          position: number | null
-          session_id: string | null
+          position: number
+          session_id: string
           speaking_time: number | null
           spoke_at: string | null
-          status: string | null
+          status: string
           time_used: number | null
         }
         Insert: {
           added_at?: string | null
-          application_id?: string | null
+          application_id: string
           delegate_country?: string | null
           delegate_name: string
           id?: string
-          position?: number | null
-          session_id?: string | null
+          position?: number
+          session_id: string
           speaking_time?: number | null
           spoke_at?: string | null
-          status?: string | null
+          status?: string
           time_used?: number | null
         }
         Update: {
           added_at?: string | null
-          application_id?: string | null
+          application_id?: string
           delegate_country?: string | null
           delegate_name?: string
           id?: string
-          position?: number | null
-          session_id?: string | null
+          position?: number
+          session_id?: string
           speaking_time?: number | null
           spoke_at?: string | null
-          status?: string | null
+          status?: string
           time_used?: number | null
         }
         Relationships: [
@@ -1690,7 +1932,15 @@ export type Database = {
           text?: string
           username?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "telegram_outbox_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_batches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       telegram_sender: {
         Row: {
@@ -1826,23 +2076,23 @@ export type Database = {
       }
       votes: {
         Row: {
-          application_id: string | null
+          application_id: string
           id: string
-          motion_id: string | null
+          motion_id: string
           vote: string
           voted_at: string | null
         }
         Insert: {
-          application_id?: string | null
+          application_id: string
           id?: string
-          motion_id?: string | null
+          motion_id: string
           vote: string
           voted_at?: string | null
         }
         Update: {
-          application_id?: string | null
+          application_id?: string
           id?: string
-          motion_id?: string | null
+          motion_id?: string
           vote?: string
           voted_at?: string | null
         }
@@ -1868,6 +2118,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_admin_membership: {
+        Args: {
+          p_email: string
+          p_full_name: string
+          p_project: string
+          p_role: string
+        }
+        Returns: string
+      }
+      apply_to_round: {
+        Args: {
+          p_answers: Json
+          p_profile: Json
+          p_round_id: string
+          p_team_name: string
+        }
+        Returns: string
+      }
       assert_form_open: {
         Args: { p_form_type: string }
         Returns: {
@@ -1882,8 +2150,8 @@ export type Database = {
           is_open: boolean
           max_capacity: number | null
           opens_at: string | null
-          sat_discount: number
           returning_discount: number
+          sat_discount: number
           step_labels: Json
           updated_at: string | null
           updated_by: string | null
@@ -1932,6 +2200,8 @@ export type Database = {
       }
       can_run_session: { Args: { p_session_id: string }; Returns: boolean }
       can_see_debate_event: { Args: never; Returns: boolean }
+      can_view_committee: { Args: { p_committee_id: string }; Returns: boolean }
+      can_view_session: { Args: { p_session_id: string }; Returns: boolean }
       change_seat_country: {
         Args: {
           p_assignment_id: string
@@ -1941,6 +2211,19 @@ export type Database = {
         Returns: undefined
       }
       current_season: { Args: never; Returns: number }
+      debate_checkin_list: {
+        Args: never
+        Returns: {
+          checked_in_at: string
+          full_name: string
+          id: string
+          institution: string
+          kind: string
+          team_id: string
+          team_label: string
+          team_name: string
+        }[]
+      }
       debate_public_results: { Args: never; Returns: Json }
       debate_roster: {
         Args: never
@@ -1959,14 +2242,40 @@ export type Database = {
           side: string
         }[]
       }
+      decide_program_application: {
+        Args: { p_id: string; p_note: string; p_status: string }
+        Returns: undefined
+      }
       form_approved_count: { Args: { p_form_type: string }; Returns: number }
       has_admin_role: { Args: { roles: string[] }; Returns: boolean }
+      has_project_role: {
+        Args: { p_project: string; p_roles: string[] }
+        Returns: boolean
+      }
       is_academic_staff: { Args: never; Returns: boolean }
       is_active_admin: { Args: never; Returns: boolean }
+      is_any_admin: { Args: never; Returns: boolean }
       is_chair_of: { Args: { p_committee_id: string }; Returns: boolean }
       is_debate_judge: { Args: never; Returns: boolean }
+      is_owner: { Args: never; Returns: boolean }
+      is_project_member: { Args: { p_project: string }; Returns: boolean }
       is_returning_delegate: { Args: never; Returns: boolean }
       is_sg: { Args: never; Returns: boolean }
+      join_team: { Args: { p_code: string; p_profile: Json }; Returns: string }
+      leave_team: { Args: { p_application_id: string }; Returns: undefined }
+      list_admin_memberships: {
+        Args: never
+        Returns: {
+          created_at: string
+          created_by: string
+          email: string
+          full_name: string
+          id: string
+          is_active: boolean
+          project: string
+          role: string
+        }[]
+      }
       log_activity: {
         Args: {
           p_action: string
@@ -1975,6 +2284,10 @@ export type Database = {
           p_entity_id: string
           p_summary: string
         }
+        Returns: undefined
+      }
+      mark_program_decision_emailed: {
+        Args: { p_ids: string[] }
         Returns: undefined
       }
       my_debate_assignment: {
@@ -1987,6 +2300,50 @@ export type Database = {
           team_position: string
         }[]
       }
+      my_memberships: {
+        Args: never
+        Returns: {
+          project: string
+          role: string
+        }[]
+      }
+      my_program_applications: { Args: { p_project: string }; Returns: Json }
+      program_app_visible: {
+        Args: { p_application_id: string }
+        Returns: boolean
+      }
+      program_check_questions: { Args: { p_questions: Json }; Returns: Json }
+      program_checkin_list: {
+        Args: { p_round_id: string }
+        Returns: {
+          application_id: string
+          checked_in_at: string
+          full_name: string
+          is_captain: boolean
+          member_id: string
+          status: string
+          team_name: string
+        }[]
+      }
+      program_clean_answers: {
+        Args: { p_answers: Json; p_questions: Json }
+        Returns: Json
+      }
+      program_clean_profile: {
+        Args: { p_auth_email: string; p_profile: Json }
+        Returns: Json
+      }
+      program_new_join_code: { Args: never; Returns: string }
+      program_round_open: {
+        Args: { r: Database["public"]["Tables"]["program_rounds"]["Row"] }
+        Returns: boolean
+      }
+      record_debate_history: {
+        Args: { p_awards?: Json; p_event: string }
+        Returns: number
+      }
+      remove_admin_membership: { Args: { p_id: string }; Returns: undefined }
+      remove_team_member: { Args: { p_member_id: string }; Returns: undefined }
       search_users_for_admin: {
         Args: { search_query: string }
         Returns: {
@@ -2000,10 +2357,6 @@ export type Database = {
         Args: { p_checked: boolean; p_id: string; p_kind: string }
         Returns: string
       }
-      record_debate_history: {
-        Args: { p_awards?: Json; p_event: string }
-        Returns: number
-      }
       set_participation_attended: {
         Args: { p_attended: boolean; p_id: string }
         Returns: undefined
@@ -2012,21 +2365,60 @@ export type Database = {
         Args: {
           p_award: string
           p_committee: string
-          p_participation: string | null
+          p_participation: string
           p_season: number
         }
         Returns: undefined
+      }
+      set_program_check_in: {
+        Args: { p_checked: boolean; p_member_id: string }
+        Returns: string
+      }
+      set_vibe_status: { Args: { p_status: string }; Returns: undefined }
+      snapshot_season_participations: {
+        Args: { p_season: number }
+        Returns: number
       }
       start_new_season: {
         Args: { p_name?: string; p_number: number }
         Returns: undefined
       }
+      start_program_round: {
+        Args: { p_name: string; p_project: string; p_team_max: number }
+        Returns: string
+      }
       telegram_claim_next: {
         Args: never
-        Returns: Database["public"]["Tables"]["telegram_outbox"]["Row"][]
+        Returns: {
+          attempts: number
+          batch_id: string
+          claimed_at: string | null
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          name: string
+          position: number
+          recipient_id: string | null
+          recipient_type: string
+          status: string
+          text: string
+          username: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "telegram_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       telegram_complete: {
-        Args: { p_error?: string; p_id: string; p_ok: boolean; p_pause?: boolean }
+        Args: {
+          p_error?: string
+          p_id: string
+          p_ok: boolean
+          p_pause?: boolean
+        }
         Returns: undefined
       }
       telegram_heartbeat: {
@@ -2046,16 +2438,34 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_my_application: {
+        Args: { p_answers: Json; p_application_id: string; p_team_name: string }
+        Returns: undefined
+      }
+      update_my_profile: {
+        Args: { p_member_id: string; p_profile: Json }
+        Returns: undefined
+      }
       update_own_application_name: {
         Args: { p_full_name: string }
+        Returns: undefined
+      }
+      update_program_round: {
+        Args: {
+          p_closes_at: string
+          p_opens_at: string
+          p_questions: Json
+          p_round_id: string
+          p_team_max: number
+        }
         Returns: undefined
       }
       verify_certificate: {
         Args: { p_code: string }
         Returns: {
-          award: string | null
-          committee: string | null
-          country: string | null
+          award: string
+          committee: string
+          country: string
           event: string
           full_name: string
           role: string

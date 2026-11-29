@@ -59,7 +59,7 @@ const REMIND_GAP_MS = 3 * 24 * 60 * 60 * 1000;
 
 const Delegates = () => {
   const { toast } = useToast();
-  const { role } = useAdminRole();
+  const { role, isOwner } = useAdminRole();
   const canDelete = role === 'sg';
   const [params, setParams] = useSearchParams();
   const stage = (STAGES.some(s => s.key === params.get('stage')) ? params.get('stage') : 'all') as Stage;
@@ -303,7 +303,7 @@ const Delegates = () => {
               <button onClick={() => remind(false)} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50">
                 <Mail className="h-4 w-4" /> Remind unpaid
               </button>
-              <div className="relative">
+              {isOwner && <div className="relative">
                 <button onClick={() => setExportOpen(v => !v)} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-3 py-2 text-sm font-medium" aria-expanded={exportOpen}>
                   <Download className="h-4 w-4" /> Export <ChevronDown className="h-4 w-4" />
                 </button>
@@ -319,11 +319,12 @@ const Delegates = () => {
                     </button>
                   </div>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
 
-          <DecisionEmailPanel applications={rows as any} onSent={load} />
+          {/* Decision emails are owner-only (send-email refuses everyone else). */}
+          {isOwner && <DecisionEmailPanel applications={rows as any} onSent={load} />}
 
           {/* Pipeline stages */}
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Pipeline stage">

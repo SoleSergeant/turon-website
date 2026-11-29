@@ -1,28 +1,30 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminRole, AdminRole } from '@/hooks/useAdminRole';
+import { canLegacy, homePath, readProject, type Access, type Level } from '@/lib/adminNav';
+import { adminPath } from '@/lib/adminPath';
 
 interface AdminRouteProps {
   children: React.ReactNode;
+  /** Who may open the page, as in docs/ADMIN_V2_SPEC.md section 1 (owners always pass). */
+  project?: Access['project'];
+  roles?: Level[];
   /**
-   * Roles allowed to access the wrapped page. If omitted, defaults to
-   * sg + academics + logistics (the union of all admin-panel roles
-   * besides the registration desk). Per-page restrictions should pass
-   * an explicit list, e.g. allow={['sg','academics']} for academics-
-   * scoped pages or allow={['sg','logistics']} for /volunteers.
+   * Old style: a list of MUN roles ('sg' = MUN lead, 'registration' = desk,
+   * 'judge' = debate judge). Defaults to sg + academics + logistics.
    */
   allow?: AdminRole[];
 }
 
 /**
  * Gate for admin-panel pages.
- *   - role in `allow`        → children render
- *   - role is an admin not in `allow` → redirected to their home page
- *   - registration           → /check-in
- *   - anything else          → kicked to admin login
+ *   - allowed                 → the page
+ *   - an admin, not allowed   → their first page (by the menu)
+ *   - not an admin            → the admin sign-in
  */
-const AdminRoute: React.FC<AdminRouteProps> = ({ children, allow }) => {
-  const { role, loading } = useAdminRole();
+const AdminRoute: React.FC<AdminRouteProps> = ({ children, project, roles, allow }) => {
+  const { memberships, can, loading } = useAdminRole();
+  const { pathname } = useLocation();
 
   if (loading) {
     return (
@@ -32,37 +34,16 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children, allow }) => {
     );
   }
 
+  const allowed = project && roles
+    ? can(project, roles)
+    : canLegacy(memberships, allow ?? ['sg', 'academics', 'logistics']);
+  if (allowed) return <>{children}</>;
+
+  const home = homePath(memberships, readProject());
+  if (home && home !== pathname) return <Navigate to={adminPath(home)} replace />;
+
   const isAdminSub = window.location.hostname.startsWith('admin.');
   const hasSubdomainParam = new URLSearchParams(window.location.search).get('subdomain') === 'admin';
-  const suffix = isAdminSub ? '' : '?subdomain=admin';
-
-  const defaultAllow: AdminRole[] = ['sg', 'academics', 'logistics'];
-  const allowed = allow ?? defaultAllow;
-
-  // Allowed → render
-  if (role && allowed.includes(role)) return <>{children}</>;
-
-  // Debate judges only have the judging panel
-  if (role === 'judge') {
-    return <Navigate to={`/judging${suffix}`} replace />;
-  }
-
-  // Registration desk has its own home
-  if (role === 'registration') {
-    return <Navigate to={`/check-in${suffix}`} replace />;
-  }
-
-  // Logistics tried to enter a non-logistics page → send them to volunteers
-  if (role === 'logistics') {
-    return <Navigate to={`/volunteers${suffix}`} replace />;
-  }
-
-  // Academics tried to enter a non-academics page (e.g. /volunteers) → dashboard
-  if (role === 'academics') {
-    return <Navigate to={`/dashboard${suffix}`} replace />;
-  }
-
-  // No matching admin role → admin login
   return <Navigate to={isAdminSub ? '/' : hasSubdomainParam ? '/?subdomain=admin' : '/admin'} replace />;
 };
 
