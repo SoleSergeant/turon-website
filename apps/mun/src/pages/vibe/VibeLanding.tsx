@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { MotionConfig, motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ChevronDown, Instagram, Send } from 'lucide-react';
+import { ArrowRight, ChevronDown, Instagram, Send } from 'lucide-react';
 import { useContent } from '@/content/store';
-import { HUB_URL } from '@/lib/domains';
 
 /**
  * Vibe Turon landing (vibe.turon.one, and /vibe on the app host).
@@ -142,9 +141,6 @@ export default function VibeLanding() {
               </nav>
             )}
             <div className="flex items-center gap-2 justify-self-end md:col-start-3">
-              <a href={HUB_URL} className={`hidden items-center gap-1.5 rounded-full border border-vibe-navy/15 px-3 py-1.5 text-xs font-medium text-vibe-navy-800 transition-colors hover:border-vibe-navy/30 sm:inline-flex ${focusRing}`}>
-                part of <span className="font-vibe font-extrabold tracking-[-0.03em] text-vibe-navy">turon.</span>
-              </a>
               {status !== 'finished' && mainButton(`${focusRing} hidden sm:inline-flex items-center gap-2 rounded-lg bg-vibe-navy px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-vibe-navy-800 [&_svg]:h-4 [&_svg]:w-4`)}
             </div>
           </div>
@@ -257,7 +253,7 @@ export default function VibeLanding() {
 
           {/* ── FAQ ──────────────────────────────────────────────────── */}
           {faq.length > 0 && (
-            <section id="faq" className="mx-auto w-full max-w-6xl max-w-3xl scroll-mt-20 px-4 py-16 sm:py-24">
+            <section id="faq" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-16 sm:py-24">
               <h2 className={`${display} text-3xl sm:text-4xl`}>{v.faq_title}</h2>
               <div className="mt-8 max-w-3xl divide-y divide-vibe-navy/10 border-y border-vibe-navy/10">
                 {faq.map((item, i) => (
@@ -294,11 +290,7 @@ export default function VibeLanding() {
               <img src="/vibe/mark-white.svg" alt="" width={107} height={107} loading="lazy" className="h-12 w-12" />
               <div>
                 <p className="font-semibold text-white">{v.name}</p>
-                <p>
-                  A{' '}
-                  <a href={HUB_URL} className="rounded font-vibe font-extrabold tracking-[-0.03em] text-white underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">turon.</a>
-                  {' '}project · Fergana, Uzbekistan
-                </p>
+                <p>Fergana, Uzbekistan</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -308,9 +300,6 @@ export default function VibeLanding() {
               {instagram && (
                 <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="rounded-lg p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Instagram className="h-5 w-5" /></a>
               )}
-              <a href={HUB_URL} className="ml-1 inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                turon.one <ArrowUpRight aria-hidden className="h-4 w-4" />
-              </a>
             </div>
           </div>
           <div aria-hidden className="flex h-1.5"><span className="flex-[3] bg-vibe-navy" /><span className="flex-1 bg-vibe-violet" /></div>
