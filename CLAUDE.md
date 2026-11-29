@@ -117,7 +117,7 @@ Animations (all off with reduced motion): first-visit hint chip + dial nudge aft
 - Mobile-first: most visitors come from Instagram/Telegram on phones.
 - No stock photos; real Turon photos only. No invented stats: every number needs a source (see "Facts used").
 
-## Admin panel for 4 projects (planned 2026-11-28, build starts 2026-11-29)
+## Admin panel for 4 projects (built 2026-11-29; spec + deviations: `apps/mun/docs/ADMIN_V2_SPEC.md`; migrations 069–071 applied live; the site owner is the only Owner membership)
 Source of truth for who can do what: the **Admin levels** tab of the "Turon Admin Plan" sheet (https://claude.ai/artifact/6GKHSfWtvEwhhkKMgNK5j2). Re-read it before building; the user may have edited it. The **Admins** tab is a list of who holds each place.
 - **Today:** one global role per admin (`admin_users.role`, email UNIQUE); `academics` sees MUN and Debate alike. No per-project scoping.
 - **Levels:** Owner (all projects), Lead, Reviewer, Desk per project; Academics + Logistics (MUN only), Judge (Debate only). Chairs stay as now. Plan: `admin_memberships(admin, project in mun|debate|vibe|research|*, role)` + `has_project_role(project, roles)`; old `has_admin_role` keeps meaning MUN; Debate policies move to `has_project_role('debate', …)`. DB is empty, so no data to migrate.

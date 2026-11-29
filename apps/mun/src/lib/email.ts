@@ -4,7 +4,7 @@ import { SITE_URL } from '@/lib/domains';
 /**
  * Admin-panel email. Sends through the send-email Edge Function
  * (supabase/functions/send-email), which checks the caller's role,
- * delivers via Resend and writes activity_log.
+ * delivers via Gmail and writes activity_log.
  */
 
 export interface OutgoingEmail {
@@ -65,8 +65,17 @@ export async function sendEmails(messages: OutgoingEmail[], kind: EmailKind): Pr
     }
     const delivered: string[] = (data as any)?.delivered ?? chunk.map(m => m.to);
     delivered.forEach(e => result.delivered.add(e.trim().toLowerCase()));
-    result.skipped.push(...((data as any)?.skipped ?? []));
+    const skipped: string[] = (data as any)?.skipped ?? [];
+    result.skipped.push(...skipped);
     result.sent += delivered.length;
+    // Gmail failed part-way: the server answers 200 with who was emailed in
+    // `delivered`, the rest in `skipped` and the reason in `error`. Stop here
+    // so callers record the delivered ones and tell the user about the rest.
+    const partial = (data as any)?.error;
+    if (partial) {
+      const notSent = skipped.length + messages.slice(i + BATCH).length;
+      throw new EmailError(`${partial} (${result.sent} sent, ${notSent} not sent)`, result);
+    }
   }
   return result;
 }

@@ -103,7 +103,8 @@ export default function ProgramApplications({ project }: { project: ProgramProje
     setBusy(status);
     try {
       await decideApplication(a.id, status);
-      patch(a.id, { status, decided_at: new Date().toISOString() });
+      // A changed decision can be emailed again (the RPC clears decision_emailed_at too).
+      patch(a.id, { status, decided_at: new Date().toISOString(), decision_emailed_at: null });
       toast({ title: `${titleOf(a, teams)}: ${STATUS_LABELS[status].toLowerCase()}` });
     } catch (err) {
       toast({ title: 'Could not save the decision', description: errorMessage(err), variant: 'destructive' });

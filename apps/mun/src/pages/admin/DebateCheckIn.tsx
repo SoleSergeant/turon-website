@@ -8,19 +8,30 @@ import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 /**
  * Turon Debate check-in: approved debaters and active judges, one tap to mark
- * arrived. Goes through set_check_in() (migration 062). A check-in counts as
- * attended when the debate is saved to history (certificates).
+ * arrived. The list comes from debate_checkin_list() (debate owner/lead/desk;
+ * no phone or email), and ticks go through set_check_in(). Judges are debate
+ * 'judge' memberships. A check-in counts as attended when the debate is saved
+ * to history (certificates).
  */
 interface Person {
   kind: 'debater' | 'judge';
   id: string;                // debate_registrations.id or admin_users.id
   full_name: string;
-  email: string;
   detail: string;            // team or institution
   team_id: string | null;
   checked_in_at: string | null;
 }
 interface Team { id: string; label: string; name: string | null }
+interface ListRow {
+  kind: 'debater' | 'judge';
+  id: string;
+  full_name: string | null;
+  institution: string | null;
+  team_id: string | null;
+  team_label: string | null;
+  team_name: string | null;
+  checked_in_at: string | null;
+}
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -36,33 +47,26 @@ const DebateCheckIn = () => {
   const fetchAll = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
     try {
-      const [regs, judges, tms] = await Promise.all([
-        supabase.from('debate_registrations')
-          .select('id, full_name, email, institution, team_id, checked_in_at')
-          .eq('status', 'approved').order('full_name'),
-        supabase.from('admin_users')
-          .select('id, full_name, email, checked_in_at')
-          .eq('role', 'judge').eq('is_active', true).order('full_name'),
-        supabase.from('debate_teams').select('id, label, name').order('label'),
-      ]);
-      const err = regs.error || judges.error || tms.error;
-      if (err) throw err;
-      const teamList = (tms.data || []) as Team[];
-      const teamName = (id: string | null) => {
-        const t = teamList.find(x => x.id === id);
-        return t ? `Team ${t.label}${t.name ? ` · ${t.name}` : ''}` : null;
-      };
-      setTeams(teamList);
-      setPeople([
-        ...(regs.data || []).map((r: any): Person => ({
-          kind: 'debater', id: r.id, full_name: r.full_name, email: r.email,
-          detail: teamName(r.team_id) || r.institution || '', team_id: r.team_id, checked_in_at: r.checked_in_at,
-        })),
-        ...(judges.data || []).map((j: any): Person => ({
-          kind: 'judge', id: j.id, full_name: j.full_name || j.email, email: j.email,
-          detail: 'Judge', team_id: null, checked_in_at: j.checked_in_at,
-        })),
-      ].sort((a, b) => a.full_name.localeCompare(b.full_name)));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any).rpc('debate_checkin_list');
+      if (error) throw error;
+      const rows = (data || []) as ListRow[];
+      const teamMap = new Map<string, Team>();
+      rows.forEach(r => {
+        if (r.kind === 'debater' && r.team_id && r.team_label && !teamMap.has(r.team_id)) {
+          teamMap.set(r.team_id, { id: r.team_id, label: r.team_label, name: r.team_name });
+        }
+      });
+      setTeams([...teamMap.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })));
+      setPeople(rows.map((r): Person => ({
+        kind: r.kind,
+        id: r.id,
+        full_name: r.full_name || '',
+        detail: r.kind === 'judge' ? 'Judge'
+          : r.team_label ? `Team ${r.team_label}${r.team_name ? ` · ${r.team_name}` : ''}` : (r.institution || ''),
+        team_id: r.team_id,
+        checked_in_at: r.checked_in_at,
+      })).sort((a, b) => a.full_name.localeCompare(b.full_name)));
     } catch (e: any) {
       if (!quiet) toast({ title: 'Could not load the list', description: e.message, variant: 'destructive' });
     } finally {
@@ -95,12 +99,12 @@ const DebateCheckIn = () => {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return people.filter(p => (!hideArrived || !p.checked_in_at)
-      && (!q || [p.full_name, p.email, p.detail].some(s => (s || '').toLowerCase().includes(q))));
+      && (!q || [p.full_name, p.detail].some(s => (s || '').toLowerCase().includes(q))));
   }, [people, search, hideArrived]);
 
   const exportCSV = () => downloadCsv(datedFilename('turon_debate_checkin'), [
-    ['Type', 'Name', 'Email', 'Team / institution', 'Status', 'Checked in at'],
-    ...people.map(p => [p.kind === 'judge' ? 'Judge' : 'Debater', p.full_name, p.email, p.detail,
+    ['Type', 'Name', 'Team / institution', 'Status', 'Checked in at'],
+    ...people.map(p => [p.kind === 'judge' ? 'Judge' : 'Debater', p.full_name, p.detail,
       p.checked_in_at ? 'Arrived' : 'No-show', p.checked_in_at ? new Date(p.checked_in_at).toLocaleString() : '']),
   ]);
 
@@ -146,7 +150,7 @@ const DebateCheckIn = () => {
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input aria-label="Search people to check in" autoFocus value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Search by name, email, team or school…"
+              placeholder="Search by name, team or school…"
               className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-panel-500" />
           </div>
           <label className="flex items-center gap-2 text-sm text-gray-700">

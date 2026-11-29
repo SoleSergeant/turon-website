@@ -12,6 +12,7 @@ import { sideShares } from '@/pages/debate/sides';
 import { useContent } from '@/content/store';
 import { adminPath } from '@/lib/adminPath';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { useAdminRole } from '@/hooks/useAdminRole';
 
 type Status = DebateRegistration['status'];
 
@@ -27,6 +28,8 @@ const experienceLabel = (v: string | null) => EXPERIENCE.find(x => x.value === v
 /** Admin → Debate: Turon Debate registrations (SG + Academics). */
 const DebateRegistrations = () => {
   const { toast } = useToast();
+  // Decision emails and the applicant export are owner-only (spec section 1).
+  const { isOwner } = useAdminRole();
   const [rows, setRows] = useState<DebateRegistration[]>([]);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -135,7 +138,7 @@ const DebateRegistrations = () => {
   const untold = rows.filter(r => (DECIDED as readonly string[]).includes(r.status) && !r.decision_emailed_at);
 
   const sendDecisions = async () => {
-    if (!untold.length) return;
+    if (!isOwner || !untold.length) return;
     const by = DECIDED.map(s => `${untold.filter(r => r.status === s).length} ${STATUSES.find(x => x.value === s)?.label.toLowerCase()}`).join(', ');
     if (!(await confirmAction(`Email ${untold.length} people their result (${by})?`, { title: 'Send decision emails', confirmLabel: 'Send' }))) return;
     setEmailBusy(true);
@@ -206,9 +209,11 @@ const DebateRegistrations = () => {
             <a href={debateSiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
               <ExternalLink className="h-4 w-4" /> Open site
             </a>
-            <button onClick={exportCsv} disabled={shown.length === 0} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-3 py-2 text-sm disabled:opacity-40">
-              <Download className="h-4 w-4" /> Export CSV
-            </button>
+            {isOwner && (
+              <button onClick={exportCsv} disabled={shown.length === 0} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-3 py-2 text-sm disabled:opacity-40">
+                <Download className="h-4 w-4" /> Export CSV
+              </button>
+            )}
           </div>
         </div>
 
@@ -218,7 +223,7 @@ const DebateRegistrations = () => {
           </div>
         ) : (
           <>
-            {untold.length > 0 && (
+            {isOwner && untold.length > 0 && (
               <div className="flex flex-col gap-3 rounded-lg border border-panel-200 bg-panel-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-sm text-panel-900">
                   <p className="font-semibold">{untold.length} {untold.length === 1 ? "person hasn't" : "people haven't"} been told their result</p>
