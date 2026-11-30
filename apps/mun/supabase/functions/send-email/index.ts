@@ -4,10 +4,13 @@
 // Sending accounts (Supabase → Edge Functions → Secrets):
 //   default  SMTP_USER + SMTP_PASSWORD (+ SMTP_HOST, default smtp.gmail.com)
 //            or the older GMAIL_USER + GMAIL_APP_PASSWORD
-//   no-reply NOREPLY_SMTP_USER (e.g. no-reply@turon.one) + NOREPLY_SMTP_PASSWORD
-//            (+ NOREPLY_SMTP_HOST, default smtp.zoho.com: turon.one mail is on Zoho)
-//            Sends the decision emails only (accepted / waitlisted / rejected, every
-//            project), with no Reply-To. Without it they use the default account.
+//   no-reply Decision emails only (accepted / waitlisted / rejected, every project),
+//            with no Reply-To. Either
+//              NOREPLY_FROM=no-reply@turon.one: sent through the default account with
+//              that sender (Gmail: add it under Settings → Accounts → "Send mail as";
+//              mail to it is forwarded to the Gmail inbox, so the code arrives there), or
+//              NOREPLY_SMTP_USER + NOREPLY_SMTP_PASSWORD (+ NOREPLY_SMTP_HOST): its own mailbox.
+//            With neither, decision emails go from the default account.
 //   optional EMAIL_FROM_NAME="Turon", NOREPLY_FROM_NAME="Turon", EMAIL_REPLY_TO (default account only)
 // Passwords are app passwords (Zoho: My Account → Security → App passwords;
 // Gmail: needs 2-step verification), not the normal account password.
@@ -86,8 +89,14 @@ function smtpAccount(which: 'default' | 'noreply') {
   const user = env('SMTP_USER') || env('GMAIL_USER');
   const password = env('SMTP_PASSWORD') || env('GMAIL_APP_PASSWORD');
   if (!user || !password) return null;
+  const host = env('SMTP_HOST') || 'smtp.gmail.com';
+  const alias = env('NOREPLY_FROM');
+  if (which === 'noreply' && isEmail(alias)) {
+    const name = oneLine(env('NOREPLY_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
+    return { host, user, password, from: `${name} <${alias}>`, noReply: true };
+  }
   const name = oneLine(env('EMAIL_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
-  return { host: env('SMTP_HOST') || 'smtp.gmail.com', user, password, from: `${name} <${user}>`, noReply: false };
+  return { host, user, password, from: `${name} <${user}>`, noReply: false };
 }
 
 Deno.serve(async (req) => {
@@ -112,7 +121,7 @@ Deno.serve(async (req) => {
   const account = smtpAccount(isDecision(kind) ? 'noreply' : 'default');
   if (!account) {
     return json({ error: isDecision(kind)
-      ? 'Email is not configured (NOREPLY_SMTP_USER / NOREPLY_SMTP_PASSWORD).'
+      ? 'Email is not configured (SMTP_USER / SMTP_PASSWORD, plus NOREPLY_FROM).'
       : 'Email is not configured (SMTP_USER / SMTP_PASSWORD).' }, 500);
   }
 
