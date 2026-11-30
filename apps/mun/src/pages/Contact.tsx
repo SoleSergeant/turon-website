@@ -13,7 +13,7 @@ const Contact = () => {
   const contactMethods = [
     { icon: Mail, title: 'Email Us', description: 'Get in touch via email for general inquiries and questions.', value: general.contact_email, action: 'Email', link: `mailto:${general.contact_email}` },
     { icon: Phone, title: 'Call Us', description: 'Speak directly with our organization team.', value: general.contact_phone, action: 'Call', link: `tel:${general.contact_phone.replace(/\s+/g, '')}` },
-    { icon: Users, title: 'Social Media', description: 'Connect with us on social platforms.', value: general.links_url.replace(/^https?:\/\//, ''), action: 'Follow', link: general.links_url },
+    { icon: Users, title: 'Social Media', description: 'Connect with us on social platforms.', value: general.links_url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, ''), action: 'Follow', link: general.links_url },
   ];
   const { formData, isSubmitting, handleChange, handleSubmit } = useContactForm();
 
@@ -48,7 +48,7 @@ const Contact = () => {
                   <div className="p-3 rounded-lg bg-diplomatic-100 text-diplomatic-700 w-12 h-12 flex items-center justify-center mb-4">
                     <method.icon size={24} />
                   </div>
-                  <h3 className="text-xl font-display font-semibold mb-2">{method.title}</h3>
+                  <h2 className="text-xl font-display font-semibold mb-2">{method.title}</h2>
                   <p className="text-neutral-600 text-sm mb-3">{method.description}</p>
                   <p className="font-medium text-diplomatic-800 mb-4">{method.value}</p>
                   <a
@@ -175,7 +175,7 @@ const Contact = () => {
                   )}
 
                   <div className="p-6">
-                    <h3 className="text-xl font-display font-semibold mb-1">Conference Venue</h3>
+                    <h2 className="text-xl font-display font-semibold mb-1">Conference Venue</h2>
                     <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-0.5 mb-3">
                       {text.venue_name}
                     </span>
@@ -204,7 +204,7 @@ const Contact = () => {
         </section>
 
         {/* FAQ Section */}
-        <section className="py-16 bg-diplomatic-50/50">
+        <section className="py-16 bg-diplomatic-50">
           <div className="container">
             <div className="max-w-3xl mx-auto text-center mb-12">
               <h2 className="text-3xl font-display font-semibold mb-4">{text.faq_title}</h2>

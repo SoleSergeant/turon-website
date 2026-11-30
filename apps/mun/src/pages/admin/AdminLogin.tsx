@@ -5,6 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import ForgotPasswordLink from '@/components/admin/ForgotPasswordLink';
 import { useNavigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/hooks/useAuth';
 
 const AdminLogin = () => {
@@ -117,7 +118,8 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-panel-50/50">
+    <main className="min-h-screen flex items-center justify-center bg-panel-50">
+      <Helmet><title>Admin sign in | Turon</title><meta name="robots" content="noindex" /></Helmet>
       <div className="max-w-md w-full p-8 bg-white rounded-lg shadow-lg">
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-panel-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -139,7 +141,7 @@ const AdminLogin = () => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-panel-500"
-              placeholder="admin@turonmun.com"
+              placeholder="you@example.com"
               disabled={loading}
             />
           </div>
@@ -206,7 +208,7 @@ const AdminLogin = () => {
           </a>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -36,7 +36,9 @@ function playBeep() {
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.4);
     osc.start(ctx.currentTime);
     osc.stop(ctx.currentTime + 1.4);
-  } catch (_) {}
+  } catch {
+    // Sound is optional: ignore browsers that block or lack Web Audio
+  }
 }
 
 const cv = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.06 } } };

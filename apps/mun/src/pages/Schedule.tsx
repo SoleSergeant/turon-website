@@ -64,7 +64,8 @@ const Schedule = () => {
           </div>
         </div>
 
-        {/* Filter bar */}
+        {/* Filter bar (only when there is a schedule to filter) */}
+        {!loading && day && (
         <div className="bg-white py-6 border-b border-neutral-100">
           <div className="container">
             <div className="flex flex-wrap items-center gap-3">
@@ -75,6 +76,7 @@ const Schedule = () => {
                 <button
                   key={cat}
                   onClick={() => setFilter(filter === cat ? null : cat)}
+                  aria-pressed={filter === cat}
                   className={cn(
                     'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                     filter === cat
@@ -96,6 +98,7 @@ const Schedule = () => {
             </div>
           </div>
         </div>
+        )}
 
         {/* Timeline */}
         <section className="py-14 bg-neutral-50">
@@ -108,7 +111,7 @@ const Schedule = () => {
             ) : !day ? (
               <div className="text-center py-16">
                 <Calendar size={48} className="mx-auto text-diplomatic-300 mb-4" />
-                <h3 className="text-xl font-semibold text-diplomatic-900 mb-2">{text.schedule_empty_title}</h3>
+                <h2 className="text-xl font-semibold text-diplomatic-900 mb-2">{text.schedule_empty_title}</h2>
                 <p className="text-neutral-500">{text.schedule_empty_text}</p>
               </div>
             ) : (

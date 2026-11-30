@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { UsersRound } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Seo } from '../components/seo';
@@ -99,7 +100,13 @@ const Team = () => {
           {isLoading ? (
             <div className="min-h-[80vh] text-center py-16 text-neutral-500" role="status">Loading…</div>
           ) : members.length === 0 ? (
-            <div className="text-center py-16 text-neutral-500">The team will be introduced here soon.</div>
+            <div className="text-center py-16 text-neutral-600">
+              <p>The team will be introduced here soon.</p>
+              <p className="mt-2">
+                Want to help run TuronMUN?{' '}
+                <Link to="/contact" className="font-medium text-diplomatic-700 underline underline-offset-2 hover:text-diplomatic-900">Get in touch</Link>
+              </p>
+            </div>
           ) : (
             <div className="space-y-12 max-w-5xl mx-auto">
               {byTeam(current).map(([t, list]) => (

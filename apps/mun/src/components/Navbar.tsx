@@ -56,7 +56,27 @@ export default function Navbar() {
     };
   }, [mobileMenuOpen]);
 
+  // Escape closes the mobile menu
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
+
   const toggleMenu = () => setMobileMenuOpen(!mobileMenuOpen);
+
+  // "Skip to content": move keyboard focus past the header to the page's <main>
+  const skipToContent = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const main = document.querySelector('main');
+    if (!main) return;
+    e.preventDefault();
+    main.setAttribute('tabindex', '-1');
+    main.focus();
+    main.scrollIntoView();
+  };
 
   return (
     <header
@@ -67,6 +87,13 @@ export default function Navbar() {
           : 'bg-transparent py-4'
       )}
     >
+      <a
+        href="#main"
+        onClick={skipToContent}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-diplomatic-900 focus:shadow-lg"
+      >
+        Skip to content
+      </a>
       <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
         <NavbarLogo scrolled={isScrolled} />

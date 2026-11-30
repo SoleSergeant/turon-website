@@ -142,7 +142,7 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
         // Handle dropdown navigation items
         if (link.hasDropdown && link.dropdownItems) {
           return (
-            <NavigationMenu key={link.name} className="z-50">
+            <NavigationMenu key={link.name} className="z-50" aria-label={link.name}>
               <NavigationMenuList>
                 <NavigationMenuItem>
                   <NavigationMenuTrigger

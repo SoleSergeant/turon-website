@@ -113,8 +113,7 @@ function MyCommittee() {
               setPositionPaperRecord(paper as PositionPaperRow);
               setPositionPaperText(paper.content || '');
             }
-          } else {
-            }
+          }
         }
       } finally {
         setLoading(false);

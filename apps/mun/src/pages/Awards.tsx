@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy } from 'lucide-react';
+import { Trophy, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { supabase } from '@/integrations/supabase/client';
@@ -14,6 +15,7 @@ const AWARD_DEFS = [
 
 const Awards = () => {
   const text = useContent('pages');
+  const fill = useFill();
   const [published, setPublished] = useState(false);
   const [committees, setCommittees] = useState<any[]>([]);
   const [awards, setAwards] = useState<any[]>([]);
@@ -68,8 +70,11 @@ const Awards = () => {
           ) : !published ? (
             <div className="max-w-lg mx-auto text-center bg-white rounded-2xl border border-neutral-200 p-12 shadow-sm">
               <Trophy className="h-10 w-10 text-neutral-300 mx-auto mb-4" />
-              <h2 className="text-xl font-bold text-diplomatic-900 mb-2">{text.awards_pending_title}</h2>
-              <p className="text-neutral-500">{text.awards_pending_text}</p>
+              <h2 className="text-xl font-bold text-diplomatic-900 mb-2">{fill(text.awards_pending_title)}</h2>
+              <p className="text-neutral-600">{fill(text.awards_pending_text)}</p>
+              <Link to="/past-conferences" className="mt-6 inline-flex items-center gap-1.5 font-medium text-diplomatic-700 hover:text-diplomatic-900">
+                See past conferences <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           ) : committeesWithAwards.length === 0 ? (
             <div className="text-center py-16 text-neutral-400">Winners will appear here shortly.</div>
