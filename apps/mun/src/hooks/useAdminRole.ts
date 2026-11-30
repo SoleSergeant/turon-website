@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { can as canWith, legacyRole, type Access, type Level, type Membership } from '@/lib/adminNav';
 import { fetchMyMemberships } from '@/lib/program';
+import { effectiveMemberships, readPreview, stopPreview, type Preview } from '@/lib/adminPreview';
 
 /** Old single MUN role, still read by pages that check `role === 'sg'`. */
 export type AdminRole = 'sg' | 'academics' | 'logistics' | 'registration' | 'judge' | null;
@@ -9,11 +10,16 @@ export type AdminRole = 'sg' | 'academics' | 'logistics' | 'registration' | 'jud
 interface RoleSnapshot {
   email: string | null;
   fullName: string | null;
+  /** What the panel uses: the preview's level while an owner previews, else the real memberships. */
   memberships: Membership[];
   role: AdminRole;
+  /** The signed-in admin's own memberships, whatever the preview. */
+  realMemberships: Membership[];
+  /** "View as" level, when an owner is previewing. */
+  preview: Preview | null;
 }
 
-const EMPTY: RoleSnapshot = { email: null, fullName: null, memberships: [], role: null };
+const EMPTY: RoleSnapshot = { email: null, fullName: null, memberships: [], role: null, realMemberships: [], preview: null };
 
 // ── Module-level cache ────────────────────────────────────────────────
 // Without this, every AdminLayout / AdminRoute / page that calls
@@ -28,15 +34,22 @@ const fetchSnapshot = async (): Promise<RoleSnapshot> => {
   if (!user?.email) return EMPTY;
   const email = user.email.toLowerCase();
 
-  const [memberships, { data: row }] = await Promise.all([
+  const [real, { data: row }] = await Promise.all([
     fetchMyMemberships(),
     supabase.from('admin_users').select('full_name, is_active').eq('email', email).eq('is_active', true).maybeSingle(),
   ]);
+  // Only an owner can preview; anyone else with a stale preview key loses it.
+  const stored = readPreview();
+  const memberships = effectiveMemberships(real, stored);
+  const preview = memberships === real ? null : stored;
+  if (stored && !preview) stopPreview();
   return {
     email,
     fullName: (row as { full_name?: string | null } | null)?.full_name ?? null,
     memberships,
     role: legacyRole(memberships),
+    realMemberships: real,
+    preview,
   };
 };
 
@@ -49,9 +62,10 @@ const getSnapshot = (): Promise<RoleSnapshot> => {
   return inflight;
 };
 
-supabase.auth.onAuthStateChange(() => {
+supabase.auth.onAuthStateChange(event => {
   cached = null;
   inflight = null;
+  if (event === 'SIGNED_OUT') stopPreview();
 });
 
 /** Forget the cached access (after an owner changes their own memberships). */
@@ -88,6 +102,10 @@ export function useAdminRole() {
     fullName: snap.fullName,
     email: snap.email,
     memberships: snap.memberships,
+    realMemberships: snap.realMemberships,
+    preview: snap.preview,
+    /** The real account is an owner (true during a preview too). */
+    isRealOwner: snap.realMemberships.some(m => m.project === 'all' && m.role === 'owner'),
     isOwner,
     can,
     loading,

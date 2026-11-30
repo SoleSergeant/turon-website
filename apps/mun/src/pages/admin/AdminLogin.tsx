@@ -31,7 +31,7 @@ const AdminLogin = () => {
         if (!adminError && adminData) {
           const isAdminSubdomain = window.location.hostname.startsWith('admin.');
           const hasSubdomainParam = new URLSearchParams(window.location.search).get('subdomain') === 'admin';
-          navigate(isAdminSubdomain ? '/dashboard' : hasSubdomainParam ? '/dashboard?subdomain=admin' : '/admin/dashboard');
+          navigate(isAdminSubdomain ? '/today' : hasSubdomainParam ? '/today?subdomain=admin' : '/admin/today');
         }
       }
     };
@@ -42,7 +42,7 @@ const AdminLogin = () => {
   const handleGoogleLogin = async () => {
     try {
       setLoading(true);
-      const result = await signInWithGoogle('/dashboard');
+      const result = await signInWithGoogle('/today');
       if (!result.success && result.error) {
         throw result.error;
       }
@@ -102,7 +102,7 @@ const AdminLogin = () => {
           });
           const isAdminSubdomain = window.location.hostname.startsWith('admin.');
           const hasSubdomainParam = new URLSearchParams(window.location.search).get('subdomain') === 'admin';
-          navigate(isAdminSubdomain ? '/dashboard' : hasSubdomainParam ? '/dashboard?subdomain=admin' : '/admin/dashboard');
+          navigate(isAdminSubdomain ? '/today' : hasSubdomainParam ? '/today?subdomain=admin' : '/admin/today');
         }
       }
     } catch (error: any) {

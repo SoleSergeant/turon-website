@@ -24,3 +24,14 @@ html.admin-theme.dark body {
 html.admin-theme.dark .shadow-sm,
 html.admin-theme.dark .shadow,
 html.admin-theme.dark .shadow-md { box-shadow: none; }
+
+/* Project dots (admin menu, Today). Debate's maroon turns rose on dark
+   backgrounds, as on its reversed logo; MUN gold gets a darker ring on light. */
+.project-dot-mun { background-color: #F6A81C; box-shadow: 0 0 0 1px #8A5A00; }
+.project-dot-debate { background-color: #800032; }
+.project-dot-vibe { background-color: #6741D9; }
+.project-dot-research { background-color: #0B7285; }
+html.admin-theme.dark .project-dot-mun { box-shadow: none; }
+html.admin-theme.dark .project-dot-debate { background-color: #D6336C; }
+html.admin-theme.dark .project-dot-vibe { background-color: #9775FA; }
+html.admin-theme.dark .project-dot-research { background-color: #3BC9DB; }

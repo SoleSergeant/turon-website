@@ -12,7 +12,7 @@ Supabase project:
 
 ## Run
 
-Needs Docker, the Supabase CLI (`npm i -g supabase`) and Chromium + Playwright.
+Needs Docker, the Supabase CLI **v2** (`npm i -g supabase@2`; v3 uses a different config file that `setup.sh` doesn't edit) and Chromium + Playwright.
 
 ```bash
 e2e/setup.sh
@@ -44,6 +44,7 @@ Each test file starts from an empty database (`resetDb()`), so they can run in a
 | `research.ui.test.mjs` | Turon Research site and apply form, open → apply → edit → reject → result |
 | `mun.ui.test.mjs` | TuronMUN: form closed → open → register → accept → paid → seat → chair → check-in → new season → history |
 | `debate.ui.test.mjs` | Turon Debate: registration closed/open → register → accept → check-in → judge scores → rankings → history |
+| `admin.ui.test.mjs` | Admin redesign: every level's landing page and menu (each entry opens), Today counts vs the database, the Telegram alert rule, the project dropdown, "View as" (read-only: a decision is not saved), counts updating after a real decision, phone and dark theme |
 | `shared.ui.test.mjs` | Sign-in, admin landing pages per level, password reset by email (local Mailpit), Accounts page |
 | `layout.test.mjs` | Every hub stop fits at 1366×633, 1024×768, 768×1024, 390×664, 360×640; no sideways scrolling on the project sites at phone widths |
 

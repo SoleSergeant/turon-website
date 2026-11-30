@@ -15,7 +15,7 @@ import '@/styles/animations.css';
 import '@/styles/mobile.css';
 
 // Route guards stay eager — they're tiny and run before any page renders.
-import AdminRoute from "./components/admin/AdminRoute";
+import AdminRoute, { TodayRoute } from "./components/admin/AdminRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { useAdminRole } from "./hooks/useAdminRole";
 import type { Access, Level } from "./lib/adminNav";
@@ -82,6 +82,7 @@ const ActivityLog = lazy(() => import("./pages/admin/ActivityLog"));
 const ProgramApplications = lazy(() => import("./pages/admin/ProgramApplications"));
 const ProgramRoundSettings = lazy(() => import("./pages/admin/ProgramRound"));
 const ProgramCheckIn = lazy(() => import("./pages/admin/ProgramCheckIn"));
+const AdminToday = lazy(() => import("./pages/admin/Today"));
 
 // Delegate dashboard
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -260,6 +261,7 @@ const App = () => {
         <Routes>
           <Route path="/" element={<AdminLogin />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/today" element={<TodayRoute><AdminToday /></TodayRoute>} />
           <Route path="/dashboard" element={gate('mun', ['lead', 'academics', 'logistics'], <AdminDashboard />)} />
           <Route path="/committees" element={gate('mun', MUN_ACADEMIC, <AdminCommittees />)} />
           <Route path="/schedule" element={gate('mun', MUN_ACADEMIC, <AdminSchedule />)} />
