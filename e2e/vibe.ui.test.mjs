@@ -12,6 +12,14 @@ const as = open;
 before(async () => { await seed(); });
 after(async () => { await closeContexts(); await close(); });
 
+test('status set to Registration open but no dates: the landing still says coming soon', async () => {
+  sql(`INSERT INTO site_content (key, value) VALUES ('vibe', '{"status":"open"}') ON CONFLICT (key) DO UPDATE SET value = '{"status":"open"}'`);
+  const { ctx, page } = await as(null, 'https://vibe.turon.one/');
+  await page.getByText(/Coming soon/i).first().waitFor();
+  assert.equal(await page.getByRole('link', { name: /^Register/i }).count(), 0, 'no Register button that leads to a closed form');
+  noProblems(ctx);
+});
+
 test('coming soon: landing shows Telegram, apply page says not open yet', async () => {
   const { ctx, page } = await as(null, 'https://vibe.turon.one/');
   await page.getByText(/Coming soon/i).first().waitFor();
@@ -23,7 +31,7 @@ test('coming soon: landing shows Telegram, apply page says not open yet', async 
   noProblems(ctx);
 });
 
-test('Vibe lead opens the round (dates) and switches the site to Registration open', async () => {
+test('Vibe lead opens the round (dates); the site follows the dates', async () => {
   const { ctx, page } = await as('vibe.lead@test.local', 'https://admin.turon.one/vibe/round');
   await page.getByText('Closed: set both dates to open it').waitFor();
   await page.getByLabel('Applications open').fill(local(-1));
@@ -31,10 +39,10 @@ test('Vibe lead opens the round (dates) and switches the site to Registration op
   await page.getByRole('button', { name: 'Save round' }).click();
   await toast(page, 'Round saved');
   await page.getByText(/^Open now, until/).waitFor();
-  await page.getByRole('radio', { name: /Registration open/ }).click();
-  await toast(page, 'Vibe Turon site: Registration open');
+  await page.getByRole('radio', { name: /Follow the dates/ }).waitFor();
+  assert.equal(await page.getByRole('radio', { name: /Follow the dates/ }).getAttribute('aria-checked'), 'true');
+  await page.getByText('Now: Register button (applications are open)').waitFor();
   await shot(page, 'vibe-02-round-open');
-  assert.equal(JSON.parse(sql(`SELECT value FROM site_content WHERE key = 'vibe'`)).status, 'open');
   noProblems(ctx);
 });
 

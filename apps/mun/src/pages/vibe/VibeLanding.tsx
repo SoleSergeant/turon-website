@@ -4,6 +4,8 @@ import { MotionConfig, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Instagram, Send } from 'lucide-react';
 import { useContent } from '@/content/store';
+import { fetchCurrentRound } from '@/lib/program';
+import { roundState } from '@/lib/programRules';
 import { useVibePath } from './paths';
 
 /**
@@ -18,16 +20,30 @@ import { useVibePath } from './paths';
 type Status = 'coming_soon' | 'open' | 'finished';
 
 /**
- * Which state the page is in. "open" needs an unexpired deadline; with no
- * Registration link the Register button goes to the built-in /apply form.
+ * Which state the page is in.
+ *  - "finished" always comes from the Status switch.
+ *  - With a Registration link (outside form): the Status switch, with "open" needing an unexpired deadline.
+ *  - With the built-in /apply form: the round's dates decide, so the page never says
+ *    "Registration open" while the form is closed (or the other way round).
  */
 export function useVibeState() {
   const v = useContent('vibe');
+  const [roundOpen, setRoundOpen] = useState<boolean | null>(null);
+  const builtIn = !v.registration_url;
+  useEffect(() => {
+    if (!builtIn) return;
+    let live = true;
+    fetchCurrentRound('vibe')
+      .then(r => { if (live) setRoundOpen(roundState(r) === 'open'); })
+      .catch(() => { if (live) setRoundOpen(false); });
+    return () => { live = false; };
+  }, [builtIn]);
+
+  if (v.status === 'finished') return 'finished' as Status;
+  if (builtIn) return (roundOpen ? 'open' : 'coming_soon') as Status;
   const deadline = v.registration_deadline ? new Date(v.registration_deadline) : null;
   const beforeDeadline = !deadline || isNaN(deadline.getTime()) || Date.now() < deadline.getTime();
-  let status = (['coming_soon', 'open', 'finished'].includes(v.status) ? v.status : 'coming_soon') as Status;
-  if (status === 'open' && !beforeDeadline) status = 'coming_soon';
-  return status;
+  return (v.status === 'open' && beforeDeadline ? 'open' : 'coming_soon') as Status;
 }
 
 const focusRing =

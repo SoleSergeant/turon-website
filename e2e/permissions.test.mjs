@@ -162,6 +162,13 @@ for (const [by, allowed] of [['owner', true], ['vibe.lead', true], ['vibe.review
   });
 }
 
+for (const [by, allowed] of [['owner', true], ['debate.lead', true], ['debate.reviewer', false], ['debate.judge', false], ['debate.desk', false], ['vibe.lead', false], ['mun.lead', false], ['debater1', false]]) {
+  test(`set_debate_registration: ${by} ${allowed ? 'can' : 'cannot'} open/close Debate registration`, async () => {
+    const r = await ok(`${by}@test.local`, (c) => c.rpc('set_debate_registration', { p_open: true, p_deadline: null }));
+    assert.equal(r.ok, allowed, r.error?.message);
+  });
+}
+
 for (const [by, allowed] of [['owner', true], ['vibe.lead', true], ['vibe.reviewer', false], ['research.lead', false]]) {
   test(`update_program_round (vibe dates): ${by} ${allowed ? 'can' : 'cannot'}`, async () => {
     const r = await ok(`${by}@test.local`, (c) => c.rpc('update_program_round', {

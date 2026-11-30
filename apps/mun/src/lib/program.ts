@@ -195,6 +195,9 @@ export const startRound = (project: ProgramProject, name: string, teamMax: numbe
   rpc('start_program_round', { p_project: project, p_name: name.trim(), p_team_max: teamMax });
 
 export const setVibeStatus = (status: 'coming_soon' | 'open' | 'finished') => rpc('set_vibe_status', { p_status: status });
+/** Turon Debate registration switch (owner or Debate lead); deadline null = none. */
+export const setDebateRegistration = (open: boolean, deadline: string | null) =>
+  rpc('set_debate_registration', { p_open: open, p_deadline: deadline });
 
 // ── Applicant side ─────────────────────────────────────────────────────
 

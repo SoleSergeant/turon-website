@@ -26,6 +26,9 @@ if [ "$(docker exec $DB psql -U postgres -Atc "select count(*) from pg_proc wher
   done
   # Optional: migrations live on other branches (e.g. 072 Telegram sender), passed as extra files.
   for f in "$@"; do docker exec -i $DB psql -U postgres -v ON_ERROR_STOP=1 -q < "$f" >/dev/null; done
+  # The rows the migrations create (seasons, form settings, rounds); tests reset to these.
+  # Saved only on a fresh database, so test data never ends up in it.
+  docker exec $DB pg_dump -U postgres --data-only -n public postgres > "$E2E/.state/baseline.sql" 2>/dev/null
 fi
-docker exec $DB pg_dump -U postgres --data-only -n public postgres > "$E2E/.state/baseline.sql" 2>/dev/null
+[ -s "$E2E/.state/baseline.sql" ] || { echo "No baseline: remove the turontest stack (supabase stop --no-backup in $WS) and run again." >&2; exit 1; }
 echo "Local Supabase ready (API http://127.0.0.1:54321). Next: e2e/build.sh, then npm run test:e2e"

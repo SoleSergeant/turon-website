@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { sql } from './lib/db.mjs';
 import { fixtures } from './lib/fixtures.mjs';
 import { settle, shot, close } from './lib/browser.mjs';
-import { open, closeContexts, noProblems, toast } from './lib/ui.mjs';
+import { open, closeContexts, noProblems, toast, local } from './lib/ui.mjs';
 
 const NAME = 'Doniyor Debater';
 before(async () => { await fixtures(); });
@@ -32,8 +32,32 @@ test('owner closes registration: the form shows the closed message and the datab
   noProblems(ctx);
 });
 
-test('owner opens registration again', async () => {
-  await setRegistrationOpen(true);
+test('Debate lead sets a deadline, then opens registration from Debate Home', async () => {
+  const before = JSON.parse(sql(`SELECT value FROM site_content WHERE key = 'debate'`));
+  const { ctx, page } = await open('debate.lead@test.local', 'https://admin.turon.one/debate-home');
+  await page.getByRole('heading', { name: 'Registration' }).waitFor();
+  await page.getByLabel(/Closes automatically at/).fill(local(48));
+  await page.getByRole('button', { name: 'Open registration' }).click();
+  await toast(page, 'Registration is open');
+  const v = JSON.parse(sql(`SELECT value FROM site_content WHERE key = 'debate'`));
+  assert.equal(v.registration_open, true);
+  assert.match(v.registration_deadline, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  assert.ok(Math.abs(Date.parse(v.registration_deadline) - (Date.now() + 48 * 36e5)) < 120e3, 'deadline saved in UTC');
+  // The lead only switches registration: the rest of the debate website text stays owner-only.
+  const others = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('registration_'))));
+  assert.equal(others(v), others(before));
+  await page.getByRole('button', { name: 'Close registration' }).click();
+  await toast(page, 'Registration is closed');
+  await page.getByRole('button', { name: 'Open registration' }).click();
+  await toast(page, 'Registration is open');
+  noProblems(ctx);
+});
+
+test('reviewers do not get the switch', async () => {
+  const { ctx, page } = await open('debate.reviewer@test.local', 'https://admin.turon.one/debate-home');
+  await page.getByText(/Registration is open/).first().waitFor();
+  assert.equal(await page.getByRole('button', { name: /registration$/ }).count(), 0);
+  noProblems(ctx);
 });
 
 test('debater registers', async () => {

@@ -3,10 +3,14 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, ChevronRight, ExternalLink, Gavel, History, Loader2, Mic, Swords, type LucideIcon } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
-import { useContent } from '@/content/store';
+import { reloadContent, useContent } from '@/content/store';
 import { adminPath } from '@/lib/adminPath';
 import { DEBATE_SITE_URL } from '@/pages/debate/paths';
 import { useDebateRegistrationOpen } from '@/pages/debate/DebateLayout';
+import { useAdminRole } from '@/hooks/useAdminRole';
+import { useToast } from '@/hooks/use-toast';
+import { errorMessage, setDebateRegistration } from '@/lib/program';
+import { fromLocalInput, toLocalInput } from '@/lib/programRules';
 
 interface Snapshot {
   byStatus: Record<string, number>;
@@ -20,6 +24,8 @@ interface Snapshot {
 export default function DebateHome() {
   const debate = useContent('debate');
   const registration = useDebateRegistrationOpen();
+  const { can } = useAdminRole();
+  const canSwitch = can('debate', ['lead']);
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,10 +78,12 @@ export default function DebateHome() {
               <p className="text-gray-600">
                 {details.map(d => `${d.label}: ${d.value}`).join(' · ') || 'Add the date and venue in Debate website.'}
               </p>
-              <p className="mt-1 text-sm text-gray-500">
-                Registration is {registration.open ? 'open' : 'closed'}
-                {registration.deadline ? ` · deadline ${registration.deadline.toLocaleString()}` : ''}
-              </p>
+              {!canSwitch && (
+                <p className="mt-1 text-sm text-gray-500">
+                  Registration is {registration.open ? 'open' : 'closed'}
+                  {registration.deadline ? ` · deadline ${registration.deadline.toLocaleString()}` : ''}
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               <a href={DEBATE_SITE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
@@ -86,6 +94,8 @@ export default function DebateHome() {
               </Link>
             </div>
           </div>
+
+          {canSwitch && <RegistrationSwitch open={registration.open} deadline={(debate.registration_deadline as string) || ''} />}
 
           <section aria-labelledby="dtodo" className="rounded-xl border bg-white shadow-sm">
             <h3 id="dtodo" className="border-b px-5 py-3 font-semibold text-gray-900">To do</h3>
@@ -128,5 +138,55 @@ export default function DebateHome() {
         </div>
       )}
     </AdminLayout>
+  );
+}
+
+/** Open / close registration and set the deadline (owner or Debate lead). */
+function RegistrationSwitch({ open, deadline }: { open: boolean; deadline: string }) {
+  const { toast } = useToast();
+  const [when, setWhen] = useState(toLocalInput(deadline || null));
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setWhen(toLocalInput(deadline || null)); }, [deadline]);
+  const past = when !== '' && Date.parse(fromLocalInput(when) ?? '') <= Date.now();
+
+  const save = async (nextOpen: boolean) => {
+    setBusy(true);
+    try {
+      await setDebateRegistration(nextOpen, fromLocalInput(when));
+      await reloadContent();
+      toast({ title: nextOpen ? 'Registration is open' : 'Registration is closed' });
+    } catch (err) {
+      toast({ title: 'Could not change registration', description: errorMessage(err), variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="dreg" className="rounded-xl border bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 id="dreg" className="font-semibold text-gray-900">Registration</h3>
+          <p className="text-sm text-gray-600">
+            <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${open ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}`}>{open ? 'Open' : 'Closed'}</span>
+            {open ? 'Debaters can register on the debate site.' : 'The debate site shows the closed message.'}
+          </p>
+        </div>
+        <button type="button" disabled={busy || (!open && past)} onClick={() => save(!open)}
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 ${open ? 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50' : 'bg-panel-600 text-white hover:bg-panel-700'}`}>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />} {open ? 'Close registration' : 'Open registration'}
+        </button>
+      </div>
+      <div className="mt-4 flex flex-wrap items-end gap-3 text-sm">
+        <label className="block">
+          <span className="mb-1 block font-medium text-gray-700">Closes automatically at (optional)</span>
+          <input id="debate-deadline" type="datetime-local" value={when} onChange={e => setWhen(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <button type="button" disabled={busy || when === toLocalInput(deadline || null)} onClick={() => save(open)}
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700 hover:bg-gray-50 disabled:opacity-50">Save deadline</button>
+        {when && <button type="button" disabled={busy} onClick={() => setWhen('')} className="px-1 py-2 text-gray-500 hover:text-gray-800 hover:underline">Clear</button>}
+      </div>
+      {past && <p className="mt-2 text-sm text-amber-700">That time has passed, so registration stays closed. Clear it or pick a later time to open.</p>}
+    </section>
   );
 }
