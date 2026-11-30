@@ -49,11 +49,12 @@ export const wasDelivered = (result: SendResult, email: string | null | undefine
  * `result` still lists who was emailed before the failure, so callers can
  * record those people and not email them twice.
  */
-export async function sendEmails(messages: OutgoingEmail[], kind: EmailKind): Promise<SendResult> {
+/** `sender: 'debate'` sends from the Turon Debate address (debate@turon.one) when it is set up. */
+export async function sendEmails(messages: OutgoingEmail[], kind: EmailKind, sender?: 'debate'): Promise<SendResult> {
   const result: SendResult = { sent: 0, delivered: new Set(), skipped: [] };
   for (let i = 0; i < messages.length; i += BATCH) {
     const chunk = messages.slice(i, i + BATCH);
-    const { data, error } = await supabase.functions.invoke('send-email', { body: { messages: chunk, kind } });
+    const { data, error } = await supabase.functions.invoke('send-email', { body: { messages: chunk, kind, ...(sender ? { sender } : {}) } });
     if (error) {
       // FunctionsHttpError carries the JSON body with our message.
       let detail = error.message;

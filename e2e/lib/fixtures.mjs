@@ -7,6 +7,8 @@ import { seed, as, sql, sqlRaw, ids } from './db.mjs';
 export async function fixtures() {
   const F = {};
   await seed();
+  // Start from known committees (a fresh setup also has the four defaults from 075).
+  sql(`DELETE FROM committees`);
   F.committee = sql(`INSERT INTO committees (name, total_spots, countries) VALUES ('UNSC', 15, '{France,Japan}') RETURNING id`);
   F.committee2 = sql(`INSERT INTO committees (name) VALUES ('WHO') RETURNING id`);
   sql(`INSERT INTO admin_users (email, full_name, role, password_hash, is_active, committee_id)

@@ -48,7 +48,7 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
 2. ✅ All domains on `turon-website`: `turon.one`, `www.` (→ apex), `mun.`, `debat.`, `vibe.`, `admin.`, `chair.turon.one`.
 3. ✅ Env vars set to the turon.one URLs.
 4. ⏳ Supabase `turon-one` → Authentication → URL Configuration: Site URL `https://mun.turon.one`; Redirect URLs `https://*.turon.one/**` (+ `https://turon-website-roan.vercel.app/**` while testing).
-5. Email: deploy `apps/mun/supabase/functions/send-email` and set `RESEND_API_KEY` / `EMAIL_FROM` secrets (verify turon.one in Resend). Until then, the app's own emails don't send; Supabase's built-in auth emails (confirm, reset) still work, rate-limited.
+5. ⏳ Email: `send-email` is **deployed** (2026-11-30) and sends over SMTP. turon.one mail is on **Zoho** (MX, SPF, DKIM `zmail._domainkey`, DMARC `p=none` in Vercel DNS). Turon Debate pages send as `debate@turon.one` once the secrets `DEBATE_SMTP_USER=debate@turon.one` + `DEBATE_SMTP_PASSWORD` (a Zoho app password) are set; everything else uses `SMTP_USER`/`SMTP_PASSWORD` (or the older `GMAIL_USER`/`GMAIL_APP_PASSWORD`). Until a secret is set, the buttons answer "Email is not configured". Supabase's built-in auth emails (confirm, reset) still work, rate-limited.
 6. ✅ First admin: the user's own account was added to `admin_users` with role `sg` on 2026-11-28. Add more admins the same way (the email must match the login email exactly; checks use `auth.jwt()->>'email'`). See `apps/mun/docs/ADMIN_PANEL_SETUP.md`.
 7. ✅ `X-Robots-Tag` removed for turon.one; hub canonical/sitemap say https://turon.one/. Note: the MUN app's `og:url`, `robots.txt` and `sitemap.xml` still point at www.turonmun.com (the live TuronMUN site).
 
