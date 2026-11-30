@@ -410,7 +410,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
           </main>
         </div>
       </div>
-      {isRealOwner && <ViewAsDialog open={viewAsOpen} onClose={() => setViewAsOpen(false)} />}
+      {/* Mounted only while open, so its inputs never sit hidden in other pages' forms. */}
+      {isRealOwner && viewAsOpen && <ViewAsDialog open onClose={() => setViewAsOpen(false)} />}
       <ConfirmHost />
     </div>
   );
