@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useContent, useFill, rich } from '@/content/store';
 
 import { safeNext } from '@/lib/safeUrl';
+import { HUB_URL } from '@/lib/domains';
 const Signup = () => {
   const regText = useContent('registration');
   const fill = useFill();
@@ -272,11 +273,7 @@ const Signup = () => {
                     <Checkbox id="terms" required />
                     <span className="text-sm text-neutral-600">
                       I agree to the{' '}
-                      <a href="#" className="text-diplomatic-600 hover:text-diplomatic-700 font-medium">
-                        Terms of Service
-                      </a>{' '}
-                      and{' '}
-                      <a href="#" className="text-diplomatic-600 hover:text-diplomatic-700 font-medium">
+                      <a href={`${HUB_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="text-diplomatic-600 hover:text-diplomatic-700 font-medium underline underline-offset-2">
                         Privacy Policy
                       </a>
                     </span>

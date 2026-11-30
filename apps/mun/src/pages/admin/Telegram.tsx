@@ -337,7 +337,7 @@ export default function Telegram() {
                       return (
                         <li key={p.key} className="flex items-center gap-3 px-3 py-2">
                           <input type="checkbox" className="h-4 w-4 rounded border-gray-300" disabled={!!why} checked={picked.has(p.key)} aria-label={`Send to ${p.name}`}
-                            onChange={() => setPicked(prev => { const n = new Set(prev); n.has(p.key) ? n.delete(p.key) : n.add(p.key); return n; })} />
+                            onChange={() => setPicked(prev => { const n = new Set(prev); if (n.has(p.key)) n.delete(p.key); else n.add(p.key); return n; })} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium text-gray-900">{p.name || '—'}</span>
                             <span className="block truncate text-xs text-gray-500">{p.username ? `@${p.username}` : p.raw || 'no username'}</span>

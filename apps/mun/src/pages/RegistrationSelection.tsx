@@ -169,6 +169,14 @@ const RegistrationSelection = () => {
                   <p className="text-white/50 text-sm mb-5">
                     {fill(text.observer_description)}
                   </p>
+                  {/* Observers follow the delegate form: no link to an old season's form while applications are closed */}
+                  {loading ? (
+                    <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
+                  ) : allClosed || !text.observer_url ? (
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white/50 text-xs font-semibold">
+                      <Bell className="w-3 h-3" /> Coming Soon
+                    </span>
+                  ) : (
                   <a
                     href={text.observer_url}
                     target="_blank"
@@ -177,6 +185,7 @@ const RegistrationSelection = () => {
                   >
                     Apply Now <ExternalLink className="w-4 h-4" />
                   </a>
+                  )}
                 </motion.div>
                 )}
               </div>

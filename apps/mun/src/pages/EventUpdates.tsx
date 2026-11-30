@@ -38,6 +38,7 @@ const EventUpdates = () => {
         <meta name="description" content="Latest information about TuronMUN committees and schedule." />
       </Helmet>
 
+      <div className="bg-gradient-to-b from-diplomatic-50 to-white">
       <div className="container mx-auto px-4 py-16 md:py-24">
         <motion.div
           animate={{ opacity: 1, y: 0 }}
@@ -79,7 +80,7 @@ const EventUpdates = () => {
               </p>
               <Link 
                 to="/committees" 
-                className="inline-flex items-center text-gold-500 font-medium hover:text-gold-600 transition-colors"
+                className="inline-flex items-center text-gold-700 font-medium hover:text-gold-800 transition-colors"
               >
                 View Committees <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
@@ -106,13 +107,14 @@ const EventUpdates = () => {
               </p>
               <Link 
                 to="/schedule" 
-                className="inline-flex items-center text-gold-500 font-medium hover:text-gold-600 transition-colors"
+                className="inline-flex items-center text-gold-700 font-medium hover:text-gold-800 transition-colors"
               >
                 View Schedule <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </div>
           </motion.div>
         </motion.div>
+      </div>
       </div>
     </PageLayout>
   );

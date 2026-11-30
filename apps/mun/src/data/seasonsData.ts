@@ -2,7 +2,7 @@
 export const seasonsData = [
   {
     id: "season1",
-    year: "2023",
+    year: "2024",
     title: "Season One",
     date: "July 28, 2024",
     endDate: "July 30, 2024",
@@ -39,10 +39,10 @@ export const seasonsData = [
   },
   {
     id: "season2",
-    year: "2023",
+    year: "2024",
     title: "Season Two",
     date: "November 5, 2024",
-    endDate: "November 5, 2023",
+    endDate: "November 5, 2024",
     location: "Presidential School in Fergana",
     route: "/seasons/2",
     theme: "Small and focused",
@@ -79,10 +79,10 @@ export const seasonsData = [
   },
   {
     id: "season3",
-    year: "2024",
+    year: "2025",
     title: "Season Three",
     date: "January 4, 2025",
-    endDate: "January 7, 2024",
+    endDate: "January 7, 2025",
     location: "Presidential School in Fergana",
     route: "/seasons/3",
     theme: "The Overwhelming Triumph",
@@ -118,7 +118,7 @@ export const seasonsData = [
   },
   {
     id: "season4",
-    year: "2024",
+    year: "2025",
     title: "Season Four",
     date: "April 12, 2025",
     location: "Rahimov School, Fergana branch",

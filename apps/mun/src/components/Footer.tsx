@@ -8,9 +8,9 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
   return <footer className="bg-[#00235c] text-white pt-16 pb-8">
     <div className="container mx-auto px-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8 lg:gap-12">
         {/* About */}
-        <div>
+        <div className="col-span-2 lg:col-span-1">
           <div className="flex items-center gap-2 mb-6">
             <div className="w-10 h-10 rounded-full bg-diplomatic-800 flex items-center justify-center overflow-hidden">
               <img src={general.logo_url} alt="TuronMUN Logo" className="w-8 h-8 object-contain" />
@@ -65,8 +65,8 @@ export default function Footer() {
           </ul>
         </div>
 
-        {/* Contact */}
-        <div>
+        {/* Contact (full width on phones, after the two link lists) */}
+        <div className="col-span-2 order-last sm:col-span-1 sm:order-none">
           <h2 className="text-lg font-display font-semibold mb-6 text-white">Contact</h2>
           <ul className="space-y-4">
             <li className="flex items-start">

@@ -1,5 +1,6 @@
 import type { Field, Section } from './types';
 import { seasonsData, type SeasonData } from '@/data/seasonsData';
+import { SITE_URL } from '@/lib/domains';
 
 /**
  * Every admin-editable piece of website content.
@@ -32,7 +33,7 @@ const general = {
   contact_phone: '+998903672103',
   instagram_url: 'https://www.instagram.com/turon.mun/',
   telegram_url: 'https://t.me/TuronMUN',
-  links_url: 'https://myurls.co/turonmunconference',
+  links_url: 'https://www.instagram.com/turon.mun/',
   sponsorship_url: 'http://t.me/ozodjonov_mh',
   footer_about: 'A student-run Model UN conference in Fergana, Uzbekistan, for school and university students.',
   footer_credits: 'Coded & created by Numonov Samandar & Asadbek Abdukhalilov',
@@ -73,7 +74,7 @@ const home_about = {
     { label: 'Delegates so far', value: 700, suffix: '+' },
     { label: 'Countries represented', value: 3, suffix: '' },
     { label: 'Committees run', value: 15, suffix: '+' },
-    { label: 'Seasons', value: 7, suffix: '' },
+    { label: 'Conferences', value: 8, suffix: '' },
   ],
   features: [
     { title: 'Crisis committees', description: 'Some committees get updates during the session, so plans made in the morning have to change by the afternoon.' },
@@ -268,8 +269,8 @@ const pages = {
   ],
   awards_title: 'Award Winners',
   awards_intro: 'Celebrating the outstanding delegates of TuronMUN.',
-  awards_pending_title: 'Winners announced after the conference',
-  awards_pending_text: 'Award winners will be published here once the conference concludes. Stay tuned!',
+  awards_pending_title: '{season} winners are announced after the conference',
+  awards_pending_text: 'This page shows the winners of the current season once it ends. Earlier seasons are on the Past Conferences page.',
   team_title: 'Our Team',
   team_intro: 'The people who organise TuronMUN, and everyone who helped make it happen.',
   updates_title: 'Event Updates',
@@ -300,11 +301,12 @@ const contact = {
 };
 
 const seo = {
-  site_url: 'https://www.turonmun.com',
+  // The address this build is served on (VITE_SITE_URL, e.g. https://mun.turon.one)
+  site_url: SITE_URL,
   default_title: 'TuronMUN - Model United Nations Conference',
   default_description: 'Join TuronMUN for an enriching Model United Nations experience. Develop diplomacy, debate, and leadership skills with students from around the world.',
   keywords: 'MUN, Model United Nations, TuronMUN, Uzbekistan, Fergana, debate, diplomacy, UN, conference',
-  share_image: 'https://www.turonmun.com/og-image.png?v=2',
+  share_image: `${SITE_URL}/og-image.png?v=2`,
 };
 
 const certificates = {

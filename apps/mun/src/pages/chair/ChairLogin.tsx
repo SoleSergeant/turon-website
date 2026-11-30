@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 import ForgotPasswordLink from '@/components/admin/ForgotPasswordLink';
 import { useNavigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/hooks/useAuth';
 
 const ChairLogin = () => {
@@ -101,7 +102,8 @@ const ChairLogin = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-diplomatic-50/50">
+        <main className="min-h-screen flex items-center justify-center bg-diplomatic-50">
+            <Helmet><title>Chair sign in | TuronMUN</title><meta name="robots" content="noindex" /></Helmet>
             <div className="max-w-md w-full p-8 bg-white rounded-lg shadow-lg">
                 <div className="text-center mb-8">
                     <div className="w-16 h-16 bg-diplomatic-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -121,7 +123,7 @@ const ChairLogin = () => {
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-diplomatic-500"
-                            placeholder="chair@turonmun.com"
+                            placeholder="you@example.com"
                             disabled={loading}
                         />
                     </div>
@@ -195,7 +197,7 @@ const ChairLogin = () => {
                     </button>
                 </div>
             </div>
-        </div>
+        </main>
     );
 };
 

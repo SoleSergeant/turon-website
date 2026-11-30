@@ -143,14 +143,14 @@ const Resources = () => {
         </section>
 
         {/* Resource sections */}
-        <section className="py-16">
+        <section className="py-16 bg-white">
           <div className="container max-w-5xl mx-auto">
             {loading ? (
               <div className="flex justify-center py-20">
                 <Loader2 className="animate-spin text-diplomatic-400" size={36} />
               </div>
             ) : activeCategories.length === 0 ? (
-              <div className="text-center py-20 text-neutral-400">
+              <div className="text-center py-20 text-neutral-500">
                 <BookOpen size={48} className="mx-auto mb-4 opacity-30" />
                 <p className="text-lg">Resources will appear here once uploaded by the admin.</p>
               </div>
@@ -212,10 +212,10 @@ const Resources = () => {
         </section>
 
         {/* External links */}
-        <section className="py-12 bg-diplomatic-50/50">
+        <section className="py-12 bg-diplomatic-50">
           <div className="container">
             <div className="max-w-3xl mx-auto text-center mb-10">
-              <h2 className="text-2xl font-display font-semibold mb-3">{text.resources_links_title}</h2>
+              <h2 className="text-2xl font-display font-semibold mb-3 text-diplomatic-800">{text.resources_links_title}</h2>
               <p className="text-neutral-600 text-sm">{text.resources_links_intro}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
