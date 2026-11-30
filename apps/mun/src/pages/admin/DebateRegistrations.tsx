@@ -152,7 +152,6 @@ const DebateRegistrations = () => {
           return templates.debateDecision({ to: r.email, name: r.full_name, status, event: debate.name, text });
         }),
         'debate_decision',
-        'debate',
       );
     } catch (err: any) {
       result = partialResult(err);
@@ -174,7 +173,7 @@ const DebateRegistrations = () => {
     const recipients = rows.filter(r => selected.has(r.id));
     setEmailBusy(true);
     try {
-      const { sent, skipped } = await sendEmails(recipients.map(r => templates.custom({ to: r.email, subject, body })), 'custom', 'debate');
+      const { sent, skipped } = await sendEmails(recipients.map(r => templates.custom({ to: r.email, subject, body })), 'custom');
       toast({
         title: `Email sent to ${sent}`,
         description: skipped.length ? `Skipped invalid: ${skipped.join(', ')}` : undefined,

@@ -4,11 +4,11 @@
 // Sending accounts (Supabase → Edge Functions → Secrets):
 //   default  SMTP_USER + SMTP_PASSWORD (+ SMTP_HOST, default smtp.gmail.com)
 //            or the older GMAIL_USER + GMAIL_APP_PASSWORD
-//   debate   DEBATE_SMTP_USER=debate@turon.one + DEBATE_SMTP_PASSWORD
-//            (+ DEBATE_SMTP_HOST, default smtp.zoho.com: turon.one mail is on Zoho)
-//            Used when the Turon Debate pages send ({ sender: 'debate' }); without it
-//            they fall back to the default account.
-//   optional EMAIL_FROM_NAME="Turon", DEBATE_FROM_NAME="Turon Debate", EMAIL_REPLY_TO
+//   no-reply NOREPLY_SMTP_USER (e.g. no-reply@turon.one) + NOREPLY_SMTP_PASSWORD
+//            (+ NOREPLY_SMTP_HOST, default smtp.zoho.com: turon.one mail is on Zoho)
+//            Sends the decision emails only (accepted / waitlisted / rejected, every
+//            project), with no Reply-To. Without it they use the default account.
+//   optional EMAIL_FROM_NAME="Turon", NOREPLY_FROM_NAME="Turon", EMAIL_REPLY_TO (default account only)
 // Passwords are app passwords (Zoho: My Account → Security → App passwords;
 // Gmail: needs 2-step verification), not the normal account password.
 //
@@ -21,7 +21,7 @@
 // Each recipient gets their own copy (nobody sees the other addresses), and
 // every call is written to activity_log.
 //
-// Request:  POST { messages: [{ to, subject, html, text? }], kind, sender?: 'debate' }
+// Request:  POST { messages: [{ to, subject, html, text? }], kind }
 // Response: { sent, delivered: string[], skipped: string[] }  or  { error, ... }
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
@@ -59,8 +59,10 @@ const isOwner = (ms: Membership[]) => ms.some(m => m.project === 'all' && m.role
 const has = (ms: Membership[], project: string, roles: string[]) =>
   isOwner(ms) || ms.some(m => m.project === project && roles.includes(m.role));
 
+const isDecision = (kind: string) => kind.startsWith('decision_') || kind === 'debate_decision' || kind === 'program_decision';
+
 function maySend(kind: string, ms: Membership[]): boolean {
-  if (kind.startsWith('decision_') || kind === 'debate_decision' || kind === 'program_decision') return isOwner(ms);
+  if (isDecision(kind)) return isOwner(ms);
   switch (kind) {
     case 'seat_assigned':
     case 'payment_reminder':
@@ -74,18 +76,18 @@ function maySend(kind: string, ms: Membership[]): boolean {
   }
 }
 
-/** The SMTP account to send from; the Debate one falls back to the default. */
-function smtpAccount(which: 'default' | 'debate') {
+/** The SMTP account to send from; the no-reply one falls back to the default. */
+function smtpAccount(which: 'default' | 'noreply') {
   const env = (k: string) => (Deno.env.get(k) || '').trim();
-  if (which === 'debate' && env('DEBATE_SMTP_USER') && env('DEBATE_SMTP_PASSWORD')) {
-    const name = oneLine(env('DEBATE_FROM_NAME') || 'Turon Debate').replace(/["<>]/g, '');
-    return { host: env('DEBATE_SMTP_HOST') || 'smtp.zoho.com', user: env('DEBATE_SMTP_USER'), password: env('DEBATE_SMTP_PASSWORD'), from: `${name} <${env('DEBATE_SMTP_USER')}>` };
+  if (which === 'noreply' && env('NOREPLY_SMTP_USER') && env('NOREPLY_SMTP_PASSWORD')) {
+    const name = oneLine(env('NOREPLY_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
+    return { host: env('NOREPLY_SMTP_HOST') || 'smtp.zoho.com', user: env('NOREPLY_SMTP_USER'), password: env('NOREPLY_SMTP_PASSWORD'), from: `${name} <${env('NOREPLY_SMTP_USER')}>`, noReply: true };
   }
   const user = env('SMTP_USER') || env('GMAIL_USER');
   const password = env('SMTP_PASSWORD') || env('GMAIL_APP_PASSWORD');
   if (!user || !password) return null;
   const name = oneLine(env('EMAIL_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
-  return { host: env('SMTP_HOST') || 'smtp.gmail.com', user, password, from: `${name} <${user}>` };
+  return { host: env('SMTP_HOST') || 'smtp.gmail.com', user, password, from: `${name} <${user}>`, noReply: false };
 }
 
 Deno.serve(async (req) => {
@@ -100,15 +102,19 @@ Deno.serve(async (req) => {
   const { data: { user } } = await service.auth.getUser(jwt);
   if (!user?.email) return json({ error: 'Not signed in' }, 401);
 
-  let body: { messages?: OutgoingEmail[]; kind?: string; sender?: string };
+  let body: { messages?: OutgoingEmail[]; kind?: string };
   try {
     body = await req.json();
   } catch {
     return json({ error: 'Invalid JSON' }, 400);
   }
   const kind = typeof body.kind === 'string' && body.kind ? body.kind : 'custom';
-  const account = smtpAccount(body.sender === 'debate' ? 'debate' : 'default');
-  if (!account) return json({ error: 'Email is not configured (SMTP_USER / SMTP_PASSWORD).' }, 500);
+  const account = smtpAccount(isDecision(kind) ? 'noreply' : 'default');
+  if (!account) {
+    return json({ error: isDecision(kind)
+      ? 'Email is not configured (NOREPLY_SMTP_USER / NOREPLY_SMTP_PASSWORD).'
+      : 'Email is not configured (SMTP_USER / SMTP_PASSWORD).' }, 500);
+  }
 
   // The caller's own access, through the same helpers the database uses.
   const asCaller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -118,10 +124,6 @@ Deno.serve(async (req) => {
   const { data: memberships, error: rpcError } = await asCaller.rpc('my_memberships');
   if (rpcError) return json({ error: 'Could not check your access' }, 500);
   const ms = (memberships ?? []) as Membership[];
-  // Only Debate staff (or an owner) send as the Debate address.
-  if (body.sender === 'debate' && !(isOwner(ms) || has(ms, 'debate', ['lead', 'reviewer']))) {
-    return json({ error: 'Only Turon Debate staff can send as Turon Debate' }, 403);
-  }
   if (!maySend(kind, ms)) {
     return json({ error: kind.includes('decision') ? 'Only an owner can send decision emails' : 'Your role cannot send this email' }, 403);
   }
@@ -133,7 +135,7 @@ Deno.serve(async (req) => {
   if (messages.length === 0) return json({ error: 'No valid email addresses', skipped }, 400);
   if (messages.length > MAX_PER_CALL) return json({ error: `At most ${MAX_PER_CALL} messages per call` }, 400);
 
-  const replyTo = Deno.env.get('EMAIL_REPLY_TO');
+  const replyTo = account.noReply ? undefined : Deno.env.get('EMAIL_REPLY_TO');
   const client = new SMTPClient({
     connection: {
       hostname: account.host,
