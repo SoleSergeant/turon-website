@@ -40,7 +40,7 @@ const slabButton =
 const outlineButton =
   `inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl border-2 border-vibe-navy bg-white px-5 py-2.5 text-base font-semibold text-vibe-navy transition-colors hover:bg-vibe-navy-50 ${focusRing}`;
 
-/** "Your idea. *Working* in a weekend." → the starred word on a slanted violet slab. */
+/** "Your idea. *Working* in two days." → the starred word on a slanted violet slab. */
 function Headline({ text }: { text: string }) {
   const parts = (text || '').split(/(\*[^*]+\*)/g).filter(Boolean);
   return (
@@ -129,7 +129,7 @@ export default function VibeLanding() {
         <Helmet>
           <title>{v.name}</title>
           <meta name="description" content={v.intro} />
-          <meta name="theme-color" content="#013399" />
+          <meta name="theme-color" content="#011F5C" />
           <link rel="icon" type="image/svg+xml" href="/vibe/favicon.svg" />
           <link rel="apple-touch-icon" href="/vibe/apple-touch-icon.png" />
           <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -199,7 +199,7 @@ export default function VibeLanding() {
                         initial={{ opacity: 0, y: 14, rotate: 0 }}
                         animate={{ opacity: 1, y: 0, rotate: [-1.6, 1.2, 0.9, -1.1, 1.4, -0.8][i % 6] }}
                         transition={{ duration: 0.45, delay: 0.08 + i * 0.07, ease: 'easeOut' }}
-                        className={`flex min-h-[7.5rem] flex-col justify-between rounded-xl border-2 border-vibe-navy p-3.5 shadow-[5px_5px_0_0_#6741D9] sm:min-h-[8.5rem] sm:p-5 ${['bg-white', 'bg-[#FFF4DC]', 'bg-[#E7EAFB]', 'bg-white', 'bg-[#FFF4DC]', 'bg-[#E7EAFB]'][i % 6]}`}
+                        className={`flex min-h-[7.5rem] flex-col justify-between rounded-xl border-2 border-vibe-navy p-3.5 shadow-[5px_5px_0_0_#6741D9] sm:min-h-[8.5rem] sm:p-5 ${['bg-white', 'bg-[#FFF4DC]', 'bg-[#E3E9F3]', 'bg-white', 'bg-[#FFF4DC]', 'bg-[#E3E9F3]'][i % 6]}`}
                       >
                         <span className="text-[0.95rem] font-semibold leading-snug text-vibe-navy-900 sm:text-lg">{idea.idea}</span>
                         {idea.tag && <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-vibe-navy-800/65">{idea.tag}</span>}

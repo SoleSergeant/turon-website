@@ -19,7 +19,7 @@ export default function VibeApply() {
       <Helmet>
         <title>{`Apply · ${v.name}`}</title>
         <meta name="description" content={`Apply to ${v.name}, alone or as a team.`} />
-        <meta name="theme-color" content="#013399" />
+        <meta name="theme-color" content="#011F5C" />
         <link rel="icon" type="image/svg+xml" href="/vibe/favicon.svg" />
         <link rel="apple-touch-icon" href="/vibe/apple-touch-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
