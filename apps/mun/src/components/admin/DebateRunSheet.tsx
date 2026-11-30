@@ -11,7 +11,8 @@ const ROUNDS = [
 ];
 
 // shortcut: rebuttal order and final speakers live in this browser only; move to the DB if several organisers need them.
-const STORE = 'turon-debate:run-sheet';
+export const RUN_SHEET_STORE = 'turon-debate:run-sheet';
+const STORE = RUN_SHEET_STORE;
 type Saved = { round: number; order: string[]; speakers: Record<string, string> };
 const read = (): Saved => {
   try { return { round: 0, order: [], speakers: {}, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch { return { round: 0, order: [], speakers: {} }; }
