@@ -18,7 +18,7 @@ export default function CheckInPass({ kind, id, name, detail }: { kind: CheckInK
   }, [kind, id]);
 
   return (
-    <div className="glass-card flex flex-col items-center gap-5 p-5 sm:flex-row">
+    <div className="desk-panel flex flex-col items-center gap-5 p-5 sm:flex-row">
       <div
         className="h-40 w-40 shrink-0 overflow-hidden rounded-xl bg-white p-2 [&_svg]:h-full [&_svg]:w-full"
         role="img"
@@ -27,12 +27,12 @@ export default function CheckInPass({ kind, id, name, detail }: { kind: CheckInK
         dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
       />
       <div className="text-center sm:text-left">
-        <p className="mb-1 flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-widest text-gold-300 sm:justify-start">
+        <p className="mb-1 flex items-center justify-center gap-2 text-sm font-bold text-desk-navy sm:justify-start">
           <QrCode className="h-4 w-4" /> Your check-in pass
         </p>
-        <p className="text-lg font-semibold text-white">{name}</p>
-        {detail && <p className="text-sm text-white/70">{detail}</p>}
-        <p className="mt-2 text-xs text-white/60">Show this at the registration desk when you arrive. A screenshot works too.</p>
+        <p className="text-lg font-semibold text-desk-ink">{name}</p>
+        {detail && <p className="text-sm text-desk-ink2">{detail}</p>}
+        <p className="mt-2 text-xs text-desk-muted">Show this at the registration desk when you arrive. A screenshot works too.</p>
       </div>
     </div>
   );

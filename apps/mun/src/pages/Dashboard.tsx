@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
+import { Home, FileText, Users, Radio, MessageSquare, History, Settings, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { DeskShell, type DeskNavItem } from '@/components/desk/Desk';
+import { useContent } from '@/content/store';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import ChairApplicantDashboard from './ChairApplicantDashboard';
@@ -9,7 +11,7 @@ import ChairApplicantDashboard from './ChairApplicantDashboard';
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const general = useContent('general');
   const [appType, setAppType] = useState<'delegate' | 'chair' | null>(null);
   const [appChecking, setAppChecking] = useState(true);
 
@@ -38,8 +40,8 @@ export default function Dashboard() {
 
   if (loading || !user || appChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-diplomatic-950">
-        <div className="text-white/70 text-sm">Loading your dashboard...</div>
+      <div className="desk flex min-h-[100dvh] items-center justify-center">
+        <p className="text-sm text-desk-muted" role="status">Loading your dashboard…</p>
       </div>
     );
   }
@@ -49,30 +51,35 @@ export default function Dashboard() {
     return <ChairApplicantDashboard userEmail={user.email || ''} />;
   }
 
-  const dashboardUser = {
-    id: user.id,
-    name: (user.user_metadata as any)?.full_name || user.email || 'Delegate',
-    email: user.email || '',
-    role: 'delegate',
-    avatar_url: (user.user_metadata as any)?.avatar_url || null,
-  };
+  const name = (user.user_metadata as any)?.full_name || user.email || 'Delegate';
+  const nav: DeskNavItem[] = [
+    { label: 'Overview', to: '/dashboard', icon: Home, exact: true },
+    { label: 'My application', to: '/dashboard/application', icon: FileText },
+    { label: 'My committee', to: '/dashboard/committee', icon: Users },
+    { label: 'Live session', to: '/dashboard/live', icon: Radio },
+    { label: 'Messages', to: '/dashboard/messages', icon: MessageSquare },
+    { label: 'My history', to: '/dashboard/history', icon: History },
+    { label: 'Settings', to: '/dashboard/settings', icon: Settings },
+  ];
 
   return (
-    <div className="flex h-[100dvh] bg-diplomatic-950">
-      <DashboardSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} user={dashboardUser} />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          <div className="mx-auto max-w-6xl">
-            <Outlet />
-          </div>
-        </main>
-      </div>
-
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setSidebarOpen(false)} aria-hidden />
-      )}
-    </div>
+    <DeskShell
+      nav={nav}
+      onSignOut={async () => { await supabase.auth.signOut(); navigate('/login'); }}
+      brand={
+        <Link to="/" className="block rounded-md">
+          <span className="block font-desk text-[1.0625rem] font-semibold tracking-[-0.01em]">{general.site_name}</span>
+          <span className="block text-sm text-white/60">{general.season_label}</span>
+        </Link>
+      }
+      context={<p className="truncate text-white/80" title={user.email || ''}>Signed in as <span className="font-semibold text-white">{name}</span></p>}
+      footer={
+        <Link to="/" className="desk-rail-link">
+          <ArrowLeft className="h-[18px] w-[18px] text-white/55" aria-hidden /> Back to the site
+        </Link>
+      }
+    >
+      <Outlet />
+    </DeskShell>
   );
 }

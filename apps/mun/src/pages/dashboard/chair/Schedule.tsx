@@ -5,9 +5,9 @@ import { useSchedule } from '@/hooks/useSchedule';
 import { cn } from '@/lib/utils';
 
 const categoryConfig: Record<string, { dot: string; badge: string; label: string }> = {
-  general:   { dot: 'bg-blue-500',       badge: 'bg-blue-500/20 text-blue-300',         label: 'General'   },
-  committee: { dot: 'bg-diplomatic-500', badge: 'bg-diplomatic-500/20 text-diplomatic-300', label: 'Committee' },
-  social:    { dot: 'bg-gold-500',       badge: 'bg-gold-500/20 text-gold-300',          label: 'Social'    },
+  general:   { dot: 'bg-blue-500',       badge: 'bg-desk-wash text-desk-navy',         label: 'General'   },
+  committee: { dot: 'bg-diplomatic-500', badge: 'bg-desk-wash text-desk-navy', label: 'Committee' },
+  social:    { dot: 'bg-[#FFB733]',       badge: 'bg-[#FFB733]/20 text-desk-navy',          label: 'Social'    },
 };
 
 export default function ChairSchedule() {
@@ -25,8 +25,8 @@ export default function ChairSchedule() {
     return (
       <div className="flex items-center justify-center min-h-64">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-gold-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-white/60">Loading schedule…</p>
+          <div className="w-12 h-12 border-4 border-desk-navy border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-desk-muted">Loading schedule…</p>
         </div>
       </div>
     );
@@ -36,25 +36,19 @@ export default function ChairSchedule() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-bold text-white mb-1">Conference Schedule</h2>
-        {day && (
-          <div className="flex items-center gap-2 text-white/50 text-sm">
-            <Calendar size={14} />
-            <span>{day.date}</span>
-          </div>
-        )}
+        {day && <p className="font-semibold text-desk-ink2">{day.date}</p>}
         {error && (
-          <div className="mt-3 p-3 bg-yellow-500/20 border border-yellow-500/50 rounded-lg">
-            <p className="text-yellow-200 text-sm">{error}</p>
+          <div className="mt-3 p-3 bg-desk-gold-wash border border-desk-gold rounded-lg">
+            <p className="text-desk-gold-ink text-sm">{error}</p>
           </div>
         )}
       </div>
 
       {/* Filter bar */}
-      <div className="glass-card p-4">
+      <div className="desk-panel p-4">
         <div className="flex items-center gap-2 mb-3">
-          <Filter size={16} className="text-white/50" />
-          <span className="text-sm font-medium text-white/70">Filter:</span>
+          <Filter size={16} className="text-desk-muted" />
+          <span className="text-sm font-medium text-desk-ink2">Filter:</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {(Object.entries(categoryConfig) as [string, typeof categoryConfig[string]][]).map(([key, cfg]) => (
@@ -63,7 +57,7 @@ export default function ChairSchedule() {
               onClick={() => setFilter(filter === key ? null : key)}
               className={cn(
                 'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
-                filter === key ? `${cfg.dot} text-white` : cfg.badge
+                filter === key ? `${cfg.dot} text-desk-ink` : cfg.badge
               )}
             >
               {cfg.label}
@@ -72,7 +66,7 @@ export default function ChairSchedule() {
           {filter && (
             <button
               onClick={() => setFilter(null)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-white/60 hover:bg-white/20 transition-colors"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-desk-paper text-desk-muted hover:bg-desk-wash transition-colors"
             >
               Clear
             </button>
@@ -82,22 +76,22 @@ export default function ChairSchedule() {
 
       {/* Timeline */}
       {!day ? (
-        <div className="glass-card p-12 text-center">
-          <Calendar className="w-16 h-16 text-white/20 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">No Schedule Yet</h3>
-          <p className="text-white/50">The schedule will appear here once it's published.</p>
+        <div className="desk-panel p-12 text-center">
+          <Calendar className="w-16 h-16 text-desk-line-strong mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-desk-ink mb-2">No Schedule Yet</h3>
+          <p className="text-desk-muted">The schedule will appear here once it's published.</p>
         </div>
       ) : visibleEvents.length === 0 ? (
-        <div className="glass-card p-8 text-center">
-          <p className="text-white/50">
+        <div className="desk-panel p-8 text-center">
+          <p className="text-desk-muted">
             No events match this filter.{' '}
-            <button onClick={() => setFilter(null)} className="text-gold-400 hover:underline">
+            <button onClick={() => setFilter(null)} className="text-desk-gold-ink hover:underline">
               Show all
             </button>
           </p>
         </div>
       ) : (
-        <div className="glass-card overflow-hidden divide-y divide-white/10">
+        <div className="desk-panel overflow-hidden divide-y divide-desk-line">
           {visibleEvents.map((event, idx) => {
             const id = `event-${idx}`;
             const cfg = event.category ? categoryConfig[event.category] : categoryConfig.general;
@@ -111,7 +105,7 @@ export default function ChairSchedule() {
               >
                 <button
                   type="button"
-                  className="w-full text-left px-5 py-4 hover:bg-white/5 transition-colors"
+                  className="w-full text-left px-5 py-4 hover:bg-desk-wash transition-colors"
                   onClick={() => event.description ? setExpandedEvent(isExpanded ? null : id) : undefined}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -121,7 +115,7 @@ export default function ChairSchedule() {
 
                       <div className="flex-1 min-w-0">
                         {/* Time + location */}
-                        <div className="flex items-center gap-2 text-white/50 text-xs mb-1 flex-wrap">
+                        <div className="flex items-center gap-2 text-desk-muted text-xs mb-1 flex-wrap">
                           <span className="flex items-center gap-1">
                             <Clock size={11} />
                             {event.time}
@@ -134,19 +128,19 @@ export default function ChairSchedule() {
                           )}
                         </div>
                         {/* Title */}
-                        <h4 className="text-white font-semibold text-sm leading-snug">{event.title}</h4>
+                        <h4 className="text-desk-ink font-semibold text-sm leading-snug">{event.title}</h4>
                       </div>
                     </div>
 
                     {/* Badges */}
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       {event.isMandatory && (
-                        <span className="px-2 py-0.5 text-[9px] font-bold bg-red-500/20 text-red-300 rounded-full uppercase tracking-wide">
+                        <span className="px-2 py-0.5 text-[9px] font-bold bg-desk-fail-wash text-desk-fail rounded-full">
                           Required
                         </span>
                       )}
                       {event.category && (
-                        <span className={cn('px-2 py-0.5 text-[9px] font-bold rounded-full uppercase tracking-wide', cfg.badge)}>
+                        <span className={cn('px-2 py-0.5 text-[9px] font-bold rounded-full', cfg.badge)}>
                           {cfg.label}
                         </span>
                       )}
@@ -156,8 +150,8 @@ export default function ChairSchedule() {
 
                 {/* Expanded description */}
                 {isExpanded && event.description && (
-                  <div className="px-5 pb-4 pt-1 border-t border-white/5 bg-white/3">
-                    <p className="text-white/70 text-sm">{event.description}</p>
+                  <div className="px-5 pb-4 pt-1 border-t border-desk-line bg-white/3">
+                    <p className="text-desk-ink2 text-sm">{event.description}</p>
                   </div>
                 )}
               </motion.div>

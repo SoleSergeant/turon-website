@@ -1,19 +1,8 @@
+import { PageHeader, Empty, Loading } from '@/components/desk/Desk';
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { MessageSquare, Bell, Clock, Send } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useContent } from '@/content/store';
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
 
 export default function Messages() {
   const general = useContent('general');
@@ -48,84 +37,34 @@ export default function Messages() {
     load();
   }, [user]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-64">
-        <div className="w-6 h-6 border-2 border-gold-400 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
 
   return (
-    <motion.div
-      className="space-y-6 pb-12"
-      variants={containerVariants}
-      animate="visible"
-    >
-      {/* Header */}
-      <motion.div variants={itemVariants}>
-        <h1 className="text-2xl md:text-3xl font-display font-bold text-white mb-1">Messages</h1>
-        <p className="text-white/50">Announcements from your committee chair</p>
-      </motion.div>
-
-      {/* Announcements list */}
-      {announcements.length === 0 ? (
-        <motion.div variants={itemVariants} className="glass-card p-12 text-center border border-white/10">
-          <MessageSquare className="w-12 h-12 text-white/20 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">No messages yet</h3>
-          <p className="text-white/40 text-sm max-w-sm mx-auto">
-            Your chair hasn't sent any announcements yet. Check back once the conference gets closer.
-          </p>
-        </motion.div>
-      ) : (
-        <div className="space-y-4">
-          {announcements.map((ann) => (
-            <motion.div
-              key={ann.id}
-              variants={itemVariants}
-              className="glass-card p-6 border border-white/10 hover:border-white/20 transition-colors"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-gold-400/20 border border-gold-400/30 flex items-center justify-center shrink-0">
-                  <Bell className="h-5 w-5 text-gold-400" />
+    <>
+      <PageHeader title="Messages" lede="Announcements from your committee chair." />
+      <div className="max-w-3xl space-y-5">
+        {announcements.length === 0 ? (
+          <Empty title="No messages yet">Your chair's announcements appear here. Most arrive in the weeks before the conference.</Empty>
+        ) : (
+          <ul className="desk-panel desk-rows">
+            {announcements.map(ann => (
+              <li key={ann.id} className="px-4 py-4 sm:px-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h2 className="font-semibold">{ann.title}</h2>
+                  <time className="text-sm text-desk-muted" dateTime={ann.created_at}>
+                    {new Date(ann.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </time>
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                    <h3 className="text-white font-bold">{ann.title}</h3>
-                    <span className="text-white/60 text-xs flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {new Date(ann.created_at).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="text-white/70 text-sm whitespace-pre-wrap leading-relaxed">{ann.content}</p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      )}
-
-      {/* Payment contact info — always visible */}
-      <motion.div
-        variants={itemVariants}
-        className="glass-card p-5 border border-gold-400/20 bg-gradient-to-r from-gold-400/5 to-transparent"
-      >
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-gold-400/20 border border-gold-400/30 flex items-center justify-center shrink-0">
-            <Send className="h-5 w-5 text-gold-400" />
-          </div>
-          <div>
-            <p className="text-gold-300 font-semibold text-sm mb-1">Questions or payment?</p>
-            <p className="text-white/50 text-xs leading-relaxed">
-              After your application is accepted, our team will contact you via Telegram to arrange payment.
-              You can also reach us directly at{' '}
-              <a href={general.telegram_url} target="_blank" rel="noreferrer" className="text-gold-400 hover:underline">
-                @TuronMUN
-              </a>.
-            </p>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
+                <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-desk-ink2">{ann.content}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-sm text-desk-muted">
+          Questions about payment or your application? Write to us on Telegram:{' '}
+          <a href={general.telegram_url} target="_blank" rel="noreferrer" className="font-semibold text-desk-navy hover:underline">@TuronMUN</a>.
+        </p>
+      </div>
+    </>
   );
 }

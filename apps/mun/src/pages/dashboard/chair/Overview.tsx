@@ -43,7 +43,7 @@ export default function ChairOverview() {
       .then(({ count, error }: any) => setAwardsPicked(error ? null : count ?? 0));
   }, [committee?.id]);
 
-  if (loading) return <p className="py-16 text-center text-white/60">Loading…</p>;
+  if (loading) return <p className="py-16 text-center text-desk-muted">Loading…</p>;
 
   const seated = assignedDelegates.length;
   const arrived = assignedDelegates.filter(d => d.checked_in_at).length;
@@ -60,17 +60,17 @@ export default function ChairOverview() {
     <div className="space-y-6">
       {me && !me.checked_in_at && <CheckInPass kind="chair" id={me.id} name={me.full_name || 'Chair'} detail={committee?.name} />}
       {me?.checked_in_at && (
-        <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-5 py-4 text-emerald-200">
+        <p className="rounded-xl border border-desk-pass/30 bg-desk-pass-wash px-5 py-4 text-desk-pass">
           You're checked in ({new Date(me.checked_in_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}).
         </p>
       )}
 
       {!noCommittee && committee && (
         <>
-          <section className="rounded-xl border border-white/15 bg-diplomatic-900/70 p-5 sm:p-6">
-            <h2 className="text-xl font-semibold text-white">{committee.name}</h2>
-            {committee.description && <p className="mt-1 max-w-3xl text-white/65">{committee.description}</p>}
-            <Link to={at('command')} className="mt-4 inline-flex items-center gap-1 rounded-lg bg-gold-400 px-4 py-2.5 text-sm font-semibold text-diplomatic-950 hover:bg-gold-300">
+          <section className="rounded-xl border border-desk-line bg-white p-5 sm:p-6">
+            <h2 className="text-xl font-semibold text-desk-ink">{committee.name}</h2>
+            {committee.description && <p className="mt-1 max-w-3xl text-desk-muted">{committee.description}</p>}
+            <Link to={at('command')} className="mt-4 inline-flex items-center gap-1 rounded-lg bg-desk-gold px-4 py-2.5 text-sm font-semibold text-desk-deep hover:bg-[#FFB733]">
               Open MUN Command <ChevronRight className="h-4 w-4" aria-hidden />
             </Link>
           </section>
@@ -78,10 +78,10 @@ export default function ChairOverview() {
           <ul className="grid gap-4 sm:grid-cols-3">
             {rows.map(r => (
               <li key={r.label}>
-                <Link to={at(r.to)} className="block h-full rounded-xl border border-white/15 bg-diplomatic-900/70 p-5 hover:border-white/25">
-                  <p className="text-sm text-white/60">{r.label}</p>
-                  <p className="mt-1 text-3xl font-semibold tabular-nums text-white">{r.value}</p>
-                  <p className="mt-1 text-sm text-white/55">{r.hint}</p>
+                <Link to={at(r.to)} className="block h-full rounded-xl border border-desk-line bg-white p-5 hover:border-desk-line-strong">
+                  <p className="text-sm text-desk-muted">{r.label}</p>
+                  <p className="mt-1 text-3xl font-semibold tabular-nums text-desk-ink">{r.value}</p>
+                  <p className="mt-1 text-sm text-desk-muted">{r.hint}</p>
                 </Link>
               </li>
             ))}

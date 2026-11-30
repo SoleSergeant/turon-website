@@ -1,237 +1,240 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import {
-  Mic,
-  MicOff,
-  Vote,
-  Gavel,
-  Radio,
-  Check,
-  X,
-  Minus,
-  Activity,
-  Users,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useMunCommand } from '@/hooks/useMunCommand';
-import type { VoteChoice } from '@/types/munCommand';
+import { useFlagOverrides } from '@/hooks/useFlagOverrides';
+import { formatDuration, timerShare, timerTone } from '@/lib/munTimer';
+import { Clock, Placard, PageHeader, Panel, Empty, Loading, ConnectionNote, Flag } from '@/components/desk/Desk';
 import { SESSION_MODE_LABELS, MOTION_TYPE_LABELS } from '@/types/munCommand';
-import type { Tables } from '@/integrations/supabase/types';
+import type { Motion } from '@/types/munCommand';
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
-};
-const itemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0 },
-};
+interface Seat { applicationId: string; committeeId: string; committeeName: string; country: string | null }
 
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-export default function LiveSession() {
+/** The delegate's seat this season: their accepted application with a committee. */
+function useSeat() {
   const { user } = useAuth();
-  const [application, setApplication] = useState<Tables<'applications'> | null>(null);
-  const [committeeId, setCommitteeId] = useState<string | null>(null);
-
-  // Load delegate's application to get committee
+  const [seat, setSeat] = useState<Seat | null | undefined>(undefined);
   useEffect(() => {
-    const loadApp = async () => {
-      if (!user?.id) return;
-      const { data } = await supabase.from('applications')
-        .select('*')
-        .eq('user_id', user.id)
+    if (!user) return;
+    (async () => {
+      // Applications can be linked by account or by email (accounts made after applying).
+      const filter = user.email ? `user_id.eq.${user.id},email.eq."${user.email}"` : `user_id.eq.${user.id}`;
+      const { data: app } = await supabase.from('applications')
+        .select('id, assigned_committee_id, status')
+        .or(filter)
+        .not('assigned_committee_id', 'is', null)
+        .eq('status', 'approved')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (data) {
-        setApplication(data as Tables<'applications'>);
-        setCommitteeId(data.assigned_committee_id);
-      }
-    };
-    loadApp();
+      if (!app?.assigned_committee_id) { setSeat(null); return; }
+      const [c, a] = await Promise.all([
+        supabase.from('committees').select('name').eq('id', app.assigned_committee_id).maybeSingle(),
+        supabase.from('country_assignments').select('country, country_name').eq('application_id', app.id).maybeSingle(),
+      ]);
+      setSeat({
+        applicationId: app.id,
+        committeeId: app.assigned_committee_id,
+        committeeName: (c.data as any)?.name || 'Your committee',
+        country: (a.data as any)?.country_name || (a.data as any)?.country || null,
+      });
+    })();
   }, [user]);
-
-  if (!committeeId || !application) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="text-center">
-          <Radio className="h-12 w-12 text-white/10 mx-auto mb-4" />
-          <p className="text-white/60 text-sm uppercase tracking-widest font-bold">No committee assigned yet</p>
-          <p className="text-white/60 text-xs mt-2">You'll see the live session once your committee is assigned.</p>
-        </div>
-      </div>
-    );
-  }
-
-  return <LiveSessionContent committeeId={committeeId} application={application} />;
+  return seat;
 }
 
-function LiveSessionContent({
-  committeeId,
-}: {
-  committeeId: string;
-  application: Tables<'applications'>;
-}) {
-  const {
-    session,
-    loading,
-    currentSpeaker,
-    motions,
-    activeMotion,
-  } = useMunCommand({ committeeId, isChair: false });
-
-  if (loading) {
+export default function LiveSession() {
+  const seat = useSeat();
+  if (seat === undefined) return <Loading />;
+  if (!seat) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Activity className="h-8 w-8 text-gold-400 animate-spin" />
-      </div>
+      <>
+        <PageHeader title="Live session" />
+        <Empty title="You don't have a committee seat yet">
+          Once the Secretariat seats you in a committee, its session appears here while it runs.
+        </Empty>
+      </>
     );
   }
+  return <LiveSessionContent seat={seat} />;
+}
 
-  if (!session || session.status === 'inactive' || session.status === 'ended') {
+function ordinal(n: number) {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+function LiveSessionContent({ seat }: { seat: Seat }) {
+  useFlagOverrides();
+  const { liveSession: s, loading, connection, currentSpeaker, waitingSpeakers, activeMotion, resolvedMotions } =
+    useMunCommand({ committeeId: seat.committeeId, isChair: false });
+
+  if (loading) return <Loading label="Joining the session…" />;
+
+  const header = <PageHeader title="Live session" lede={seat.country ? `${seat.committeeName}. You represent ${seat.country}.` : seat.committeeName} />;
+
+  if (!s) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="text-center">
-          <Radio className="h-16 w-16 text-white/10 mx-auto mb-4" />
-          <h3 className="text-white font-bold text-lg mb-2">No Active Session</h3>
-          <p className="text-white/60 text-sm max-w-md">
-            The committee chair has not started a live session yet. This page will update automatically when a session begins.
-          </p>
+      <>
+        {header}
+        <div className="space-y-4">
+          <ConnectionNote connection={connection} />
+          <Empty title="The session hasn't started">
+            When the chair opens the session, the speaker, the clock and motions show here. You don't need to reload.
+          </Empty>
         </div>
-      </div>
+      </>
     );
   }
 
-  if (session.current_mode === 'roll_call') {
-    return (
-      <div className="flex flex-col items-center justify-center py-32 glass-card border-gold-400/30 bg-gold-400/5">
-        <Users size={80} className="text-gold-400 mb-6 animate-pulse" />
-        <h3 className="text-gold-400 text-2xl font-black uppercase tracking-widest mb-2 font-display">Roll Call in Progress</h3>
-        <p className="text-white/60 text-sm max-w-sm text-center">
-          Please wait as the Chair establishes quorum.
-        </p>
-      </div>
-    );
-  }
-
-  const timerColor = session.timer_remaining <= 10
-    ? 'text-red-400'
-    : session.timer_remaining <= 30
-      ? 'text-amber-400'
-      : 'text-emerald-400';
+  const mine = (applicationId?: string | null) => !!applicationId && applicationId === seat.applicationId;
+  const myPlace = waitingSpeakers.findIndex(w => mine(w.application_id));
+  const iAmSpeaking = mine(currentSpeaker?.application_id);
+  const tone = timerTone(s.timer_remaining, s.timer_duration, s.timer_running);
+  const speakerModes = s.current_mode === 'gsl' || s.current_mode === 'moderated_caucus';
+  const timed = speakerModes || s.current_mode === 'unmoderated_caucus';
 
   return (
-    <motion.div
-      className="space-y-5 pb-12"
-      variants={containerVariants}
-      animate="visible"
-    >
-      {/* Status bar */}
-      <motion.div variants={itemVariants} className="glass-card p-4 border border-white/15 flex items-center gap-3">
-        <div className="relative">
-          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400" />
-          <Radio className="h-5 w-5 text-emerald-400" />
-        </div>
-        <span className="text-white font-bold text-sm uppercase tracking-widest">Live Session</span>
-        <span className="text-white/60 mx-1">•</span>
-        <span className="text-gold-400 font-bold text-xs uppercase tracking-widest">
-          {SESSION_MODE_LABELS[session.current_mode]}
-        </span>
-      </motion.div>
+    <>
+      {header}
+      <div className="space-y-5">
+        <ConnectionNote connection={connection} />
 
-      {/* Timer + Current Speaker */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Timer */}
-        <motion.div variants={itemVariants} className="glass-card p-8 border border-white/15 flex flex-col items-center justify-center">
-          <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-6">Session Timer</h3>
-          <span className={`text-7xl font-mono font-black ${timerColor} tracking-tighter`}>
-            {formatTime(session.timer_remaining)}
-          </span>
-          <span className="text-white/60 text-[11px] font-bold uppercase tracking-widest mt-3">
-            {session.timer_running ? '● Running' : '◼ Paused'}
-          </span>
-        </motion.div>
-
-        {/* Current Speaker */}
-        <motion.div variants={itemVariants} className="glass-card p-8 border border-white/15 flex flex-col items-center justify-center relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-5"><Mic size={80} className="text-white" /></div>
-          <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-6">Now on Podium</h3>
-          {currentSpeaker ? (
-            <div className="text-center relative z-10">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4">
-                <Mic className="h-8 w-8 text-emerald-400 animate-pulse" />
-              </div>
-              <p className="text-white font-black text-xl mb-1">{currentSpeaker.delegate_name}</p>
-              <p className="text-white/60 text-sm">{currentSpeaker.delegate_country}</p>
-            </div>
-          ) : (
-            <div className="text-center relative z-10">
-              <MicOff className="h-12 w-12 text-white/10 mx-auto mb-3" />
-              <p className="text-white/60 text-xs uppercase tracking-widest font-bold">Podium is empty</p>
-            </div>
-          )}
-        </motion.div>
-      </div>
-
-      {/* Active Motion */}
-      {activeMotion && (
-        <motion.div variants={itemVariants} className="glass-card p-6 border border-gold-400/30 bg-gold-400/5">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-gold-400/20 flex items-center justify-center border border-gold-400/30 flex-shrink-0">
-              <Vote className="h-4 w-4 text-gold-400" />
-            </div>
-            <div>
-              <p className="text-gold-400 text-[11px] font-black uppercase tracking-widest">
-                {activeMotion.status === 'voting' ? '● Active Voting' : 'Motion on the Floor'}
-              </p>
-              <p className="text-white font-bold text-lg leading-tight">{activeMotion.description}</p>
-            </div>
-          </div>
-          <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest ml-12">
-            {MOTION_TYPE_LABELS[activeMotion.motion_type]} · {activeMotion.proposer_country}
+        {(iAmSpeaking || myPlace >= 0) && (
+          <p className="rounded-lg border border-desk-gold bg-desk-gold-wash px-4 py-3 text-[0.9375rem] font-medium text-desk-ink" role="status">
+            {iAmSpeaking ? 'You have the floor.' : myPlace === 0 ? 'You speak next.' : `You are ${ordinal(myPlace + 1)} on the speakers list.`}
           </p>
-        </motion.div>
-      )}
+        )}
 
-      {/* Motion History */}
-      <motion.div variants={itemVariants} className="glass-card p-6 border border-white/15">
-        <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-          <Gavel className="h-3 w-3" /> Motion History
-        </h3>
-        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-          {motions.filter(m => m.status !== 'voting' && m.status !== 'proposed').length === 0 ? (
-            <div className="text-center py-10">
-              <Gavel className="h-8 w-8 text-white/5 mx-auto mb-3" />
-              <p className="text-white/60 text-[11px] uppercase tracking-widest font-bold">No motions yet</p>
+        <div className="grid items-start gap-5 lg:grid-cols-12">
+          {/* The floor */}
+          <section className="on-deep overflow-hidden rounded-xl bg-desk-deep text-white lg:col-span-7" aria-label="The floor" aria-live="polite">
+            <div className="border-b border-white/10 px-5 py-3 text-sm sm:px-6">
+              <span className="font-semibold">{SESSION_MODE_LABELS[s.current_mode]}</span>
+              {s.current_topic && <span className="text-white/75">: {s.current_topic}</span>}
             </div>
-          ) : (
-            motions.filter(m => m.status !== 'voting' && m.status !== 'proposed').map(m => (
-              <div key={m.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
-                <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                  m.status === 'passed' ? 'bg-emerald-400' : 'bg-red-400'
-                }`} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-white font-semibold text-sm truncate">{m.description}</p>
-                  <p className="text-white/60 text-[11px] uppercase tracking-wider font-bold">
-                    {MOTION_TYPE_LABELS[m.motion_type]} · {m.proposer_country}
+            <div className="px-5 pb-6 pt-5 sm:px-6">
+              {s.current_mode === 'roll_call' && (
+                <>
+                  <p className="font-desk text-xl font-semibold">Roll call</p>
+                  <p className="mt-2 text-white/80">
+                    Raise your placard when the chair calls {seat.country || 'your delegation'}, and say “present” or “present and voting”.
                   </p>
+                </>
+              )}
+              {s.current_mode === 'suspension' && (
+                <>
+                  <p className="font-desk text-xl font-semibold">The meeting is suspended</p>
+                  <p className="mt-2 text-white/80">The chair resumes it from here; this page follows.</p>
+                </>
+              )}
+              {s.current_mode === 'voting' && (
+                activeMotion ? (
+                  <>
+                    <p className="text-sm text-white/70">{MOTION_TYPE_LABELS[activeMotion.motion_type]}</p>
+                    <p className="mt-1 font-desk text-[1.25rem] font-semibold leading-snug sm:text-[1.5rem]">{activeMotion.description}</p>
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80">
+                      {activeMotion.proposer_country && <span className="flex items-center gap-2">Raised by <Placard className="text-sm">{activeMotion.proposer_country}</Placard></span>}
+                      {activeMotion.total_time ? <span>Total {formatDuration(activeMotion.total_time)}</span> : null}
+                      {activeMotion.speaking_time && activeMotion.motion_type === 'moderated_caucus' ? <span>{formatDuration(activeMotion.speaking_time)} per speaker</span> : null}
+                    </div>
+                    <p className="mt-4 text-sm text-white/75">Vote with your placard when the chair asks.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-desk text-xl font-semibold">The floor is open to motions</p>
+                    <p className="mt-2 text-white/80">Raise your placard if you want to propose one.</p>
+                  </>
+                )
+              )}
+
+              {speakerModes && (
+                <div className="mb-5">
+                  {currentSpeaker ? (
+                    <>
+                      <p className="mb-2 text-sm text-white/70">{iAmSpeaking ? 'You are speaking' : 'Speaking now'}</p>
+                      <div className="flex items-center gap-3">
+                        <Placard className="text-[1.25rem] sm:text-[1.625rem]">{currentSpeaker.delegate_country || currentSpeaker.delegate_name}</Placard>
+                        <Flag country={currentSpeaker.delegate_country} size={80} className="h-7 w-10" />
+                      </div>
+                      {currentSpeaker.delegate_country && <p className="mt-2.5 text-white/80">{currentSpeaker.delegate_name}</p>}
+                      {s.yield_type === 'questions' && <p className="mt-3 text-sm text-white/85">The speaker has yielded to points of information.</p>}
+                    </>
+                  ) : (
+                    <p className="text-white/80">Nobody has the floor right now.</p>
+                  )}
                 </div>
-                <span className={`text-xs font-black uppercase flex-shrink-0 ${m.status === 'passed' ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {m.status}
-                </span>
-              </div>
-            ))
-          )}
+              )}
+
+              {timed && (
+                <>
+                  <div className="flex items-end justify-between gap-4">
+                    <Clock seconds={s.timer_remaining}
+                      className={`text-[3.75rem] sm:text-[4.5rem] ${tone === 'out' ? 'text-[#FF9B9B]' : tone === 'low' ? 'text-desk-gold' : 'text-white'}`} />
+                    <p className="pb-2 text-right text-sm text-white/70">
+                      {tone === 'out' ? 'Time is up' : s.timer_running ? 'Running' : s.timer_duration ? 'Paused' : ''}
+                    </p>
+                  </div>
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/15" aria-hidden>
+                    <div className={`h-full rounded-full transition-[width] duration-300 ease-linear ${tone === 'low' || tone === 'out' ? 'bg-desk-gold' : 'bg-white'}`}
+                      style={{ width: `${timerShare(s.timer_remaining, s.timer_duration) * 100}%` }} />
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+
+          <div className="space-y-5 lg:col-span-5">
+            {(speakerModes || waitingSpeakers.length > 0) && (
+              <Panel title="Speakers list" id="queue-title" bodyClass="">
+                {waitingSpeakers.length === 0 ? (
+                  <p className="px-4 py-6 text-center text-sm text-desk-muted sm:px-5">Nobody is waiting. Raise your placard when the chair asks for speakers.</p>
+                ) : (
+                  <ol className="desk-rows" aria-labelledby="queue-title">
+                    {waitingSpeakers.slice(0, 8).map((w, i) => (
+                      <li key={w.id} className={`flex items-center gap-3 px-4 py-2.5 sm:px-5 ${mine(w.application_id) ? 'bg-desk-gold-wash' : ''}`}>
+                        <span className="w-5 text-right text-sm tabular-nums text-desk-muted">{i + 1}</span>
+                        <Flag country={w.delegate_country} />
+                        <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">{w.delegate_country || w.delegate_name}</span>
+                        {mine(w.application_id) && <span className="desk-tag bg-desk-gold text-desk-deep">You</span>}
+                      </li>
+                    ))}
+                    {waitingSpeakers.length > 8 && <li className="px-4 py-2.5 text-sm text-desk-muted sm:px-5">and {waitingSpeakers.length - 8} more</li>}
+                  </ol>
+                )}
+              </Panel>
+            )}
+
+            <Panel title="Motions this session" id="motions-title" bodyClass="">
+              {resolvedMotions.length === 0 ? (
+                <p className="px-4 py-6 text-center text-sm text-desk-muted sm:px-5">No motions decided yet.</p>
+              ) : (
+                <ul className="desk-rows" aria-labelledby="motions-title">
+                  {resolvedMotions.map(m => <MotionLine key={m.id} m={m} />)}
+                </ul>
+              )}
+            </Panel>
+          </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </>
+  );
+}
+
+function MotionLine({ m }: { m: Motion }) {
+  const passed = m.status === 'passed';
+  const counted = m.votes_for || m.votes_against || m.votes_abstain ? ` ${m.votes_for}–${m.votes_against}–${m.votes_abstain}` : '';
+  return (
+    <li className="flex items-start gap-3 px-4 py-3 sm:px-5">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[0.9375rem] font-medium leading-snug">{m.description}</span>
+        <span className="block text-xs text-desk-muted">{MOTION_TYPE_LABELS[m.motion_type]}{m.proposer_country ? `, raised by ${m.proposer_country}` : ''}</span>
+      </span>
+      <span className={`desk-tag shrink-0 tabular-nums ${passed ? 'bg-desk-pass-wash text-desk-pass' : 'bg-desk-fail-wash text-desk-fail'}`}>
+        {passed ? 'Passed' : 'Failed'}{counted}
+      </span>
+    </li>
   );
 }
 

@@ -116,6 +116,28 @@ export default {
 					900: '#001644',
 					950: '#000d2b',
 				},
+				// Delegate dashboard + chair site ("desk"): light working surface, Turon blue shell,
+				// gold only as a fill behind navy text (the speaker's placard, "live").
+				desk: {
+					paper: '#F3F6FB',
+					card: '#FFFFFF',
+					line: '#D8E0EC',
+					'line-strong': '#B7C4D9',
+					ink: '#0D1E4A',
+					ink2: '#2C3D66',
+					muted: '#42557E',
+					navy: '#013399',
+					'navy-mid': '#0E41A5',
+					deep: '#001644',
+					gold: '#F6A81C',
+					'gold-ink': '#8A5A00',
+					'gold-wash': '#FFF4DC',
+					pass: '#17663F',
+					'pass-wash': '#E5F3EB',
+					fail: '#A61B29',
+					'fail-wash': '#FBEAEC',
+					wash: '#E8EEF8',
+				},
 				'debate-maroon': {
 					DEFAULT: '#800032',
 					50: '#fdf0f4',
@@ -180,6 +202,8 @@ export default {
 				debate: ['Archivo', 'Inter', 'system-ui', 'sans-serif'],
 				// Vibe Turon headings (loaded on Vibe Turon pages only), same face as the turon.one hub.
 				vibe: ['Unbounded', 'Inter', 'system-ui', 'sans-serif'],
+				// Dashboard + chair site headings and the session timer (the hub's display face).
+				desk: ['Unbounded', 'Inter', 'system-ui', 'sans-serif'],
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

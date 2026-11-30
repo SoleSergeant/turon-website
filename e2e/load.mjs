@@ -138,7 +138,7 @@ async function mun() {
       timed('load speakers', s.db.from('speakers_list').select('*').eq('session_id', sid).order('position')),
       timed('load motions', s.db.from('motions').select('*').eq('session_id', sid).order('created_at', { ascending: false })),
       timed('load attendance', s.db.from('attendance').select('*').eq('session_id', sid)),
-      timed('load logs', s.db.from('session_logs').select('*').eq('session_id', sid).order('created_at', { ascending: false }).limit(50)),
+      ...(MODE === 'old' ? [timed('load logs', s.db.from('session_logs').select('*').eq('session_id', sid).order('created_at', { ascending: false }).limit(50))] : []),
     ]);
     const loadSpeakers = () => s.db.from('speakers_list').select('*').eq('session_id', sid).order('position');
     const loadAttendance = () => s.db.from('attendance').select('*').eq('session_id', sid);
@@ -163,7 +163,8 @@ async function mun() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'speakers_list', ...f }, (p) => { note('speakers')(p); refetch('speakers', () => loadSpeakers().then((r) => { see(r); return r; })); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'motions', ...f }, note('motions'))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance', ...f }, (p) => { note('attendance')(p); refetch('attendance', loadAttendance); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'session_logs', ...f }, (p) => { note('logs')(p); refetch('logs', loadLogs); });
+      // The session log is an audit trail: chair screens stopped reading it (nothing shows it).
+      if (MODE === 'old') ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: 'session_logs', ...f }, (p) => { note('logs')(p); refetch('logs', loadLogs); });
       if (MODE === 'old') ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: 'votes' }, note('votes'));
     }
     await new Promise((res, rej) => {
