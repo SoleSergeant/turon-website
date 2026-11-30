@@ -215,7 +215,7 @@ for (const by of ['owner', 'vibe.lead', 'mun.lead', 'debate.lead', 'mun.academic
   const allowed = by === 'owner';
   test(`site_content write: ${by} ${allowed ? 'can' : 'cannot'}`, async () => {
     const c = await as(`${by}@test.local`);
-    const { data, error } = await c.from('site_content').upsert({ key: 'homepage', value: { by } }).select();
+    const { data, error } = await c.from('site_content').upsert({ key: 'homepage', value: { by } }).select('key, value, updated_at');
     assert.equal(!error && data.length === 1, allowed, error?.message);
   });
   test(`telegram_outbox/templates write: ${by} ${allowed ? 'can' : 'cannot'}`, async () => {
@@ -308,10 +308,13 @@ test('debater cannot approve their own registration', async () => {
 // ── Anonymous visitors ─────────────────────────────────────────────────
 test('anonymous: reads public tables, cannot call staff or applicant functions', async () => {
   const c = await as(null);
-  for (const t of ['program_rounds', 'site_content', 'committees', 'seasons']) {
+  for (const t of ['program_rounds', 'committees', 'seasons']) {
     const { error } = await c.from(t).select('*').limit(1);
     assert.ifError(error);
   }
+  // Site text is public, but not who edited it (078_privacy_and_form_limits).
+  assert.ifError((await c.from('site_content').select('key, value, updated_at').limit(1)).error);
+  assert.ok((await c.from('site_content').select('updated_by').limit(1)).error, 'updated_by must not be readable');
   for (const [fn, args] of [
     ['apply_to_round', { p_round_id: F.vibeRound, p_team_name: 'x', p_answers: {}, p_profile: {} }],
     ['decide_program_application', { p_id: F.vibeApp, p_status: 'accepted', p_note: null }],
@@ -323,4 +326,39 @@ test('anonymous: reads public tables, cannot call staff or applicant functions',
   }
   const { error } = await c.from('program_applications').select('id').limit(1);
   assert.ok(error, 'program_applications not readable by anon');
+});
+
+// ── 078: who edited the site text, form limits ─────────────────────────
+test('site_content_editors: admins see the editor, others are refused', async () => {
+  sqlRaw(`INSERT INTO site_content (key, value) VALUES ('e2e_editors', '{}') ON CONFLICT (key) DO NOTHING`);
+  sqlRaw(`UPDATE site_content SET updated_by = 'someone@test.local' WHERE key = 'e2e_editors'`);
+  const owner = await as('owner@test.local');
+  const r = await owner.rpc('site_content_editors');
+  assert.ifError(r.error);
+  assert.ok(r.data.some((e) => e.key === 'e2e_editors'));
+  assert.ok((await (await as(null)).rpc('site_content_editors')).error, 'anon refused');
+  const applicant = await as('debater1@test.local');
+  const a = await applicant.rpc('site_content_editors');
+  assert.ok(a.error || a.data.length === 0, 'non-admins get nothing');
+  sqlRaw(`DELETE FROM site_content WHERE key = 'e2e_editors'`);
+});
+
+test('contact form: size limits and 3 messages per address per hour', async () => {
+  const c = await as(null);
+  const send = (email, message = 'Hello') =>
+    c.from('contact_messages').insert({ full_name: 'Visitor', email, subject: 'Hi', message });
+  for (let i = 0; i < 3; i++) assert.ifError((await send('visitor@test.local')).error);
+  const fourth = await send('visitor@test.local');
+  assert.match(fourth.error?.message ?? '', /Too many messages/);
+  assert.ok((await send('other@test.local', 'x'.repeat(6000))).error, 'message over 5000 characters refused');
+  assert.ok((await send('not-an-email')).error, 'bad email refused');
+  assert.ifError((await send('other@test.local')).error);
+  sqlRaw(`DELETE FROM contact_messages`);
+});
+
+test('newsletter: bad emails refused', async () => {
+  const c = await as(null);
+  assert.ifError((await c.from('newsletter_subscribers').insert({ email: 'reader@test.local' })).error);
+  assert.ok((await c.from('newsletter_subscribers').insert({ email: 'nope' })).error);
+  sqlRaw(`DELETE FROM newsletter_subscribers`);
 });

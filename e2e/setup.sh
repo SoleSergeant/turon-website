@@ -15,7 +15,7 @@ sed -i 's/^project_id.*/project_id = "turontest"/' supabase/config.toml
 sed -i 's|^site_url = .*|site_url = "https://mun.turon.one"|' supabase/config.toml
 sed -i 's|^additional_redirect_urls = .*|additional_redirect_urls = ["https://*.turon.one/**", "https://turon.one/**"]|' supabase/config.toml
 sed -i 's/^email_sent = .*/email_sent = 1000/; s/^sign_in_sign_ups = .*/sign_in_sign_ups = 10000/; s/^token_verifications = .*/token_verifications = 10000/' supabase/config.toml
-supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta >/dev/null
+supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta >/dev/null
 
 DB=supabase_db_turontest
 if [ "$(docker exec $DB psql -U postgres -Atc "select count(*) from pg_proc where proname = 'apply_to_round'")" = "0" ]; then

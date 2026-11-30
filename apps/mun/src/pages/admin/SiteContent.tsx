@@ -47,11 +47,17 @@ const SiteContent = ({ only }: { only?: string }) => {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('site_content').select('*');
+    // updated_by (the editor's email) isn't readable from the table: admins get it from
+    // site_content_editors(), so visitors can't see who edited what (078_privacy_and_form_limits).
+    const [{ data, error }, editors] = await Promise.all([
+      supabase.from('site_content').select('key, value, updated_at'),
+      (supabase.rpc as unknown as (fn: string) => PromiseLike<{ data: unknown }>).call(supabase, 'site_content_editors'),
+    ]);
     if (error) {
       setMissing(true);
     } else {
-      setRows(Object.fromEntries(((data || []) as Row[]).map(r => [r.key, r])));
+      const by = new Map<string, string | null>(((editors?.data || []) as { key: string; updated_by: string | null }[]).map(e => [e.key, e.updated_by]));
+      setRows(Object.fromEntries(((data || []) as Omit<Row, 'updated_by'>[]).map(r => [r.key, { ...r, updated_by: by.get(r.key) ?? null }])));
     }
     setLoading(false);
   };
@@ -80,10 +86,11 @@ const SiteContent = ({ only }: { only?: string }) => {
     try {
       const { data, error } = await supabase.from('site_content')
         .upsert({ key: activeKey, value: draft as Json })
-        .select()
+        .select('key, value, updated_at')
         .single();
       if (error) throw error;
-      setRows(prev => ({ ...prev, [activeKey]: data as Row }));
+      const editor = (await supabase.auth.getSession()).data.session?.user.email ?? null;
+      setRows(prev => ({ ...prev, [activeKey]: { ...(data as Omit<Row, 'updated_by'>), updated_by: editor } }));
       await reloadContent();
       toast({ title: 'Saved', description: `${section.title} is live on the site.` });
     } catch (err: any) {

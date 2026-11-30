@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { resolve } from './vercel-sim.mjs';
 
 const STRICT = /^default-src 'self'; script-src 'self'/;
-const APP = "frame-ancestors 'self'";
+// The React app's policy: enforced (it was report-only until 2026-11-30). Supabase is the local
+// proxy here (vercel-sim swaps in api.turon.test for the live project's host).
+const APP = /^default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-[^']+'; .*connect-src 'self' https:\/\/api\.turon\.test wss:\/\/api\.turon\.test .*object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'$/;
 const served = (r) => r.file && r.file.split('/dist')[1];
 
 const cases = [
@@ -55,7 +57,7 @@ for (const [host, path, status, where, csp, noindex] of cases) {
     assert.equal(r.location ?? served(r), where);
     const c = r.headers['content-security-policy'] || '';
     if (csp === 'strict') assert.match(c, STRICT);
-    if (csp === 'app') assert.equal(c, APP);
+    if (csp === 'app') { assert.match(c, APP); assert.equal(r.headers['content-security-policy-report-only'], undefined); }
     if (r.status !== 308) assert.equal(Boolean(r.headers['x-robots-tag']), noindex);
     if (/turon\.one$/.test(host) && r.status !== 308) {
       assert.match(r.headers['strict-transport-security'] || '', /max-age=63072000/);

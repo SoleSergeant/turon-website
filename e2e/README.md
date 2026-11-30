@@ -46,7 +46,23 @@ Each test file starts from an empty database (`resetDb()`), so they can run in a
 | `debate.ui.test.mjs` | Turon Debate: registration closed/open → register → accept → check-in → judge scores → rankings → history |
 | `admin.ui.test.mjs` | Admin redesign: every level's landing page and menu (each entry opens), Today counts vs the database, the Telegram alert rule, the project dropdown, "View as" (read-only: a decision is not saved), counts updating after a real decision, phone and dark theme |
 | `shared.ui.test.mjs` | Sign-in, admin landing pages per level, password reset by email (local Mailpit), Accounts page |
+| `live.ui.test.mjs` | Live committee session in two browsers (chair's Command Center + a delegate's Live Session) over Realtime: session start, current speaker, speakers list additions/removals, motions, nothing from other committees |
 | `layout.test.mjs` | Every hub stop fits at 1366×633, 1024×768, 768×1024, 390×664, 360×640; no sideways scrolling on the project sites at phone widths |
 
 Screenshots go to `.state/shots/` (not committed). Test accounts are `*@test.local` with the
 password in `lib/db.mjs`.
+
+## Load test (conference day)
+
+```bash
+npm run test:load
+```
+
+`e2e/load.mjs` (not part of `test:e2e`; local stack only, Realtime on). MUN: 4 committees × 30 delegates
++ 2 chairs, all with the live session open while the chairs run a roll call, a speakers list, a vote and
+the timer at once. Debate: 20 judges scoring every team and voting every pairing at once. Options:
+`COMMITTEES`, `DELEGATES`, `JUDGES`, `TEAMS`, and `MODE=filtered|old` to compare with the earlier
+subscription code. The local Realtime has the same limits as the Supabase free plan (100 messages a
+second, 200 connections), so a run that reports rate-limit hits would fail the same way live.
+The harness keeps at most 48 HTTP requests open (`MAX_HTTP`): one process holding hundreds of users'
+sockets overloads the local gateway, which real users on their own phones don't.
