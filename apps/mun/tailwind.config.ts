@@ -80,15 +80,15 @@ export default {
 					950: '#1a2336',
 				},
 				// New MUN specific colors - elegant, diplomatic palette
-				// Vibe Turon brand (logo files in public/vibe): Turon navy #283480 + violet #6741D9.
+				// Vibe Turon brand (logo files in public/vibe): Turon blue #013399 + violet #6741D9.
 				'vibe-navy': {
-					DEFAULT: '#283480',
-					50: '#f1f3fb',
-					100: '#e3e6f6',
-					600: '#33409a',
-					700: '#283480',
-					800: '#1e2766',
-					900: '#141b4d',
+					DEFAULT: '#013399',
+					50: '#eef3fc',
+					100: '#dce6f9',
+					600: '#0e41a5',
+					700: '#013399',
+					800: '#011f5c',
+					900: '#001644',
 				},
 				'vibe-violet': {
 					DEFAULT: '#6741D9',
