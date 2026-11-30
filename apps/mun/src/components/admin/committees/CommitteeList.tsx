@@ -135,7 +135,7 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex flex-wrap gap-1">
-                    {committee.topics.map((topic, idx) => (
+                    {(committee.topics ?? []).map((topic, idx) => (
                       <span
                         key={idx}
                         className="px-2 py-1 bg-panel-50 text-panel-700 text-xs rounded-full"

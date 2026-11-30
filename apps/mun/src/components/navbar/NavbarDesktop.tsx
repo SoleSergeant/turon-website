@@ -103,7 +103,7 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
         .from('admin_users')
         .select('role')
         .eq('email', user.email)
-        .single();
+        .maybeSingle();
 
       const role = (adminUser as any)?.role || 'delegate';
       localStorage.setItem('userRole', role);

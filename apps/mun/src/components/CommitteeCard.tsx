@@ -6,7 +6,7 @@ interface CommitteeCardProps {
   name: string;
   abbreviation: string;
   description: string;
-  topics: string[];
+  topics: string[] | null;
   imageUrl?: string;
   icon?: LucideIcon;
   chairs?: string[];
@@ -65,7 +65,7 @@ export default function CommitteeCard({
           </p>
         )}
 
-        {topics.length > 0 && (
+        {topics?.length > 0 && (
           <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
             {topics.map((topic, index) => (
               <span key={index} className="rounded-md border border-diplomatic-100 bg-diplomatic-50 px-2 py-0.5 text-xs font-medium text-diplomatic-700">

@@ -30,7 +30,7 @@ const AdminCommittees = () => {
       name: committee.name.replace(/\s\([^)]+\)$/, ''), // Remove abbreviation from name
       abbreviation,
       description: committee.description,
-      topics: committee.topics.length > 0 ? committee.topics : [''],
+      topics: committee.topics?.length ? committee.topics : [''],
       image_url: committee.image_url || '',
       chair: committee.chair || '',
       co_chair: committee.co_chair || '',

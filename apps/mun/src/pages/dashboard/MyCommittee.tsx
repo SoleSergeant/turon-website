@@ -76,7 +76,7 @@ function MyCommittee() {
           .eq('email', user.email)
           .order('created_at', { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
 
         if (!error && app) {
@@ -106,7 +106,7 @@ function MyCommittee() {
               .eq('committee_id', app.assigned_committee_id)
               .order('created_at', { ascending: false })
               .limit(1)
-              .single();
+              .maybeSingle();
 
 
             if (paper) {

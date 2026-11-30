@@ -101,7 +101,7 @@ const NavbarMobile: React.FC<NavbarMobileProps> = ({
         .from('admin_users')
         .select('role')
         .eq('email', user.email)
-        .single();
+        .maybeSingle();
 
       const role = (adminUser as any)?.role || 'delegate';
       localStorage.setItem('userRole', role);

@@ -32,7 +32,7 @@ export default function Messages() {
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (app?.assigned_committee_id) {
         const { data } = await supabase.from('committee_announcements')
