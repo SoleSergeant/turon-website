@@ -6,17 +6,18 @@
 // anywhere just finds nothing to do.
 //
 // Deploy:   supabase functions deploy telegram-send
-// Secrets:  TG_API_ID, TG_API_HASH  (my.telegram.org → API development tools)
-//           TG_SESSION              (printed by apps/mun/scripts/telegram-login.mjs)
-// Whoever has TG_SESSION can use the account. Ending the session in
-// Telegram → Settings → Devices switches this sender off.
+// Login:    Admin → Telegram → Log in (telegram-login function). api_id,
+//           api_hash and the session are in the Vault secret "telegram_auth"
+//           (migration 073), read through telegram_auth_get().
+// Ending the "Turon admin sender" session in Telegram → Settings → Devices
+// switches this sender off.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { TelegramClient, Api } from 'npm:telegram@2.26.22';
 import { StringSession } from 'npm:telegram@2.26.22/sessions/index.js';
 import bigInt from 'npm:big-integer@1.6.52';
 
-// Same device name as the login script, so Telegram → Devices shows one entry.
+// Same device name as telegram-login, so Telegram → Devices shows one entry.
 const DEVICE = { deviceModel: 'Turon admin sender', systemVersion: 'Supabase', appVersion: '1.0' };
 const SEND_TIMEOUT_MS = 45_000;
 
@@ -53,7 +54,7 @@ function classify(e: any, sendStarted: boolean): Outcome {
     return { result: 'stop', error: "Telegram limited the account for messaging too many people who haven't saved it. Wait at least a day, then switch the sender on again." };
   }
   if (STOP_LOGIN.includes(code)) {
-    return { result: 'stop', error: `The Telegram login stopped working (${code}). Run the login script again and update TG_SESSION in Supabase.` };
+    return { result: 'stop', error: `The Telegram login stopped working (${code}). Log in again under Admin → Telegram.` };
   }
   if (FAILED[code]) return { result: 'failed', error: FAILED[code] };
   if (code) {
@@ -78,12 +79,13 @@ Deno.serve(async (req) => {
   const report = (state: string, message: string | null, account?: string | null, stop = false) =>
     db.rpc('telegram_report', { p_state: state, p_message: message, p_account: account ?? null, p_stop: stop });
 
-  const apiId = Number(Deno.env.get('TG_API_ID'));
-  const apiHash = Deno.env.get('TG_API_HASH') || '';
-  const session = Deno.env.get('TG_SESSION') || '';
+  const { data: auth } = await db.rpc('telegram_auth_get');
+  const apiId = Number(auth?.api_id);
+  const apiHash = String(auth?.api_hash || '');
+  const session = String(auth?.session || '');
   if (!apiId || !apiHash || !session) {
-    // Switch off, so pg_cron stops calling every 15 s until it's set up.
-    await report('not_configured', 'Telegram secrets are missing (TG_API_ID, TG_API_HASH, TG_SESSION). Add them in Supabase, then switch the sender on.', null, true);
+    // Switch off, so pg_cron stops calling every 15 s until someone logs in.
+    await report('not_configured', 'Not logged in to Telegram. Log in under Admin → Telegram, then switch the sender on.', null, true);
     return json({ error: 'not configured' });
   }
 

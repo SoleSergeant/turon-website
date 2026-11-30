@@ -1,8 +1,0 @@
-{
-  "name": "turon-telegram-login",
-  "private": true,
-  "type": "module",
-  "description": "One-time login for the Telegram server sender. Prints TG_SESSION. Not part of the website build.",
-  "scripts": { "login": "node login.mjs" },
-  "dependencies": { "telegram": "2.26.22" }
-}

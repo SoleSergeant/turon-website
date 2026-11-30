@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2, Pause, Play, RotateCcw, Save, Send, X } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import TelegramLogin from '@/components/admin/TelegramLogin';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -183,6 +184,9 @@ export default function Telegram() {
 
   // ── Queue status (refreshed every 5 s) ─────────────────────────────
   const [sender, setSender] = useState<Sender | null>(null);
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const loadStatusRef = React.useRef<(() => void) | null>(null);
+  const onLogin = useCallback((v: boolean) => { setLoggedIn(v); loadStatusRef.current?.(); }, []);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [counts, setCounts] = useState<Record<string, Record<string, number>>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -205,6 +209,7 @@ export default function Telegram() {
       setCounts(c);
     }
   }, []);
+  loadStatusRef.current = loadStatus;
   useEffect(() => {
     loadStatus();
     const t = setInterval(() => { if (document.visibilityState === 'visible') loadStatus(); }, 5000);
@@ -242,7 +247,7 @@ export default function Telegram() {
     : quiet ? `Quiet hours until ${hh(sender.quiet_to)} Tashkent time`
     : queued ? 'Sending' : 'On, nothing to send';
   const detail = !sender ? null
-    : !sender.enabled ? (sender.stop_reason || 'Queued messages wait until you switch it on.')
+    : !sender.enabled ? (sender.stop_reason || (loggedIn === false ? 'Log in to Telegram below first.' : 'Queued messages wait until you switch it on.'))
     : [sender.account && `As ${sender.account}`, sender.last_sent_at && `last message ${ago(sender.last_sent_at, now)}`,
        sender.state === 'error' && sender.message].filter(Boolean).join(' · ') || 'One message every 30–60 s.';
 
@@ -275,7 +280,7 @@ export default function Telegram() {
             </div>
             {sender && (sender.enabled
               ? <button type="button" onClick={switchOff} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"><Pause className="h-4 w-4" /> Switch off</button>
-              : <button type="button" onClick={switchOn} className="inline-flex items-center gap-1.5 rounded-lg bg-panel-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-panel-700"><Play className="h-4 w-4" /> {sender.stop_reason ? 'Switch on again' : 'Switch on'}</button>)}
+              : <button type="button" onClick={switchOn} disabled={loggedIn === false} className="inline-flex items-center gap-1.5 rounded-lg bg-panel-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-panel-700 disabled:opacity-50"><Play className="h-4 w-4" /> {sender.stop_reason ? 'Switch on again' : 'Switch on'}</button>)}
           </div>
           {sender && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-black/5 pt-3 text-sm text-gray-700">
@@ -299,6 +304,8 @@ export default function Telegram() {
             </div>
           )}
         </section>
+
+        <TelegramLogin onChange={onLogin} />
 
         {/* Compose */}
         <section className="rounded-xl border bg-white p-5 shadow-sm">

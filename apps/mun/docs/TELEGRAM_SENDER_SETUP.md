@@ -13,7 +13,7 @@ pg_cron "telegram-send" (every 15 s) → public.telegram_tick()
                      not quiet hours, no Telegram wait)
   yes → POST https://<ref>.supabase.co/functions/v1/telegram-send
           telegram_next()   takes one message, sets the next gap
-          connect as TuronMUN (GramJS + TG_SESSION)
+          connect as TuronMUN (GramJS + session from Vault)
           @username → user (cached in telegram_peers)
           send (**bold**, __italic__)
           telegram_finish() sent / failed / retry / stop
@@ -34,27 +34,24 @@ the function can't send faster or twice.
 
 A message stuck in "sending" for 10 minutes is marked failed the same way.
 
-## First-time setup (once)
+## First-time setup (once, all in the browser)
 
 1. **api_id / api_hash**: sign in at https://my.telegram.org with the TuronMUN
-   phone → API development tools → create an app (any name, platform "Other").
-2. **Login** on your own computer (Node 18+), with the TuronMUN phone nearby:
-   ```bash
-   cd apps/mun/scripts/telegram-login
-   npm install
-   npm run login
-   ```
-   It asks for api_id, api_hash, the phone number, the code and the 2-step
-   password, and prints `TG_SESSION`.
-3. **Secrets**: Supabase → `turon-one` → Edge Functions → Secrets → add
-   `TG_API_ID`, `TG_API_HASH`, `TG_SESSION`. Never paste them in chat, the repo
-   or a message: `TG_SESSION` is a full login to the account.
-4. **Switch on**: Admin → Telegram → Switch on. Queue one message to your own
+   phone number → API development tools → create an app (any name, platform
+   "Other").
+2. **Log in**: Admin → Telegram → "Log in to Telegram": api_id, api_hash, the
+   phone number → Send code → the code Telegram sends to the TuronMUN app →
+   the 2-step password if the account has one.
+   The `telegram-login` function (owner only) does the login on the server and
+   keeps api_id, api_hash and the session in the Vault secret `telegram_auth`
+   (encrypted, migration 073). The session never reaches the browser.
+3. **Switch on**: Admin → Telegram → Switch on. Queue one message to your own
    username first, then a batch of 2–3 people.
 
-Already done in `turon-one` (2026-11-30): migration 072, the `telegram-send`
-function, the pg_cron job, and the Vault entries `telegram_send_url` and
-`telegram_send_key` (the function URL and the public anon key).
+Already done in `turon-one` (2026-11-30): migrations 072 + 073, the
+`telegram-send` and `telegram-login` functions, the pg_cron job, and the Vault
+entries `telegram_send_url` and `telegram_send_key` (the function URL and the
+public anon key).
 
 ## Day to day
 
@@ -63,7 +60,10 @@ function, the pg_cron job, and the Vault entries `telegram_send_url` and
 - **To end it for good**: Telegram → Settings → Devices → end the
   "Turon admin sender" session. The next run switches the sender off with
   "the Telegram login stopped working".
-- **Log in again**: repeat steps 2–3 and replace `TG_SESSION`.
+- **Log in again** (after a "login stopped working" stop): Admin → Telegram →
+  Log out, then log in as in step 2.
+- **Log out**: Admin → Telegram → Log out ends the session in Telegram and
+  deletes it from Vault.
 - **Ban risk**: cold messages to people who haven't saved the account are what
   Telegram limits. Keep batches to people who registered with us; if a
   `PEER_FLOOD` stop happens, wait a day and send smaller batches.
@@ -71,7 +71,7 @@ function, the pg_cron job, and the Vault entries `telegram_send_url` and
 ## Notes
 
 - GramJS (`npm:telegram@2.26.22`) is archived upstream; its maintained fork is
-  `teleproto`. It works today. If it breaks, switch the imports in the
-  function and the login script to `teleproto`.
+  `teleproto`. It works today. If it breaks, switch the imports in both
+  functions to `teleproto`.
 - If Telegram starts ending the session because every run connects afresh
   from Supabase, the same function code can run on a small VPS instead.
