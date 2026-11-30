@@ -50,10 +50,10 @@ const LEVELS = [
   ['mun.academics@test.local', '/dashboard', ['Overview', 'Applications', 'Committees and seats', 'Programme', 'Check-in', 'Awards and certificates', 'Messages']],
   ['mun.logistics@test.local', '/dashboard', ['Overview', 'Applications', 'Check-in']],
   ['mun.desk@test.local', '/check-in', ['Check-in']],
-  ['debate.lead@test.local', '/debate-home', ['Overview', 'Registrations', 'Event day', 'Judging', 'Certificates', 'People and access']],
+  ['debate.lead@test.local', '/debate-home', ['Overview', 'Registrations', 'Check-in', 'Event day', 'Judging', 'Certificates', 'People and access']],
   ['debate.reviewer@test.local', '/debate-home', ['Overview', 'Registrations', 'Judging']],
   ['debate.judge@test.local', '/judging', ['Judging']],
-  ['debate.desk@test.local', '/debate-check-in', ['Event day']],
+  ['debate.desk@test.local', '/debate-check-in', ['Check-in']],
   ['vibe.lead@test.local', '/vibe/applications', ['Applications', 'Round', 'Check-in', 'People and access']],
   ['vibe.reviewer@test.local', '/vibe/applications', ['Applications']],
   ['vibe.desk@test.local', '/vibe/check-in', ['Check-in']],
@@ -126,7 +126,7 @@ test('project dropdown switches project; Telegram and website text live once, in
   assert.equal(await select.inputValue(), 'mun');
   await select.selectOption('debate');
   await page.waitForURL((u) => u.pathname === '/debate-home');
-  assert.deepEqual(await menu(page), ['Today', 'Overview', 'Registrations', 'Event day', 'Judging', 'Certificates',
+  assert.deepEqual(await menu(page), ['Today', 'Overview', 'Registrations', 'Check-in', 'Event day', 'Judging', 'Certificates',
     'Telegram', 'Website text', 'People and access', 'Activity log']);
   await page.getByRole('link', { name: 'Website text' }).click();
   await page.waitForURL((u) => u.pathname === '/content');

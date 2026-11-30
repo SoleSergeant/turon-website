@@ -89,6 +89,9 @@ test('MUN levels match the permission table', () => {
 test('Debate levels match the permission table', () => {
   assert.deepEqual(paths([{ project: 'debate', role: 'judge' }]), ['/judging']);
   assert.deepEqual(paths([{ project: 'debate', role: 'desk' }]), ['/debate-check-in']);
+  // Check-in is a top-level item in every project that has one.
+  assert.deepEqual(visibleGroups(PROJECTS[1].groups, [{ project: 'debate', role: 'desk' }]).map(g => g.label), ['Check-in']);
+  for (const p of PROJECTS.slice(0, 3)) assert.ok(p.groups.some(g => g.label === 'Check-in' && g.tabs.length === 1), p.id);
   const r = paths([{ project: 'debate', role: 'reviewer' }]);
   assert.ok(r.includes('/debate') && r.includes('/judging') && !r.includes('/debate-day'));
 });

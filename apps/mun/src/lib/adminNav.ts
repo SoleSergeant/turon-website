@@ -111,9 +111,12 @@ export const PROJECTS: NavProject[] = [
       { id: 'dreg', label: 'Registrations', icon: 'mic', badge: 'debaters', tabs: [
         { path: '/debate', label: 'Registrations', ...debate('lead', 'reviewer') },
       ] },
+      // Check-in is its own menu item, as in TuronMUN and Vibe Turon.
+      { id: 'dcheckin', label: 'Check-in', icon: 'qr', tabs: [
+        { path: '/debate-check-in', label: 'Check-in', ...debate('lead', 'desk') },
+      ] },
       { id: 'dday', label: 'Event day', icon: 'swords', tabs: [
         { path: '/debate-day', label: 'Teams and rounds', ...debate('lead') },
-        { path: '/debate-check-in', label: 'Check-in', ...debate('lead', 'desk') },
       ] },
       { id: 'djudge', label: 'Judging', icon: 'gavel', tabs: [
         { path: '/judging', label: 'Judging', ...debate('lead', 'judge', 'reviewer') },
