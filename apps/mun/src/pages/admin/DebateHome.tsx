@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, ChevronRight, ExternalLink, Gavel, History, Loader2, Mic, Swords, type LucideIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronRight, ExternalLink, Gavel, History, Loader2, Mic, RotateCcw, Swords, type LucideIcon } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { reloadContent, useContent } from '@/content/store';
 import { adminPath } from '@/lib/adminPath';
 import { DEBATE_SITE_URL } from '@/pages/debate/paths';
 import { useDebateRegistrationOpen } from '@/pages/debate/DebateLayout';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useToast } from '@/hooks/use-toast';
+import { RUN_SHEET_STORE } from '@/components/admin/DebateRunSheet';
 import { errorMessage, setDebateRegistration } from '@/lib/program';
 import { fromLocalInput, toLocalInput } from '@/lib/programRules';
 
@@ -28,6 +30,10 @@ export default function DebateHome() {
   const canSwitch = can('debate', ['lead']);
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  const [resetting, setResetting] = useState(false);
+  const { isOwner } = useAdminRole();
+  const { toast } = useToast();
 
   useEffect(() => {
     (async () => {
@@ -48,7 +54,7 @@ export default function DebateHome() {
         savedAt: saved.data?.[0]?.created_at ?? null,
       });
     })();
-  }, []);
+  }, [reload]);
 
   const s = snap?.byStatus ?? {};
   const total = Object.values(s).reduce((a, b) => a + b, 0);
@@ -60,6 +66,28 @@ export default function DebateHome() {
   const open = todos.filter(t => t.count > 0);
   const done = todos.filter(t => t.count === 0);
   const details = (debate.info ?? []) as { label: string; value: string }[];
+  const unsaved = todos.find(t => t.key === 'history')?.count ?? 0;
+
+  const startNewEdition = async () => {
+    if (!(await confirmAction(
+      'This deletes every registration, team, score sheet, pairing and vote of the current edition, and judges\' check-ins. ' +
+      'Only the saved participation history stays (debaters who took part, and judges); accepted debaters who never showed up are removed from it. ' +
+      'This cannot be undone.',
+      { title: 'Start a new edition', confirmLabel: 'Delete and start new', danger: true },
+    ))) return;
+    setResetting(true);
+    const { data, error: err } = await supabase.rpc('start_new_debate_edition');
+    setResetting(false);
+    if (err) { toast({ title: 'Could not start a new edition', description: err.message, variant: 'destructive' }); return; }
+    try { localStorage.removeItem(RUN_SHEET_STORE); } catch { /* private mode */ }
+    const r = (data ?? {}) as { event?: string | null; registrations?: number; teams?: number };
+    toast({
+      title: 'New edition started',
+      description: `Cleared ${r.registrations ?? 0} registrations and ${r.teams ?? 0} teams.${r.event ? ` History kept under "${r.event}".` : ''} Open registration in Debate website when you're ready.`,
+    });
+    setSnap(null);
+    setReload(n => n + 1);
+  };
 
   return (
     <AdminLayout title="Turon Debate">
@@ -135,6 +163,23 @@ export default function DebateHome() {
               </div>
             ))}
           </section>
+
+          {isOwner && (
+            <section aria-labelledby="dnew" className="rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+              <h3 id="dnew" className="font-semibold text-gray-900">Start a new edition</h3>
+              <p className="mt-1 text-sm text-gray-600">
+                After the event, once results are saved to history: clears registrations, teams, scores and pairings so the next Turon Debate starts empty.
+                Debaters who took part and judges keep the event in their My History. Owners only.
+              </p>
+              {unsaved > 0 && (
+                <p className="mt-2 text-sm text-amber-700">Judges have scored since the last save. Save the results to history first (Event day → Results).</p>
+              )}
+              <button onClick={startNewEdition} disabled={resetting || unsaved > 0}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                {resetting ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} Start a new edition
+              </button>
+            </section>
+          )}
         </div>
       )}
     </AdminLayout>

@@ -2353,6 +2353,7 @@ export type Database = {
           source: string
         }[]
       }
+      start_new_debate_edition: { Args: never; Returns: Json }
       set_check_in: {
         Args: { p_checked: boolean; p_id: string; p_kind: string }
         Returns: string
