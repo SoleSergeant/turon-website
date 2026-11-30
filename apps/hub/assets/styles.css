@@ -464,3 +464,18 @@ html.wheel{--screen:calc(100vh - var(--hh) - var(--dial-v))}
   .project p,.timeline .what small,.card p{display:none}
   .faq summary{min-height:46px}
 }
+
+/* privacy policy */
+.legal-page{background:var(--bg);color:var(--ink)}
+.legal-head{background:var(--navy);padding:18px 0}
+.legal-brand{font-family:'Unbounded',sans-serif;font-weight:800;font-size:22px;color:#fff;text-decoration:none}
+.legal{max-width:760px;padding-top:40px;padding-bottom:64px;line-height:1.65;font-size:16px}
+.legal h1{font-family:'Unbounded',sans-serif;font-size:clamp(28px,5vw,40px);color:var(--ink);margin:0 0 6px}
+.legal h2{font-family:'Unbounded',sans-serif;font-size:19px;color:var(--ink);margin:32px 0 8px}
+.legal p,.legal li{color:var(--ink)}
+.legal ul{padding-left:20px;margin:8px 0}
+.legal li{margin:6px 0}
+.legal a{color:var(--navy)}
+.legal-date{color:var(--muted);font-size:14px;margin-top:0}
+.legal-back{margin-top:40px}
+.copy a{color:inherit}
