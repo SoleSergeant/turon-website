@@ -33,7 +33,9 @@ test('locate: unique pages pick their project; shared pages keep the current one
   assert.equal(locate('/debate-day', 'mun')?.project, 'debate');
   assert.equal(locate('/certificates', 'debate')?.group.id, 'dcert');
   assert.equal(locate('/certificates', 'mun')?.group.id, 'results');
-  assert.deepEqual([locate('/seasons', 'vibe')?.project, locate('/seasons', 'vibe')?.group.id], ['vibe', 'settings']);
+  // Seasons are TuronMUN's: they open in the MUN menu from any project.
+  assert.deepEqual([locate('/seasons', 'debate')?.project, locate('/seasons', 'debate')?.group.id], ['mun', 'home']);
+  assert.deepEqual([locate('/activity', 'vibe')?.project, locate('/activity', 'vibe')?.group.id], ['vibe', 'settings']);
   assert.deepEqual([locate('/telegram', 'debate')?.project, locate('/telegram', 'debate')?.group.id], ['debate', 'telegram']);
   assert.equal(locate('/debate-site', 'vibe')?.group.id, 'website');
   assert.equal(locate('/vibe/round', 'mun')?.project, 'vibe');
@@ -125,15 +127,18 @@ test('Today: owners and admins of 2+ projects; single-project roles go to their 
 
 test('each page has one home: Telegram and website text only in the Turon section', () => {
   const inProjects = PROJECTS.flatMap(p => p.groups).flatMap(g => g.tabs.map(t => t.path));
-  for (const p of ['/telegram', '/content', '/debate-site', '/vibe-site', '/team', '/accounts', '/seasons', '/activity']) {
+  for (const p of ['/telegram', '/content', '/debate-site', '/vibe-site', '/team', '/accounts', '/activity']) {
     assert.ok(!inProjects.includes(p), p);
   }
-  assert.deepEqual(SHARED.map(g => g.label), ['Telegram', 'Website text', 'People and access', 'Seasons and log']);
+  assert.deepEqual(SHARED.map(g => g.label), ['Telegram', 'Website text', 'People and access', 'Activity log']);
 });
 
 test('menus stay small: at most 7 groups per project, MUN starts on Overview', () => {
   for (const p of PROJECTS) assert.ok(p.groups.length <= 7, p.id);
-  assert.deepEqual(PROJECTS[0].groups[0].tabs.map(t => t.path), ['/dashboard', '/analytics']);
+  assert.deepEqual(PROJECTS[0].groups[0].tabs.map(t => t.path), ['/dashboard', '/analytics', '/seasons']);
+  // Nothing TuronMUN-only in the shared section or another project's menu.
+  for (const p of PROJECTS.slice(1)) assert.ok(!p.groups.some(g => g.tabs.some(t => t.path === '/seasons')), p.id);
+  assert.ok(!SHARED.some(g => g.tabs.some(t => t.path === '/seasons')));
   assert.equal(visibleGroups(SHARED, [{ project: 'debate', role: 'lead' }]).map(g => g.id).join(), 'people');
   assert.equal(visibleGroups(SHARED, [{ project: 'debate', role: 'judge' }]).length, 0);
 });

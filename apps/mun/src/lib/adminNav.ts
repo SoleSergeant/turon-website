@@ -74,6 +74,8 @@ export const PROJECTS: NavProject[] = [
       { id: 'home', label: 'Overview', icon: 'home', tabs: [
         { path: '/dashboard', label: 'Overview', ...mun('lead', 'academics', 'logistics') },
         { path: '/analytics', label: 'Analytics', ...MUN_ACADEMIC },
+        // TuronMUN seasons (starting one archives MUN seats, awards and chairs): owners only.
+        { path: '/seasons', label: 'Seasons', ...OWNER },
       ] },
       { id: 'applications', label: 'Applications', icon: 'users', badge: 'applications', tabs: [
         { path: '/delegates', label: 'Delegates', ...MUN_ACADEMIC },
@@ -163,8 +165,7 @@ export const SHARED: NavGroup[] = [
   { id: 'people', label: 'People and access', icon: 'shield', tabs: [
     { path: '/accounts', label: 'Admin accounts', project: 'any', roles: ['lead'] },
   ] },
-  { id: 'settings', label: 'Seasons and log', icon: 'settings', tabs: [
-    { path: '/seasons', label: 'Seasons', ...OWNER },
+  { id: 'settings', label: 'Activity log', icon: 'settings', tabs: [
     { path: '/activity', label: 'Activity log', ...OWNER },
   ] },
 ];
