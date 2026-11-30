@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminRole, AdminRole } from '@/hooks/useAdminRole';
-import { canLegacy, homePath, readProject, type Access, type Level } from '@/lib/adminNav';
+import { canLegacy, homePath, showsToday, type Access, type Level } from '@/lib/adminNav';
 import { adminPath } from '@/lib/adminPath';
 
 interface AdminRouteProps {
@@ -39,12 +39,35 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children, project, roles, allow
     : canLegacy(memberships, allow ?? ['sg', 'academics', 'logistics']);
   if (allowed) return <>{children}</>;
 
-  const home = homePath(memberships, readProject());
+  return <SendHome memberships={memberships} pathname={pathname} />;
+};
+
+/** A page this admin can't open: their home (Today, or their first page), else the sign-in. */
+const SendHome = ({ memberships, pathname }: { memberships: ReturnType<typeof useAdminRole>['memberships']; pathname: string }) => {
+  const home = homePath(memberships);
   if (home && home !== pathname) return <Navigate to={adminPath(home)} replace />;
 
   const isAdminSub = window.location.hostname.startsWith('admin.');
   const hasSubdomainParam = new URLSearchParams(window.location.search).get('subdomain') === 'admin';
   return <Navigate to={isAdminSub ? '/' : hasSubdomainParam ? '/?subdomain=admin' : '/admin'} replace />;
+};
+
+/**
+ * Admin → Today. Owners and admins of two or more projects get the page;
+ * everyone else goes straight to their first page (sign-in lands here).
+ */
+export const TodayRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { memberships, loading } = useAdminRole();
+  const { pathname } = useLocation();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="loader w-8 h-8 border-4 border-panel-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+  if (showsToday(memberships)) return <>{children}</>;
+  return <SendHome memberships={memberships} pathname={pathname} />;
 };
 
 export default AdminRoute;

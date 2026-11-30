@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PROJECTS, SHARED, accessFor, can, canLegacy, homePath, legacyRole, locate, visibleGroups, visibleProjects, type Membership,
+  PROJECTS, SHARED, TODAY_PATH, accessFor, can, canLegacy, homePath, legacyRole, locate, showsToday, visibleGroups, visibleProjects, type Membership,
 } from '../src/lib/adminNav.ts';
 
 const OWNER: Membership[] = [{ project: 'all', role: 'owner' }];
@@ -34,7 +34,8 @@ test('locate: unique pages pick their project; shared pages keep the current one
   assert.equal(locate('/certificates', 'debate')?.group.id, 'dcert');
   assert.equal(locate('/certificates', 'mun')?.group.id, 'results');
   assert.deepEqual([locate('/seasons', 'vibe')?.project, locate('/seasons', 'vibe')?.group.id], ['vibe', 'settings']);
-  assert.equal(locate('/telegram', 'debate')?.group.id, 'dtelegram');
+  assert.deepEqual([locate('/telegram', 'debate')?.project, locate('/telegram', 'debate')?.group.id], ['debate', 'telegram']);
+  assert.equal(locate('/debate-site', 'vibe')?.group.id, 'website');
   assert.equal(locate('/vibe/round', 'mun')?.project, 'vibe');
   assert.equal(locate('/research/applications', 'vibe')?.project, 'research');
   assert.equal(locate('/judging/print', 'mun'), null);
@@ -93,7 +94,8 @@ test('Debate levels match the permission table', () => {
 test('homePath lands each admin on a page they can open', () => {
   assert.equal(homePath([{ project: 'vibe', role: 'desk' }]), '/vibe/check-in');
   assert.equal(homePath([{ project: 'debate', role: 'judge' }]), '/judging');
-  assert.equal(homePath(OWNER), '/analytics');
+  assert.equal(homePath(OWNER), TODAY_PATH);
+  assert.equal(homePath(OWNER, 'mun'), '/dashboard');
   assert.equal(homePath(OWNER, 'research'), '/research/applications');
   assert.equal(homePath([]), null);
 });
@@ -109,4 +111,29 @@ test('legacy roles: allow lists and the single MUN role', () => {
   assert.equal(legacyRole([{ project: 'mun', role: 'desk' }]), 'registration');
   assert.equal(legacyRole([{ project: 'debate', role: 'judge' }]), 'judge');
   assert.equal(legacyRole([{ project: 'vibe', role: 'lead' }]), null);
+});
+
+test('Today: owners and admins of 2+ projects; single-project roles go to their page', () => {
+  assert.ok(showsToday(OWNER));
+  assert.ok(showsToday([{ project: 'mun', role: 'academics' }, { project: 'debate', role: 'judge' }]));
+  assert.ok(!showsToday([{ project: 'debate', role: 'judge' }]));
+  assert.ok(!showsToday([{ project: 'mun', role: 'lead' }]));
+  assert.equal(homePath([{ project: 'mun', role: 'academics' }, { project: 'debate', role: 'judge' }]), TODAY_PATH);
+  assert.equal(homePath([{ project: 'mun', role: 'lead' }]), '/dashboard');
+  assert.equal(homePath([{ project: 'mun', role: 'desk' }]), '/check-in');
+});
+
+test('each page has one home: Telegram and website text only in the Turon section', () => {
+  const inProjects = PROJECTS.flatMap(p => p.groups).flatMap(g => g.tabs.map(t => t.path));
+  for (const p of ['/telegram', '/content', '/debate-site', '/vibe-site', '/team', '/accounts', '/seasons', '/activity']) {
+    assert.ok(!inProjects.includes(p), p);
+  }
+  assert.deepEqual(SHARED.map(g => g.label), ['Telegram', 'Website text', 'People and access', 'Seasons and log']);
+});
+
+test('menus stay small: at most 7 groups per project, MUN starts on Overview', () => {
+  for (const p of PROJECTS) assert.ok(p.groups.length <= 7, p.id);
+  assert.deepEqual(PROJECTS[0].groups[0].tabs.map(t => t.path), ['/dashboard', '/analytics']);
+  assert.equal(visibleGroups(SHARED, [{ project: 'debate', role: 'lead' }]).map(g => g.id).join(), 'people');
+  assert.equal(visibleGroups(SHARED, [{ project: 'debate', role: 'judge' }]).length, 0);
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time setup for the end-to-end tests: a LOCAL Supabase with the turon-one schema.
-# Never touches the live project. Needs Docker and the Supabase CLI (npm i -g supabase).
+# Never touches the live project. Needs Docker and the Supabase CLI v2 (npm i -g supabase@2).
 set -euo pipefail
 cd "$(dirname "$0")"
 E2E=$(pwd)

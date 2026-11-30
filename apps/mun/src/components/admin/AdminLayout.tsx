@@ -1,16 +1,23 @@
-
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { adminPath } from '@/lib/adminPath';
-import { getCurrentSeason, inSeason } from '@/lib/season';
+import { getCurrentSeason } from '@/lib/season';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
+import ViewAsDialog from '@/components/admin/ViewAsDialog';
 import { confirmLeave } from '@/hooks/useUnsavedChanges';
-import { PROJECT_KEY, SHARED, describeMemberships, locate, readProject, visibleGroups, visibleProjects, type BadgeKey, type NavGroup, type ProjectId } from '@/lib/adminNav';
 import {
-  Award, Calendar, Gavel, Globe, Home, LogOut, Mail, Menu, Mic, Monitor, Moon, QrCode, ScrollText, Send, Settings, Sun, Swords, Users, X,
+  LEVEL_LABELS, PROJECT_KEY, PROJECT_LABELS, SHARED, TODAY_PATH, describeMemberships, homePath, locate, readProject,
+  showsToday, visibleGroups, visibleProjects, type NavGroup, type ProjectId,
+} from '@/lib/adminNav';
+import { PREVIEW_BLOCKED_EVENT, stopPreview } from '@/lib/adminPreview';
+import { projectCounts, total } from '@/lib/adminToday';
+import { cachedToday, loadToday, menuCounts, onTodayInvalidated, type TodayData } from '@/lib/adminTodayData';
+import {
+  Award, Calendar, ChevronDown, Eye, Gavel, Globe, Home, LogOut, Mail, Menu, Mic, Monitor, Moon, QrCode, ScrollText, Send,
+  Settings, Shield, Sun, Sunrise, Swords, Users, X,
   type LucideIcon,
 } from 'lucide-react';
 import '@/styles/admin-theme.css';
@@ -28,31 +35,26 @@ const initialDark = () => {
 
 const ICONS: Record<string, LucideIcon> = {
   home: Home, users: Users, globe: Globe, calendar: Calendar, qr: QrCode, award: Award, mail: Mail,
-  mic: Mic, send: Send, swords: Swords, gavel: Gavel, scroll: ScrollText, monitor: Monitor, settings: Settings,
+  mic: Mic, send: Send, swords: Swords, gavel: Gavel, scroll: ScrollText, monitor: Monitor, settings: Settings, shield: Shield,
 };
 
-// ── Menu badges: things waiting for someone ─────────────────────────────
-// shortcut: counts are cached for a minute across page changes, so a badge can
-// lag a decision by up to 60 s; refetch on the change itself if that ever matters.
-type Counts = Partial<Record<BadgeKey, number>>;
-let countCache: { at: number; data: Counts } | null = null;
-async function fetchCounts(): Promise<Counts> {
-  if (countCache && Date.now() - countCache.at < 60_000) return countCache.data;
-  const season = await getCurrentSeason();
-  const head = { count: 'exact' as const, head: true };
-  const pending = 'status.is.null,status.eq.pending';
-  const [apps, vols, debaters, messages] = await Promise.all([
-    inSeason(supabase.from('applications').select('id', head), season).or(pending),
-    inSeason(supabase.from('volunteer_applications').select('id', head), season).eq('status', 'pending'),
-    supabase.from('debate_registrations').select('id', head).eq('status', 'pending'),
-    supabase.from('contact_messages').select('id', head).is('responded_at', null),
-  ]);
-  // A role that can't read a table gets an error or 0, never someone else's count.
-  const n = (r: { count: number | null; error: unknown }) => (r.error ? 0 : r.count ?? 0);
-  const data = { applications: n(apps) + n(vols), debaters: n(debaters), messages: n(messages) };
-  countCache = { at: Date.now(), data };
-  return data;
-}
+
+/** The Turon hub mark: ring, three projects, gold centre. */
+const HubMark = () => (
+  <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0 text-panel-700">
+    <circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" strokeWidth="3" />
+    <circle cx="14" cy="14" r="4" fill="#F6A81C" />
+    <circle cx="14" cy="4" r="2.5" fill="currentColor" />
+    <circle cx="5.5" cy="19" r="2.5" fill="currentColor" />
+    <circle cx="22.5" cy="19" r="2.5" fill="currentColor" />
+  </svg>
+);
+
+const Count = ({ n, strong }: { n: number; strong?: boolean }) => (n > 0 ? (
+  <span className={`ml-auto rounded-full px-2 text-xs font-semibold tabular-nums ${strong ? 'bg-panel-600 text-white' : 'bg-panel-100 text-panel-800'}`}>
+    {n > 99 ? '99+' : n}<span className="sr-only"> waiting</span>
+  </span>
+) : null);
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -61,21 +63,23 @@ interface AdminLayoutProps {
 
 const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [viewAsOpen, setViewAsOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { memberships, fullName, loading: roleLoading } = useAdminRole();
+  const { memberships, realMemberships, preview, isRealOwner, fullName, loading: roleLoading } = useAdminRole();
   const displayName = fullName || 'Admin';
-
   const isRealAdminSubdomain = window.location.hostname.startsWith('admin.');
   const [seasonName, setSeasonName] = useState<string | null>(null);
-  const [counts, setCounts] = useState<Counts>(countCache?.data ?? {});
+  const [today, setToday] = useState<TodayData | null>(() => cachedToday(memberships));
+  const [refresh, setRefresh] = useState(0);
   const [dark, setDarkState] = useState(initialDark);
   const setDark = (next: (d: boolean) => boolean) => setDarkState(d => {
     const v = next(d);
     try { localStorage.setItem(THEME_KEY, v ? 'dark' : 'light'); } catch { /* not remembered */ }
     return v;
   });
+
   // On <html> so dialogs and toasts rendered outside the layout follow it too.
   // Never removed between pages, so moving around doesn't flash the other theme.
   useLayoutEffect(() => {
@@ -86,38 +90,76 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   useEffect(() => {
     getCurrentSeason().then(season => setSeasonName(season?.name ?? null));
   }, []);
+
+  // Menu counts: shared with the Today page, refreshed after writes and on focus.
+  useEffect(() => onTodayInvalidated(() => setRefresh(n => n + 1)), []);
   useEffect(() => {
-    if (memberships.length) fetchCounts().then(setCounts).catch(() => {});
-  }, [memberships.length, location.pathname]);
+    if (!memberships.length) return;
+    let live = true;
+    loadToday(memberships).then(d => { if (live) setToday(d); }).catch(() => {});
+    return () => { live = false; };
+  }, [memberships, location.pathname, refresh]);
+
+  // A preview stopped a write: say so once, whatever the page does with the error.
+  useEffect(() => {
+    let last = 0;
+    const onBlocked = () => {
+      if (Date.now() - last < 1500) return;
+      last = Date.now();
+      toast({ title: 'Preview: not saved', description: 'You are viewing the admin as another level. Exit the preview to make changes.' });
+    };
+    window.addEventListener(PREVIEW_BLOCKED_EVENT, onBlocked);
+    return () => window.removeEventListener(PREVIEW_BLOCKED_EVENT, onBlocked);
+  }, [toast]);
 
   // While the role is still loading, render no menu so a restricted role
   // never sees a flash of pages it can't open.
   const ready = !roleLoading && memberships.length > 0;
   const projects = ready ? visibleProjects(memberships) : [];
+  const hasToday = ready && showsToday(memberships);
+  const onToday = location.pathname === TODAY_PATH;
   const here = locate(location.pathname, readProject());
   const projectId: ProjectId = projects.some(p => p.id === here?.project) ? here!.project
     : projects.some(p => p.id === readProject()) ? readProject() : projects[0]?.id ?? 'mun';
   const project = projects.find(p => p.id === projectId);
   const shared = ready ? visibleGroups(SHARED, memberships) : [];
   const group = here ? [...(project?.groups ?? []), ...shared].find(g => g.id === here.group.id) : undefined;
+  const counts = menuCounts(today);
+  const perProject = today ? projectCounts(today.items) : {};
+  const waiting = today ? total(today.items) : 0;
 
   useEffect(() => {
+    if (onToday) return;
     try { sessionStorage.setItem(PROJECT_KEY, projectId); } catch { /* private mode: falls back to TuronMUN */ }
-  }, [projectId]);
+  }, [projectId, onToday]);
 
   // Ask before leaving a page with unsaved edits (new-tab clicks open normally).
-  const go = async (e: React.MouseEvent, path: string, nextProject?: ProjectId) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
+  const go = async (e: React.MouseEvent | null, path: string, nextProject?: ProjectId) => {
+    if (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+    }
     if (!(await confirmLeave())) return;
     if (nextProject) { try { sessionStorage.setItem(PROJECT_KEY, nextProject); } catch { /* ignore */ } }
     setSidebarOpen(false);
     navigate(adminPath(path));
   };
 
+  const switchProject = (id: ProjectId) => {
+    const p = projects.find(x => x.id === id);
+    if (p) go(null, p.groups[0].tabs[0].path, id);
+  };
+
+  const exitPreview = async () => {
+    if (!(await confirmLeave())) return;
+    stopPreview();
+    window.location.assign(adminPath(homePath(realMemberships) ?? TODAY_PATH));
+  };
+
   const handleLogout = async () => {
     if (!(await confirmLeave())) return;
     try {
+      stopPreview();
       await supabase.auth.signOut();
       toast({
         title: "Logged Out",
@@ -134,6 +176,10 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
     }
   };
 
+  const itemCls = (active: boolean) => `flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${active
+    ? 'bg-panel-100 text-panel-800'
+    : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'}`;
+
   const navLink = (g: NavGroup) => {
     const Icon = ICONS[g.icon] ?? Home;
     const active = group?.id === g.id;
@@ -144,186 +190,227 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
           to={adminPath(g.tabs[0].path)}
           onClick={e => go(e, g.tabs[0].path)}
           aria-current={active ? 'page' : undefined}
-          className={`flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors group ${active
-              ? 'bg-panel-50 text-panel-800'
-              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-            }`}
+          className={itemCls(active)}
         >
-          <Icon size={18} className={`mr-3 transition-colors ${active ? 'text-panel-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
+          <Icon size={18} aria-hidden="true" className={active ? 'text-panel-600' : 'text-gray-500'} />
           <span>{g.label}</span>
-          {count > 0 && (
-            <span className="ml-auto rounded-full bg-panel-100 px-2 text-xs font-semibold tabular-nums text-panel-800" aria-label={`${count} waiting`}>
-              {count > 99 ? '99+' : count}
-            </span>
-          )}
+          <Count n={count} />
         </Link>
       </li>
     );
   };
 
-  const tabs = group && group.tabs.length > 1 ? group.tabs : [];
+  const sectionLabel = (text: string) => (
+    <div className="mb-1.5 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-600">{text}</div>
+  );
+
+  const tabs = !onToday && group && group.tabs.length > 1 ? group.tabs : [];
+  const heading = onToday ? 'Today' : group?.label ?? title;
+  const subtitle = onToday ? null
+    : project ? `${project.label}${seasonName && projectId === 'mun' ? ` · ${seasonName}` : ''}` : null;
 
   return (
-    <div className="flex h-screen admin-canvas">
-      {/* Mobile sidebar backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-20 bg-black bg-opacity-50 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        ></div>
+    <div className="flex h-screen flex-col admin-canvas">
+      {preview && (
+        <div role="status" className="z-40 flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#fde68a] px-4 py-2 text-sm text-[#422006]">
+          <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <strong className="font-semibold">Viewing as {PROJECT_LABELS[preview.project]} · {LEVEL_LABELS[preview.role]}.</strong>{' '}
+            Read-only: saving, decisions and sending are off.
+          </span>
+          <button type="button" onClick={() => setViewAsOpen(true)} className="font-semibold underline underline-offset-2">Change</button>
+          <button type="button" onClick={exitPreview} className="rounded-md bg-[#422006] px-3 py-1 font-semibold text-[#fef3c7]">Exit preview</button>
+        </div>
       )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 transform admin-chrome border-r border-gray-200 text-gray-700 transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 shadow-xl lg:shadow-none flex flex-col ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
-      >
-        <div className="px-5 py-4 flex items-center justify-between border-b border-gray-200 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-panel-700 rounded-lg flex items-center justify-center">
-              <img
-                src="/logos/turonmun-logo-320.png"
-                alt="TuronMUN Logo"
-                className="w-6 h-6 object-contain"
-              />
-            </div>
-            <div>
-              <span className="block text-base font-semibold tracking-tight text-gray-900">{project?.label ?? 'TuronMUN'}</span>
-              <span className="block text-xs text-gray-500">
-                Admin panel{seasonName && projectId === 'mun' ? ` · ${seasonName}` : ''}
-              </span>
-            </div>
-          </div>
-          <button
+      <div className="flex min-h-0 flex-1">
+        {/* Mobile sidebar backdrop */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-20 bg-black bg-opacity-50 lg:hidden"
             onClick={() => setSidebarOpen(false)}
-            aria-label="Close menu"
-            className="lg:hidden text-gray-400 hover:text-gray-700 transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
+          ></div>
+        )}
 
-        <nav className="mt-3 px-3 flex-1 overflow-y-auto pb-4" aria-label="Admin menu">
-          {projects.length > 1 && (
-            <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1" role="group" aria-label="Project">
-              {projects.map(p => (
-                <a
-                  key={p.id}
-                  href={adminPath(p.groups[0].tabs[0].path)}
-                  onClick={e => go(e, p.groups[0].tabs[0].path, p.id)}
-                  aria-current={p.id === projectId ? 'true' : undefined}
-                  className={`flex min-h-8 items-center justify-center rounded-md px-2 py-1.5 text-center text-xs font-semibold leading-tight transition-colors ${p.id === projectId
-                      ? 'bg-white text-panel-800 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-800'
-                    }`}
-                >
-                  {p.label}
+        {/* Sidebar */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-30 flex w-64 transform flex-col border-r border-gray-200 text-gray-700 shadow-xl transition-transform duration-300 ease-in-out admin-chrome lg:static lg:inset-0 lg:translate-x-0 lg:shadow-none ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        >
+          <div className="flex shrink-0 items-center justify-between px-5 py-4">
+            <div className="flex items-center gap-2.5">
+              <HubMark />
+              <span className="text-[17px] font-bold tracking-tight text-gray-900">turon <span className="font-medium text-gray-600">admin</span></span>
+            </div>
+            <button
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close menu"
+              className="p-2 text-gray-500 transition-colors hover:text-gray-800 lg:hidden"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Admin menu">
+            {hasToday && (
+              <Link
+                to={adminPath(TODAY_PATH)}
+                onClick={e => go(e, TODAY_PATH)}
+                aria-current={onToday ? 'page' : undefined}
+                className={itemCls(onToday)}
+              >
+                <Sunrise size={18} aria-hidden="true" className={onToday ? 'text-panel-600' : 'text-gray-500'} />
+                <span>Today</span>
+                <Count n={waiting} strong />
+              </Link>
+            )}
+
+            {onToday ? (
+              <>
+                {sectionLabel('Projects')}
+                <ul className="space-y-0.5">
+                  {projects.map(p => (
+                    <li key={p.id}>
+                      <Link to={adminPath(p.groups[0].tabs[0].path)} onClick={e => go(e, p.groups[0].tabs[0].path, p.id)} className={itemCls(false)}>
+                        <span className={`mx-[5px] h-2 w-2 shrink-0 rounded-full project-dot-${p.id}`} aria-hidden="true" />
+                        <span>{p.label}</span>
+                        <Count n={perProject[p.id] ?? 0} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <>
+                {projects.length > 1 ? (
+                  <div className="relative mb-2 mt-4">
+                    <label htmlFor="admin-project" className="sr-only">Project</label>
+                    <span className={`pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full project-dot-${projectId}`} aria-hidden="true" />
+                    <select
+                      id="admin-project"
+                      value={projectId}
+                      onChange={e => switchProject(e.target.value as ProjectId)}
+                      className="min-h-10 w-full cursor-pointer appearance-none rounded-lg border border-gray-300 bg-white py-2 pl-8 pr-9 text-sm font-semibold text-gray-900 hover:border-gray-400"
+                    >
+                      {projects.map(p => (
+                        <option key={p.id} value={p.id}>{p.label}{perProject[p.id] ? ` (${perProject[p.id]})` : ''}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+                  </div>
+                ) : project && (
+                  <div className="mb-2 mt-4 flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-gray-900">
+                    <span className={`h-2.5 w-2.5 rounded-full project-dot-${project.id}`} aria-hidden="true" />
+                    {project.label}
+                  </div>
+                )}
+                <ul className="space-y-0.5">
+                  {(project?.groups ?? []).map(navLink)}
+                </ul>
+              </>
+            )}
+
+            {shared.length > 0 && (
+              <>
+                {sectionLabel('Turon')}
+                <ul className="space-y-0.5">{shared.map(navLink)}</ul>
+              </>
+            )}
+
+            <ul className="mt-4 space-y-0.5 border-t border-gray-200 pt-3">
+              <li>
+                <a href="/" target="_blank" rel="noopener noreferrer" className={itemCls(false)}>
+                  <Globe size={18} aria-hidden="true" className="text-gray-500" />
+                  <span>View website</span>
                 </a>
-              ))}
-            </div>
-          )}
-
-          <ul className="space-y-0.5">
-            {(project?.groups ?? []).map(navLink)}
-          </ul>
-
-          {shared.length > 0 && (
-            <ul className="mt-3 space-y-0.5 border-t border-gray-200 pt-3">
-              {shared.map(navLink)}
+              </li>
+              <li>
+                <button onClick={handleLogout} className={`${itemCls(false)} w-full hover:bg-red-50 hover:text-red-700`}>
+                  <LogOut size={18} aria-hidden="true" className="text-gray-500" />
+                  <span>Log out</span>
+                </button>
+              </li>
             </ul>
-          )}
+          </nav>
 
-          <ul className="mt-3 space-y-0.5 border-t border-gray-200 pt-3">
-            <li>
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors group"
-              >
-                <Globe size={18} className="mr-3 text-gray-400 group-hover:text-gray-600 transition-colors" />
-                <span>View website</span>
-              </a>
-            </li>
-            <li>
+          {/* Who's signed in */}
+          <div className="shrink-0 border-t border-gray-200 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-panel-100 text-xs font-semibold text-panel-700" aria-hidden="true">
+                {(displayName?.charAt(0) || 'A').toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-gray-900">{displayName}</p>
+                <p className="truncate text-xs text-gray-600">
+                  {preview ? `Previewing: ${PROJECT_LABELS[preview.project]} ${LEVEL_LABELS[preview.role].toLowerCase()}` : describeMemberships(realMemberships)}
+                </p>
+              </div>
               <button
-                onClick={handleLogout}
-                className="w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-700 transition-colors group"
+                type="button"
+                onClick={() => setDark(d => !d)}
+                aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={dark ? 'Light theme' : 'Dark theme'}
+                className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
               >
-                <LogOut size={18} className="mr-3 text-gray-400 group-hover:text-red-500 transition-colors" />
-                <span>Log out</span>
+                {dark ? <Sun size={18} /> : <Moon size={18} />}
               </button>
-            </li>
-          </ul>
-        </nav>
-
-        {/* User Profile Snippet at Bottom */}
-        <div className="shrink-0 px-4 py-3 border-t border-gray-200">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-panel-100 flex items-center justify-center text-xs font-semibold text-panel-700">
-              {(displayName?.charAt(0) || 'A').toUpperCase()}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">{displayName}</p>
-              <p className="text-xs text-gray-500 truncate">
-                {describeMemberships(memberships)}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDark(d => !d)}
-              aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={dark ? 'Light theme' : 'Dark theme'}
-              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors"
-            >
-              {dark ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            {isRealOwner && !preview && (
+              <button
+                type="button"
+                onClick={() => setViewAsOpen(true)}
+                className="mt-2 flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" /> View as another level
+              </button>
+            )}
           </div>
-        </div>
-      </aside>
-
-      {/* Main content */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Header: the menu item's name, and its pages as tabs */}
-        <header className="admin-chrome border-b border-gray-200 z-10">
-          <div className={`flex items-center px-4 ${tabs.length ? 'pt-4 pb-2' : 'py-4'}`}>
-            <button
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
-              className="lg:hidden text-gray-700 hover:text-panel-600 mr-4"
-            >
-              <Menu size={24} />
-            </button>
-            <h1 className="text-xl font-semibold text-gray-900">{group?.label ?? title}</h1>
-          </div>
-          {tabs.length > 0 && (
-            <nav className="flex gap-1 overflow-x-auto px-4" aria-label={`${group!.label} pages`}>
-              {tabs.map(t => {
-                const active = location.pathname === t.path;
-                return (
-                  <Link
-                    key={t.path}
-                    to={adminPath(t.path)}
-                    onClick={e => go(e, t.path)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-sm transition-colors ${active
-                        ? 'border-panel-600 font-medium text-gray-900'
-                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-800'
-                      }`}
-                  >
-                    {t.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-        </header>
+        </aside>
 
         {/* Main content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {/* Header: the menu item's name, and its pages as tabs */}
+          <header className="z-10 border-b border-gray-200 admin-chrome">
+            <div className={`flex items-center px-4 ${tabs.length ? 'pb-2 pt-4' : 'py-4'}`}>
+              <button
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open menu"
+                className="-ml-2 mr-2 flex h-11 w-11 items-center justify-center text-gray-700 hover:text-panel-600 lg:hidden"
+              >
+                <Menu size={24} />
+              </button>
+              <div className="min-w-0">
+                {subtitle && <p className="truncate text-xs text-gray-600">{subtitle}</p>}
+                <h1 className="truncate text-xl font-semibold text-gray-900">{heading}</h1>
+              </div>
+            </div>
+            {tabs.length > 0 && (
+              <nav className="flex gap-1 overflow-x-auto px-4" aria-label={`${group!.label} pages`}>
+                {tabs.map(t => {
+                  const active = location.pathname === t.path;
+                  return (
+                    <Link
+                      key={t.path}
+                      to={adminPath(t.path)}
+                      onClick={e => go(e, t.path)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-sm transition-colors ${active
+                          ? 'border-panel-600 font-medium text-gray-900'
+                          : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800'
+                        }`}
+                    >
+                      {t.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </header>
+
+          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+            {children}
+          </main>
+        </div>
       </div>
+      {isRealOwner && <ViewAsDialog open={viewAsOpen} onClose={() => setViewAsOpen(false)} />}
       <ConfirmHost />
     </div>
   );

@@ -1,6 +1,6 @@
 /**
- * The admin menu: four projects, each a list of groups, plus shared groups at
- * the bottom of every menu. Every tab says who may open it as
+ * The admin menu: four projects, each a list of groups, plus the shared
+ * "Turon" section at the bottom of every menu and the Today home. Every tab says who may open it as
  * `{ project, roles }` (docs/ADMIN_V2_SPEC.md, section 1); the routes in
  * App.tsx use the same pairs, so the menu and the pages never disagree.
  * An owner passes every check. Pure data + helpers (tests/adminNav.test.ts).
@@ -8,7 +8,7 @@
 
 /** Old single-role names (admin_users.role before memberships). Kept for pages not yet moved over. */
 export type Role = 'sg' | 'academics' | 'logistics' | 'registration' | 'judge' | 'chair' | 'co_chair';
-export type BadgeKey = 'applications' | 'debaters' | 'messages';
+export type BadgeKey = 'applications' | 'debaters' | 'messages' | 'vibe' | 'research';
 export type ProjectId = 'mun' | 'debate' | 'vibe' | 'research';
 /** Where a membership applies: one project, or 'all' (owners). */
 export type Scope = 'all' | ProjectId;
@@ -71,9 +71,9 @@ const MUN_ACADEMIC = mun('lead', 'academics');
 export const PROJECTS: NavProject[] = [
   {
     id: 'mun', label: 'TuronMUN', groups: [
-      { id: 'home', label: 'Home', icon: 'home', tabs: [
-        { path: '/analytics', label: 'Analytics', ...MUN_ACADEMIC },
+      { id: 'home', label: 'Overview', icon: 'home', tabs: [
         { path: '/dashboard', label: 'Overview', ...mun('lead', 'academics', 'logistics') },
+        { path: '/analytics', label: 'Analytics', ...MUN_ACADEMIC },
       ] },
       { id: 'applications', label: 'Applications', icon: 'users', badge: 'applications', tabs: [
         { path: '/delegates', label: 'Delegates', ...MUN_ACADEMIC },
@@ -81,8 +81,8 @@ export const PROJECTS: NavProject[] = [
         { path: '/volunteers', label: 'Volunteers', ...mun('lead', 'logistics') },
         { path: '/forms', label: 'Form and fees', ...MUN_ACADEMIC },
       ] },
-      { id: 'committees', label: 'Committees', icon: 'globe', tabs: [
-        { path: '/committees', label: 'Setup', ...MUN_ACADEMIC },
+      { id: 'committees', label: 'Committees and seats', icon: 'globe', tabs: [
+        { path: '/committees', label: 'Committees', ...MUN_ACADEMIC },
         { path: '/allocation', label: 'Seats', ...MUN_ACADEMIC },
       ] },
       { id: 'programme', label: 'Programme', icon: 'calendar', tabs: [
@@ -92,19 +92,18 @@ export const PROJECTS: NavProject[] = [
       { id: 'checkin', label: 'Check-in', icon: 'qr', tabs: [
         { path: '/check-in', label: 'Check-in', ...mun('lead', 'academics', 'logistics', 'desk') },
       ] },
-      { id: 'results', label: 'Results', icon: 'award', tabs: [
+      { id: 'results', label: 'Awards and certificates', icon: 'award', tabs: [
         { path: '/awards', label: 'Awards', ...MUN_ACADEMIC },
         { path: '/certificates', label: 'Certificates', ...MUN_ACADEMIC },
       ] },
-      { id: 'inbox', label: 'Inbox', icon: 'mail', badge: 'messages', tabs: [
+      { id: 'inbox', label: 'Messages', icon: 'mail', badge: 'messages', tabs: [
         { path: '/messages', label: 'Messages', ...MUN_ACADEMIC },
-        { path: '/telegram', label: 'Telegram', ...OWNER },
       ] },
     ],
   },
   {
     id: 'debate', label: 'Turon Debate', groups: [
-      { id: 'dhome', label: 'Home', icon: 'home', tabs: [
+      { id: 'dhome', label: 'Overview', icon: 'home', tabs: [
         { path: '/debate-home', label: 'Overview', ...debate('lead', 'reviewer') },
       ] },
       { id: 'dreg', label: 'Registrations', icon: 'mic', badge: 'debaters', tabs: [
@@ -120,17 +119,11 @@ export const PROJECTS: NavProject[] = [
       { id: 'dcert', label: 'Certificates', icon: 'scroll', tabs: [
         { path: '/certificates', label: 'Certificates', ...debate('lead') },
       ] },
-      { id: 'dtelegram', label: 'Telegram', icon: 'send', tabs: [
-        { path: '/telegram', label: 'Telegram', ...OWNER },
-      ] },
-      { id: 'dsite', label: 'Debate website', icon: 'monitor', tabs: [
-        { path: '/debate-site', label: 'Debate site', ...OWNER },
-      ] },
     ],
   },
   {
     id: 'vibe', label: 'Vibe Turon', groups: [
-      { id: 'vapps', label: 'Applications', icon: 'users', tabs: [
+      { id: 'vapps', label: 'Applications', icon: 'users', badge: 'vibe', tabs: [
         { path: '/vibe/applications', label: 'Applications', ...vibe('lead', 'reviewer') },
       ] },
       { id: 'vround', label: 'Round', icon: 'calendar', tabs: [
@@ -139,14 +132,11 @@ export const PROJECTS: NavProject[] = [
       { id: 'vcheckin', label: 'Check-in', icon: 'qr', tabs: [
         { path: '/vibe/check-in', label: 'Check-in', ...vibe('lead', 'desk') },
       ] },
-      { id: 'vsite', label: 'Vibe website', icon: 'monitor', tabs: [
-        { path: '/vibe-site', label: 'Vibe site', ...OWNER },
-      ] },
     ],
   },
   {
     id: 'research', label: 'Turon Research', groups: [
-      { id: 'rapps', label: 'Applications', icon: 'users', tabs: [
+      { id: 'rapps', label: 'Applications', icon: 'users', badge: 'research', tabs: [
         { path: '/research/applications', label: 'Applications', ...research('lead', 'reviewer') },
       ] },
       { id: 'rround', label: 'Round', icon: 'calendar', tabs: [
@@ -156,18 +146,34 @@ export const PROJECTS: NavProject[] = [
   },
 ];
 
-/** Bottom of every menu. */
+/**
+ * The "Turon" section under every project menu: tools that belong to no
+ * single project. Telegram and website text used to sit in several menus.
+ */
 export const SHARED: NavGroup[] = [
-  { id: 'website', label: 'Website', icon: 'monitor', tabs: [
-    { path: '/content', label: 'Content', ...OWNER },
-    { path: '/team', label: 'Team', ...OWNER },
+  { id: 'telegram', label: 'Telegram', icon: 'send', tabs: [
+    { path: '/telegram', label: 'Telegram', ...OWNER },
   ] },
-  { id: 'settings', label: 'Settings', icon: 'settings', tabs: [
+  { id: 'website', label: 'Website text', icon: 'monitor', tabs: [
+    { path: '/content', label: 'All sections', ...OWNER },
+    { path: '/debate-site', label: 'Turon Debate', ...OWNER },
+    { path: '/vibe-site', label: 'Vibe Turon', ...OWNER },
+    { path: '/team', label: 'Team page', ...OWNER },
+  ] },
+  { id: 'people', label: 'People and access', icon: 'shield', tabs: [
     { path: '/accounts', label: 'Admin accounts', project: 'any', roles: ['lead'] },
+  ] },
+  { id: 'settings', label: 'Seasons and log', icon: 'settings', tabs: [
     { path: '/seasons', label: 'Seasons', ...OWNER },
     { path: '/activity', label: 'Activity log', ...OWNER },
   ] },
 ];
+
+/** The cross-project home. Owners, and anyone with pages in two or more projects. */
+export const TODAY_PATH = '/today';
+export function showsToday(memberships: Membership[]): boolean {
+  return can(memberships, 'all', ['owner']) || visibleProjects(memberships).length >= 2;
+}
 
 /** The access rule of a page, from the menu (first match). */
 export function accessFor(path: string): Access | null {
@@ -192,9 +198,13 @@ export function visibleProjects(memberships: Membership[]): NavProject[] {
     .filter(p => p.groups.length > 0);
 }
 
-/** The first page this admin may open: where a sign-in or a refused page lands. */
+/**
+ * The first page this admin may open: where a sign-in or a refused page lands.
+ * With a preferred project, that project's first page; otherwise Today for those who have it.
+ */
 export function homePath(memberships: Membership[], preferred?: ProjectId): string | null {
   const projects = visibleProjects(memberships);
+  if (!preferred && showsToday(memberships)) return TODAY_PATH;
   const p = projects.find(x => x.id === preferred) ?? projects[0];
   if (p) return p.groups[0].tabs[0].path;
   const shared = visibleGroups(SHARED, memberships);
