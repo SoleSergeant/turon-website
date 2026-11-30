@@ -3,6 +3,7 @@
   "private": true,
   "description": "One Vercel project for turon.one: hub (apps/hub) + TuronMUN/Debate app (apps/mun), routed by hostname in middleware.js",
   "scripts": {
-    "build": "npm --prefix apps/mun run build && node scripts/assemble.mjs"
+    "build": "npm --prefix apps/mun run build && node scripts/assemble.mjs",
+    "test:e2e": "node --test --test-concurrency=1 e2e/routing.test.mjs e2e/permissions.test.mjs e2e/program-lifecycle.test.mjs e2e/vibe.ui.test.mjs e2e/research.ui.test.mjs e2e/mun.ui.test.mjs e2e/debate.ui.test.mjs e2e/shared.ui.test.mjs e2e/layout.test.mjs"
   }
 }

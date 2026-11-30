@@ -50,7 +50,7 @@ export default function ChairApplication() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { settings: formSettings, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('chair');
-  const { committees, loading: committeesLoading } = useCommittees();
+  const { committees, loading: committeesLoading } = useCommittees({ fallback: false });
 
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, any>>(EMPTY_FORM);
@@ -112,8 +112,12 @@ export default function ChairApplication() {
   const nextStep = () => {
     // Validate only the hardcoded fallback steps (DynamicFormStep validates itself)
     if (step === 2 && !hasDynamicQuestions(2)) {
-      if (!formData.rolePreference || !formData.committeePreference1 || !formData.committeePreference2) {
-        toast({ title: 'Missing Preferences', description: 'Please select your role and both committee preferences.', variant: 'destructive' });
+      if (committees.length === 0) {
+        toast({ title: 'Committees not announced yet', description: 'Please check back soon.', variant: 'destructive' });
+        return;
+      }
+      if (!formData.rolePreference || !formData.committeePreference1 || (committees.length > 1 && !formData.committeePreference2)) {
+        toast({ title: 'Missing Preferences', description: committees.length > 1 ? 'Please select your role and both committee preferences.' : 'Please select your role and a committee.', variant: 'destructive' });
         return;
       }
     }

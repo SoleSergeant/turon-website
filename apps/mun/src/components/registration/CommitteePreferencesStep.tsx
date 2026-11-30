@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ArrowLeft, Users, Trophy, Star } from 'lucide-react';
 import { useCommittees } from '@/hooks/useCommittees';
+import { preferencesProblem } from '@/lib/committeePrefs';
 
 interface CommitteePreferencesStepProps {
   formData: {
@@ -19,18 +20,10 @@ const CommitteePreferencesStep: React.FC<CommitteePreferencesStepProps> = ({
   nextStep, 
   prevStep 
 }) => {
-  const { committees, loading } = useCommittees();
+  const { committees, loading } = useCommittees({ fallback: false });
 
-  const isFormValid = () => {
-    return (
-      formData.committee_preference1 !== '' && 
-      formData.committee_preference1 !== 'Not Selected' &&
-      formData.committee_preference2 !== '' && 
-      formData.committee_preference2 !== 'Not Selected' &&
-      formData.committee_preference3 !== '' && 
-      formData.committee_preference3 !== 'Not Selected'
-    );
-  };
+  // Up to three, never more than there are committees (lib/committeePrefs.ts).
+  const isFormValid = () => preferencesProblem(formData, committees.length) === null;
 
   // Get available options for each preference (excluding already selected ones)
   const getAvailableCommittees = (currentPreference: string, excludePreferences: string[]) => {

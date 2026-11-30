@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useCommittees } from '@/hooks/useCommittees';
+import { preferencesProblem } from '@/lib/committeePrefs';
 import { motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -19,6 +21,7 @@ const Registration = () => {
   const { user } = useAuth();
   const { settings: formSettings, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('delegate');
   const [step, setStep] = useState(1);
+  const { committees, loading: committeesLoading } = useCommittees({ fallback: false });
 
   // Past delegate → welcome note and returning discount. The server applies
   // the same rule when the application is saved (059), so this is display only.
@@ -238,10 +241,11 @@ const Registration = () => {
     }
 
     if (step === 3) {
-      if (!formData.committee_preference1 || !formData.committee_preference2 || !formData.committee_preference3) {
+      const problem = committeesLoading ? 'Committees are still loading.' : preferencesProblem(formData, committees.length);
+      if (problem) {
         toast({
           title: "Missing Committees",
-          description: "Please select all three committee preferences",
+          description: problem,
           variant: "destructive",
         });
         return;
