@@ -1,6 +1,6 @@
 /**
  * Telegram message helpers for Admin → Telegram. Pure (tests/telegramText.test.ts).
- * The same username rules as the TuronMUN Sender app (turon_sender.py).
+ * Username rules used when queueing (the telegram-send function sends to @username).
  */
 
 const USERNAME_RE = /^[A-Za-z][A-Za-z0-9_]{3,31}$/;

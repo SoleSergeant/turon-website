@@ -99,7 +99,7 @@ No scoring of applications: decisions are accept / waitlist / reject only.
   - `research.turon.one/apply`: same flow, individual only (no team, no code). Route it in root `middleware.js` + `vercel.json` to the React app with the MUN app's headers; the static research site keeps its CSP.
 - Copy: plain English, no "part of Turon" / "a Turon project" wording, no exclamation marks, no AI-sounding filler. Vibe Turon is "a hackathon", never "vibeathon".
 - Email (`supabase/functions/send-email`): switch from Resend to Gmail SMTP on port 465 (`denomailer` or similar), secrets `GMAIL_USER`, `GMAIL_APP_PASSWORD`, optional `EMAIL_FROM_NAME`. Same request format as today. Program decision emails are allowed for owners only (the function checks the caller).
-- Telegram server sender: out of scope for now (needs the TuronMUN account's api_id/api_hash and a host). Telegram admin pages become owner-only.
+- Telegram server sender: built 2026-11-30 (migration 072, Edge Function `telegram-send`, pg_cron every 15 s); the desktop app is retired. Setup and behaviour: `docs/TELEGRAM_SENDER_SETUP.md`. Telegram admin pages are owner-only.
 
 ## 4. Deviations and additions (database builder, migrations 069 + 070)
 No spec name was renamed. Additions and choices the spec left open:
