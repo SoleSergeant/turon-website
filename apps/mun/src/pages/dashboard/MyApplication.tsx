@@ -71,7 +71,7 @@ export default function MyApplication() {
           .eq('user_id', user.id)
           .order('created_at', { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
         if (!error && data) {
           setApplication(data);

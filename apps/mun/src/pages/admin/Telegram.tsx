@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2, Pause, Play, RotateCcw, Save, Send, X } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import TelegramLogin from '@/components/admin/TelegramLogin';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -11,9 +12,11 @@ import { fillMessage, normalizeUsername, parsePasted, unknownPlaceholder, type F
 import type { Tables } from '@/integrations/supabase/types';
 
 /**
- * Admin → Telegram: write a message, pick people, queue it. The TuronMUN
- * Sender app on the SG's PC sends the queue from the TuronMUN account,
- * 30–60 s apart, and reports back here (migration 061).
+ * Admin → Telegram: write a message, pick people, queue it. The
+ * telegram-send Edge Function sends the queue from the TuronMUN account,
+ * one message every 30–60 s, outside quiet hours (migrations 061 + 072).
+ * The owner switches it on/off here; it switches itself off on a Telegram
+ * spam limit or a broken login, with the reason.
  */
 
 type Batch = Tables<'telegram_batches'>;
@@ -42,8 +45,21 @@ const LISTS = {
 } as const;
 type ListKey = keyof typeof LISTS;
 
-const AVG_GAP_S = 45; // the app waits 30–60 s between messages
-const ONLINE_MS = 75_000;
+const AVG_GAP_S = 50; // 30–60 s between messages, plus the scheduler's 15 s tick
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
+const tashkentHour = () => Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Tashkent' }).format(new Date()));
+const inQuietHours = (s: Sender) => {
+  if (!s.quiet_enabled || s.quiet_from === s.quiet_to) return false;
+  const h = tashkentHour();
+  return s.quiet_from > s.quiet_to ? h >= s.quiet_from || h < s.quiet_to : h >= s.quiet_from && h < s.quiet_to;
+};
+const ago = (iso: string | null, now: number) => {
+  if (!iso) return null;
+  const m = Math.round((now - new Date(iso).getTime()) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString();
+};
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const STATUS_TONE: Record<string, string> = {
   queued: 'bg-gray-100 text-gray-700', sending: 'bg-panel-100 text-panel-800', sent: 'bg-green-100 text-green-800',
   failed: 'bg-red-100 text-red-800', cancelled: 'bg-gray-100 text-gray-500',
@@ -141,7 +157,7 @@ export default function Telegram() {
     if (!chosen.length || !text.trim() || bad) return;
     const title = `${LISTS[list].label} · ${new Date().toLocaleDateString()}`;
     if (!(await confirmAction(
-      `Queue ${chosen.length} Telegram message${chosen.length === 1 ? '' : 's'} from the TuronMUN account? Sending takes about ${minutes(chosen.length)} minutes once the TuronMUN Sender app is running.`,
+      `Queue ${chosen.length} Telegram message${chosen.length === 1 ? '' : 's'} from the TuronMUN account? Sending takes about ${minutes(chosen.length)} minutes${sender?.quiet_enabled ? `, with a break from ${hh(sender.quiet_from)} to ${hh(sender.quiet_to)} Tashkent time` : ''}.`,
       { title: 'Queue messages', confirmLabel: 'Queue' },
     ))) return;
     setQueueing(true);
@@ -156,7 +172,7 @@ export default function Telegram() {
         const { error: e } = await supabase.from('telegram_outbox').insert(rows.slice(i, i + 500));
         if (e) throw e;
       }
-      toast({ title: `${rows.length} messages queued`, description: sender && online ? 'The Sender app is picking them up.' : 'Open the TuronMUN Sender app to start sending.' });
+      toast({ title: `${rows.length} messages queued`, description: sender?.enabled ? 'The sender picks them up within a minute.' : 'The sender is off: switch it on to start sending.' });
       loadPeople();
       loadStatus();
     } catch (e) {
@@ -168,6 +184,9 @@ export default function Telegram() {
 
   // ── Queue status (refreshed every 5 s) ─────────────────────────────
   const [sender, setSender] = useState<Sender | null>(null);
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const loadStatusRef = React.useRef<(() => void) | null>(null);
+  const onLogin = useCallback((v: boolean) => { setLoggedIn(v); loadStatusRef.current?.(); }, []);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [counts, setCounts] = useState<Record<string, Record<string, number>>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -190,6 +209,7 @@ export default function Telegram() {
       setCounts(c);
     }
   }, []);
+  loadStatusRef.current = loadStatus;
   useEffect(() => {
     loadStatus();
     const t = setInterval(() => { if (document.visibilityState === 'visible') loadStatus(); }, 5000);
@@ -201,7 +221,35 @@ export default function Telegram() {
     supabase.from('telegram_outbox').select('*').eq('batch_id', open).order('position').then(({ data }) => setRows(data ?? []));
   }, [open, counts]);
 
-  const online = !!sender?.last_seen && now - new Date(sender.last_seen).getTime() < ONLINE_MS;
+  const updateSender = async (patch: Partial<Sender>, done?: string) => {
+    const { error } = await supabase.from('telegram_sender').update(patch).eq('id', 1);
+    if (error) return fail('Could not update the sender', error);
+    if (done) toast({ title: done });
+    loadStatus();
+  };
+  const switchOn = () => updateSender({ enabled: true, stop_reason: null, ...(sender?.state === 'not_configured' ? { state: null, message: null } : {}) }, 'Sender switched on');
+  const switchOff = async () => {
+    if (!(await confirmAction('Switch the sender off? Queued messages wait until you switch it on again.', { title: 'Switch off', confirmLabel: 'Switch off' }))) return;
+    updateSender({ enabled: false, stop_reason: null }, 'Sender switched off');
+  };
+  const queued = Object.values(counts).reduce((a, c) => a + (c.queued ?? 0) + (c.sending ?? 0), 0);
+  const waiting = !!sender?.wait_until && new Date(sender.wait_until).getTime() > now;
+  const quiet = !!sender && inQuietHours(sender);
+  const tone = !sender ? 'gray' : sender.enabled ? (waiting || quiet ? 'amber' : 'green') : sender.stop_reason ? 'red' : 'gray';
+  const TONE = {
+    green: 'border-green-200 bg-green-50 text-green-800', amber: 'border-amber-200 bg-amber-50 text-amber-800',
+    red: 'border-red-200 bg-red-50 text-red-800', gray: 'border-gray-200 bg-gray-50 text-gray-800',
+  }[tone];
+  const DOT = { green: 'bg-green-500', amber: 'bg-amber-500', red: 'bg-red-500', gray: 'bg-gray-400' }[tone];
+  const headline = !sender ? 'Loading…'
+    : !sender.enabled ? (sender.stop_reason ? 'Sender stopped' : 'Sender is off')
+    : waiting ? `Telegram asked to wait until ${clock(sender.wait_until!)}`
+    : quiet ? `Quiet hours until ${hh(sender.quiet_to)} Tashkent time`
+    : queued ? 'Sending' : 'On, nothing to send';
+  const detail = !sender ? null
+    : !sender.enabled ? (sender.stop_reason || (loggedIn === false ? 'Log in to Telegram below first.' : 'Queued messages wait until you switch it on.'))
+    : [sender.account && `As ${sender.account}`, sender.last_sent_at && `last message ${ago(sender.last_sent_at, now)}`,
+       sender.state === 'error' && sender.message].filter(Boolean).join(' · ') || 'One message every 30–60 s.';
 
   const setBatch = async (b: Batch, status: Batch['status']) => {
     if (status === 'cancelled' && !(await confirmAction(`Cancel "${b.title}"? Messages not sent yet won't go out.`, { title: 'Cancel sending', confirmLabel: 'Cancel sending', danger: true }))) return;
@@ -222,19 +270,42 @@ export default function Telegram() {
   return (
     <AdminLayout title="Telegram">
       <div className="space-y-6">
-        {/* Sender status */}
-        <section className={`flex flex-wrap items-center gap-3 rounded-xl border p-4 ${online ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50'}`}>
-          <span className={`h-2.5 w-2.5 rounded-full ${online ? 'bg-green-500' : 'bg-amber-500'}`} aria-hidden />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className={`font-semibold ${online ? 'text-green-800' : 'text-amber-800'}`}>
-              {online ? `TuronMUN Sender is running${sender?.account ? ` as ${sender.account}` : ''}` : 'TuronMUN Sender is not running'}
-            </p>
-            <p className={online ? 'text-green-700' : 'text-amber-700'}>
-              {online ? sender?.message || 'Waiting for messages.'
-                : 'Messages wait in the queue until the app is open on the PC with the TuronMUN Telegram login.'}
-            </p>
+        {/* Sender status + settings */}
+        <section className={`space-y-4 rounded-xl border p-4 ${TONE}`}>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT}`} aria-hidden />
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="font-semibold">{headline}</p>
+              {detail && <p className="opacity-90">{detail}</p>}
+            </div>
+            {sender && (sender.enabled
+              ? <button type="button" onClick={switchOff} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"><Pause className="h-4 w-4" /> Switch off</button>
+              : <button type="button" onClick={switchOn} disabled={loggedIn === false} className="inline-flex items-center gap-1.5 rounded-lg bg-panel-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-panel-700 disabled:opacity-50"><Play className="h-4 w-4" /> {sender.stop_reason ? 'Switch on again' : 'Switch on'}</button>)}
           </div>
+          {sender && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-black/5 pt-3 text-sm text-gray-700">
+              <label className="inline-flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4 rounded border-gray-300" checked={sender.quiet_enabled}
+                  onChange={e => updateSender({ quiet_enabled: e.target.checked })} />
+                No messages from
+              </label>
+              <label className="sr-only" htmlFor="tg-quiet-from">Quiet hours start</label>
+              <select id="tg-quiet-from" value={sender.quiet_from} disabled={!sender.quiet_enabled} onChange={e => updateSender({ quiet_from: Number(e.target.value) })}
+                className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm disabled:opacity-50">
+                {HOURS.map(h => <option key={h} value={h}>{hh(h)}</option>)}
+              </select>
+              <span>to</span>
+              <label className="sr-only" htmlFor="tg-quiet-to">Quiet hours end</label>
+              <select id="tg-quiet-to" value={sender.quiet_to} disabled={!sender.quiet_enabled} onChange={e => updateSender({ quiet_to: Number(e.target.value) })}
+                className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm disabled:opacity-50">
+                {HOURS.map(h => <option key={h} value={h}>{hh(h)}</option>)}
+              </select>
+              <span>Tashkent time</span>
+            </div>
+          )}
         </section>
+
+        <TelegramLogin onChange={onLogin} />
 
         {/* Compose */}
         <section className="rounded-xl border bg-white p-5 shadow-sm">

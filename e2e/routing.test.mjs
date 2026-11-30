@@ -1,0 +1,64 @@
+// Routing + headers for every turon.one host, checked against middleware.js + vercel.json
+// through the local Vercel stand-in. Needs a built dist/ (npm run build). Run: node --test e2e/routing.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { resolve } from './vercel-sim.mjs';
+
+const STRICT = /^default-src 'self'; script-src 'self'/;
+const APP = "frame-ancestors 'self'";
+const served = (r) => r.file && r.file.split('/dist')[1];
+
+const cases = [
+  // host, path, expected status, expected file or redirect, CSP kind, noindex
+  ['turon.one', '/', 200, '/hub/index.html', 'strict', false],
+  ['www.turon.one', '/', 200, '/hub/index.html', 'strict', false],
+  ['turon.one', '/assets/app.js', 200, '/hub/assets/app.js', 'strict', false],
+  ['turon.one', '/missing', 404, '/hub/404.html', 'strict', false],
+  ['turon.one', '/go/mun', 307, 'https://mun.turon.one/', 'strict', false],
+  ['turon.one', '/go/mun-apply', 307, 'https://mun.turon.one/register', 'strict', false],
+  ['turon.one', '/go/debat', 307, 'https://debat.turon.one/', 'strict', false],
+  ['turon.one', '/go/vibe', 307, 'https://vibe.turon.one/', 'strict', false],
+  ['turon.one', '/go/research', 307, 'https://research.turon.one/', 'strict', false],
+  ['mun.turon.one', '/', 200, '/index.html', 'app', false],
+  ['mun.turon.one', '/register', 200, '/index.html', 'app', false],
+  ['admin.turon.one', '/research/applications', 200, '/index.html', 'app', false],
+  ['admin.turon.one', '/vibe/round', 200, '/index.html', 'app', false],
+  ['chair.turon.one', '/dashboard', 200, '/index.html', 'app', false],
+  ['debat.turon.one', '/', 200, '/debat/index.html', 'app', false],
+  ['debat.turon.one', '/register', 200, '/debat/index.html', 'app', false],
+  ['vibe.turon.one', '/', 200, '/vibe/index.html', 'app', false],
+  ['vibe.turon.one', '/apply', 200, '/vibe/index.html', 'app', false],
+  ['research.turon.one', '/', 200, '/research/index.html', 'strict', false],
+  ['research.turon.one', '/research/assets/research.css', 200, '/research/assets/research.css', 'strict', false],
+  ['research.turon.one', '/apply', 200, '/research-app/index.html', 'app', false],
+  ['research.turon.one', '/auth/callback', 200, '/research-app/index.html', 'app', false],
+  ['research.turon.one', '/missing', 404, '/research/404.html', 'strict', false],
+  // Retired test addresses
+  ['turon-website-roan.vercel.app', '/', 308, 'https://turon.one/', null, true],
+  ['turon-website-roan.vercel.app', '/mun?subdomain=admin', 308, 'https://admin.turon.one/', null, true],
+  ['turon-website-roan.vercel.app', '/mun?subdomain=chair', 308, 'https://chair.turon.one/', null, true],
+  ['turon-one-mun.vercel.app', '/debat/register', 308, 'https://debat.turon.one/register', null, true],
+  ['turon-website-roan.vercel.app', '/vibe', 308, 'https://vibe.turon.one/', null, true],
+  ['turon-website-roan.vercel.app', '/register', 308, 'https://mun.turon.one/register', null, true],
+  // Preview deployments keep same-host routing, noindex
+  ['turon-website-git-x.vercel.app', '/', 200, '/hub/index.html', 'strict', true],
+  ['turon-website-git-x.vercel.app', '/mun', 200, '/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/research/', 200, '/research/index.html', 'strict', true],
+  ['turon-website-git-x.vercel.app', '/research/apply', 200, '/research-app/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/go/mun-apply', 307, 'https://turon-website-git-x.vercel.app/register', 'app', true],
+];
+
+for (const [host, path, status, where, csp, noindex] of cases) {
+  test(`${host}${path}`, async () => {
+    const r = await resolve(host, path);
+    assert.equal(r.status, status);
+    assert.equal(r.location ?? served(r), where);
+    const c = r.headers['content-security-policy'] || '';
+    if (csp === 'strict') assert.match(c, STRICT);
+    if (csp === 'app') assert.equal(c, APP);
+    if (r.status !== 308) assert.equal(Boolean(r.headers['x-robots-tag']), noindex);
+    if (/turon\.one$/.test(host) && r.status !== 308) {
+      assert.match(r.headers['strict-transport-security'] || '', /max-age=63072000/);
+    }
+  });
+}

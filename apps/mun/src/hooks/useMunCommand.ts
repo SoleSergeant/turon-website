@@ -41,12 +41,13 @@ export function useMunCommand({ committeeId, isChair = false }: UseMunCommandOpt
 
   // ─── Load initial data ───────────────────────────────────
   const loadSession = useCallback(async () => {
+    if (!committeeId) return;
     const { data } = await supabase.from('committee_sessions')
       .select('*')
       .eq('committee_id', committeeId)
       .order('created_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
     if (data) {
       setSession(data as CommitteeSession);

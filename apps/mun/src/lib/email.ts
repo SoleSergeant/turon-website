@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { SITE_URL } from '@/lib/domains';
+import { DEBATE_URL, SITE_URL } from '@/lib/domains';
 
 /**
  * Admin-panel email. Sends through the send-email Edge Function
@@ -97,7 +97,8 @@ export const textToHtml = (text: string) =>
     .map(p => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
 
-const layout = (bodyHtml: string, cta?: { label: string; href: string }, brand?: { name: string; url: string }) => `<!doctype html>
+// Decision emails go out from a no-reply address (send-email), so they say where to ask instead.
+const layout = (bodyHtml: string, cta?: { label: string; href: string }, brand?: { name: string; url: string }, noReply = false) => `<!doctype html>
 <html><body style="margin:0;background:#f4f6fb;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1f2937">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
     <tr><td align="center">
@@ -107,7 +108,7 @@ const layout = (bodyHtml: string, cta?: { label: string; href: string }, brand?:
           ${bodyHtml}
           ${cta ? `<p style="margin:24px 0 0"><a href="${cta.href}" style="display:inline-block;background:#f7a31c;color:#0a1a30;text-decoration:none;font-weight:600;padding:10px 20px;border-radius:8px">${escapeHtml(cta.label)}</a></p>` : ''}
         </td></tr>
-        <tr><td style="padding:16px 28px;background:#f9fafb;color:#6b7280;font-size:12px">${escapeHtml(brand?.name ?? 'TuronMUN')} · Fergana, Uzbekistan · <a href="${brand?.url ?? SITE_URL}" style="color:#6b7280">${(brand?.url ?? SITE_URL).replace(/^https?:\/\//, '')}</a></td></tr>
+        <tr><td style="padding:16px 28px;background:#f9fafb;color:#6b7280;font-size:12px">${escapeHtml(brand?.name ?? 'TuronMUN')} · Fergana, Uzbekistan · <a href="${brand?.url ?? SITE_URL}" style="color:#6b7280">${(brand?.url ?? SITE_URL).replace(/^https?:\/\//, '')}</a>${noReply ? `<br>This address doesn't receive replies. For questions, contact us through ${escapeHtml((brand?.url ?? SITE_URL).replace(/^https?:\/\//, ''))}.` : ''}</td></tr>
       </table>
     </td></tr>
   </table>
@@ -126,6 +127,8 @@ export const templates = {
         `You can follow your status any time in your delegate dashboard.\n\nBest regards,\nTuronMUN Secretariat`,
       ),
       { label: 'Open my dashboard', href: `${SITE_URL}/dashboard` },
+      undefined,
+      true,
     ),
   }),
 
@@ -138,6 +141,9 @@ export const templates = {
         `and unfortunately we are unable to offer you a place this time.\n\n` +
         `We hope to see you apply again in a future season.\n\nBest regards,\nTuronMUN Secretariat`,
       ),
+      undefined,
+      undefined,
+      true,
     ),
   }),
 
@@ -171,11 +177,13 @@ export const templates = {
   /** `text`: subject and message from Site content → Turon Debate ({name}, {event} filled in here). */
   debateDecision: (p: { to: string; name: string; status: 'approved' | 'waitlisted' | 'rejected'; event: string; text?: { subject?: string; body?: string } }): OutgoingEmail => {
     const fill = (s: string) => s.replace(/\{name\}/g, firstName(p.name)).replace(/\{event\}/g, p.event);
+    const cta = { label: 'View my registration', href: `${DEBATE_URL}/register` };
+    const brand = { name: 'Turon Debate', url: DEBATE_URL };
     if (p.text?.subject?.trim() && p.text?.body?.trim()) {
       return {
         to: p.to,
         subject: fill(p.text.subject.trim()),
-        html: layout(textToHtml(fill(p.text.body.trim())), { label: 'View my registration', href: `${SITE_URL}/debat/register` }),
+        html: layout(textToHtml(fill(p.text.body.trim())), cta, brand, true),
         text: fill(p.text.body.trim()),
       };
     }
@@ -194,7 +202,9 @@ export const templates = {
       subject: subjects[p.status],
       html: layout(
         textToHtml(`Dear ${firstName(p.name)},\n\n${lines[p.status]}\n\nBest regards,\nThe ${p.event} team`),
-        { label: 'View my registration', href: `${SITE_URL}/debat/register` },
+        cta,
+        brand,
+        true,
       ),
     };
   },
@@ -216,7 +226,7 @@ export const templates = {
     return {
       to: p.to,
       subject: subjects[p.status],
-      html: layout(textToHtml(body), { label: 'See my application', href: p.applyUrl }, { name: p.program, url: p.siteUrl }),
+      html: layout(textToHtml(body), { label: 'See my application', href: p.applyUrl }, { name: p.program, url: p.siteUrl }, true),
       text: body,
     };
   },

@@ -70,10 +70,15 @@ const transform = (committee: any) => {
   };
 };
 
-export const useCommittees = () => {
-  // Always start with static fallback — no blank period, no skeleton wait
-  const [committees, setCommittees] = useState<Committee[]>(STATIC_FALLBACK);
-  const [loading, setLoading] = useState(false);
+/**
+ * Active committees from the database.
+ * Public pages pass nothing and show a built-in list until (or unless) real ones load.
+ * Forms pass { fallback: false }: applicants must only pick committees that exist.
+ */
+export const useCommittees = ({ fallback = true }: { fallback?: boolean } = {}) => {
+  // With the fallback: no blank period, no skeleton wait.
+  const [committees, setCommittees] = useState<Committee[]>(fallback ? STATIC_FALLBACK : []);
+  const [loading, setLoading] = useState(!fallback);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,19 +93,20 @@ export const useCommittees = () => {
       .order('name', { ascending: true })
       .then(({ data, error }) => {
         if (cancelled) return;
-        if (!error && data && data.length > 0) {
+        if (!error && data && (data.length > 0 || !fallback)) {
           setCommittees(data.map(transform));
         }
-        // On error / empty result: keep the static fallback already in state
+        // On error / empty result: keep what is already in state
+        setLoading(false);
       })
       .then(undefined, () => {
-        // Silently ignore — static fallback is already displayed
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fallback]);
 
   return { committees, loading };
 };

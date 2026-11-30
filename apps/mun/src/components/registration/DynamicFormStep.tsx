@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { useCommittees } from '@/hooks/useCommittees';
+import { prefPosition, prefRequired } from '@/lib/committeePrefs';
 import type { FormQuestion } from '@/hooks/useFormSettings';
 
 interface DynamicFormStepProps {
@@ -24,8 +25,9 @@ const CommitteeSelectField: React.FC<{
   value: string;
   handleChange: DynamicFormStepProps['handleChange'];
   exclude: string[];
-}> = ({ q, value, handleChange, exclude }) => {
-  const { committees, loading } = useCommittees();
+  committees: ReturnType<typeof useCommittees>['committees'];
+  loading: boolean;
+}> = ({ q, value, handleChange, exclude, committees, loading }) => {
   const available = committees.filter(c => c.name === value || !exclude.includes(c.name));
 
   return (
@@ -87,7 +89,8 @@ const FormField: React.FC<{
   photoFile?: File | null;
   updatePhotoFile?: (f: File | null) => void;
   excludeCommittees: string[];
-}> = ({ q, formData, handleChange, photoFile, updatePhotoFile, excludeCommittees }) => {
+  committeeList: ReturnType<typeof useCommittees>;
+}> = ({ q, formData, handleChange, photoFile, updatePhotoFile, excludeCommittees, committeeList }) => {
   if (!q.visible) return null;
 
   const sharedCls = 'w-full px-4 py-3 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-diplomatic-300 focus:border-transparent transition-all';
@@ -97,6 +100,7 @@ const FormField: React.FC<{
       <CommitteeSelectField
         q={q} value={formData[q.name] ?? ''}
         handleChange={handleChange} exclude={excludeCommittees}
+        committees={committeeList.committees} loading={committeeList.loading}
       />
     );
   }
@@ -152,7 +156,13 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
   formData, handleChange, photoFile, updatePhotoFile,
   nextStep, prevStep, isFirst = false,
 }) => {
-  const visible = questions.filter(q => q.visible).sort((a, b) => a.order - b.order);
+  const committeeList = useCommittees({ fallback: false });
+  const committeeCount = committeeList.committees.length;
+  const hasCommitteeQs = questions.some(q => q.visible && q.widget === 'committee_select');
+  // Preferences beyond the number of committees are not asked (see lib/committeePrefs.ts).
+  const visible = questions
+    .filter(q => q.visible && (q.widget !== 'committee_select' || committeeList.loading || prefPosition(q.name) === 0 || prefRequired(q.name, committeeCount)))
+    .sort((a, b) => a.order - b.order);
 
   // For committee_select deduplication
   const selectedCommittees = [
@@ -162,6 +172,7 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
   ].filter(Boolean);
 
   const isValid = () =>
+    !(hasCommitteeQs && (committeeList.loading || committeeCount === 0)) &&
     visible
       .filter(q => q.required && q.widget !== 'photo_upload')
       .every(q => {
@@ -175,10 +186,15 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
       <h2 className="text-2xl font-display font-semibold mb-2">{stepTitle}</h2>
       {stepSubtitle && <p className="text-neutral-600 mb-6">{stepSubtitle}</p>}
 
+      {hasCommitteeQs && !committeeList.loading && committeeCount === 0 && (
+        <p role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Committees have not been announced yet. Please check back soon.
+        </p>
+      )}
       <div className="space-y-6">
         {visible.map(q => (
           <FormField
-            key={q.id} q={q} formData={formData} handleChange={handleChange}
+            key={q.id} q={q} formData={formData} handleChange={handleChange} committeeList={committeeList}
             photoFile={photoFile} updatePhotoFile={updatePhotoFile}
             excludeCommittees={selectedCommittees.filter(v => v !== formData[q.name])}
           />

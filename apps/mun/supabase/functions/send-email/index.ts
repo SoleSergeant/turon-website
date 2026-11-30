@@ -1,10 +1,19 @@
-// send-email — sends admin-panel email through Gmail SMTP (smtp.gmail.com:465, TLS).
+// send-email — sends admin-panel email over SMTP (port 465, TLS).
 //
 // Deploy:   supabase functions deploy send-email
-// Secrets:  supabase secrets set GMAIL_USER=team@gmail.com GMAIL_APP_PASSWORD="xxxx xxxx xxxx xxxx"
-//           (optional) EMAIL_FROM_NAME="Turon"   (optional) EMAIL_REPLY_TO=info@turon.one
-// GMAIL_APP_PASSWORD is a Google "app password" (needs 2-step verification on
-// the account), not the normal password. Gmail allows about 500 emails a day.
+// Sending accounts (Supabase → Edge Functions → Secrets):
+//   default  SMTP_USER + SMTP_PASSWORD (+ SMTP_HOST, default smtp.gmail.com)
+//            or the older GMAIL_USER + GMAIL_APP_PASSWORD
+//   no-reply Decision emails only (accepted / waitlisted / rejected, every project),
+//            with no Reply-To. Either
+//              NOREPLY_FROM=no-reply@turon.one: sent through the default account with
+//              that sender (Gmail: add it under Settings → Accounts → "Send mail as";
+//              mail to it is forwarded to the Gmail inbox, so the code arrives there), or
+//              NOREPLY_SMTP_USER + NOREPLY_SMTP_PASSWORD (+ NOREPLY_SMTP_HOST): its own mailbox.
+//            With neither, decision emails go from the default account.
+//   optional EMAIL_FROM_NAME="Turon", NOREPLY_FROM_NAME="Turon", EMAIL_REPLY_TO (default account only)
+// Passwords are app passwords (Zoho: My Account → Security → App passwords;
+// Gmail: needs 2-step verification), not the normal account password.
 //
 // Who may send what (checked with the caller's own my_memberships()):
 //   decision emails (decision_*, debate_decision, program_decision)  owner only
@@ -53,8 +62,10 @@ const isOwner = (ms: Membership[]) => ms.some(m => m.project === 'all' && m.role
 const has = (ms: Membership[], project: string, roles: string[]) =>
   isOwner(ms) || ms.some(m => m.project === project && roles.includes(m.role));
 
+const isDecision = (kind: string) => kind.startsWith('decision_') || kind === 'debate_decision' || kind === 'program_decision';
+
 function maySend(kind: string, ms: Membership[]): boolean {
-  if (kind.startsWith('decision_') || kind === 'debate_decision' || kind === 'program_decision') return isOwner(ms);
+  if (isDecision(kind)) return isOwner(ms);
   switch (kind) {
     case 'seat_assigned':
     case 'payment_reminder':
@@ -68,15 +79,29 @@ function maySend(kind: string, ms: Membership[]): boolean {
   }
 }
 
+/** The SMTP account to send from; the no-reply one falls back to the default. */
+function smtpAccount(which: 'default' | 'noreply') {
+  const env = (k: string) => (Deno.env.get(k) || '').trim();
+  if (which === 'noreply' && env('NOREPLY_SMTP_USER') && env('NOREPLY_SMTP_PASSWORD')) {
+    const name = oneLine(env('NOREPLY_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
+    return { host: env('NOREPLY_SMTP_HOST') || 'smtp.zoho.com', user: env('NOREPLY_SMTP_USER'), password: env('NOREPLY_SMTP_PASSWORD'), from: `${name} <${env('NOREPLY_SMTP_USER')}>`, noReply: true };
+  }
+  const user = env('SMTP_USER') || env('GMAIL_USER');
+  const password = env('SMTP_PASSWORD') || env('GMAIL_APP_PASSWORD');
+  if (!user || !password) return null;
+  const host = env('SMTP_HOST') || 'smtp.gmail.com';
+  const alias = env('NOREPLY_FROM');
+  if (which === 'noreply' && isEmail(alias)) {
+    const name = oneLine(env('NOREPLY_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
+    return { host, user, password, from: `${name} <${alias}>`, noReply: true };
+  }
+  const name = oneLine(env('EMAIL_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
+  return { host, user, password, from: `${name} <${user}>`, noReply: false };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-
-  const gmailUser = Deno.env.get('GMAIL_USER');
-  const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD');
-  if (!gmailUser || !gmailPassword) return json({ error: 'Email is not configured (GMAIL_USER / GMAIL_APP_PASSWORD).' }, 500);
-  const fromName = oneLine(Deno.env.get('EMAIL_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
-  const from = `${fromName} <${gmailUser}>`;
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -93,6 +118,12 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid JSON' }, 400);
   }
   const kind = typeof body.kind === 'string' && body.kind ? body.kind : 'custom';
+  const account = smtpAccount(isDecision(kind) ? 'noreply' : 'default');
+  if (!account) {
+    return json({ error: isDecision(kind)
+      ? 'Email is not configured (SMTP_USER / SMTP_PASSWORD, plus NOREPLY_FROM).'
+      : 'Email is not configured (SMTP_USER / SMTP_PASSWORD).' }, 500);
+  }
 
   // The caller's own access, through the same helpers the database uses.
   const asCaller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -101,7 +132,8 @@ Deno.serve(async (req) => {
   });
   const { data: memberships, error: rpcError } = await asCaller.rpc('my_memberships');
   if (rpcError) return json({ error: 'Could not check your access' }, 500);
-  if (!maySend(kind, (memberships ?? []) as Membership[])) {
+  const ms = (memberships ?? []) as Membership[];
+  if (!maySend(kind, ms)) {
     return json({ error: kind.includes('decision') ? 'Only an owner can send decision emails' : 'Your role cannot send this email' }, 403);
   }
 
@@ -112,13 +144,13 @@ Deno.serve(async (req) => {
   if (messages.length === 0) return json({ error: 'No valid email addresses', skipped }, 400);
   if (messages.length > MAX_PER_CALL) return json({ error: `At most ${MAX_PER_CALL} messages per call` }, 400);
 
-  const replyTo = Deno.env.get('EMAIL_REPLY_TO');
+  const replyTo = account.noReply ? undefined : Deno.env.get('EMAIL_REPLY_TO');
   const client = new SMTPClient({
     connection: {
-      hostname: 'smtp.gmail.com',
+      hostname: account.host,
       port: 465,
       tls: true,
-      auth: { username: gmailUser, password: gmailPassword },
+      auth: { username: account.user, password: account.password },
     },
   });
 
@@ -128,7 +160,7 @@ Deno.serve(async (req) => {
     for (const m of messages) {
       try {
         await client.send({
-          from,
+          from: account.from,
           to: m.to.trim(),
           subject: oneLine(m.subject),
           html: m.html,
@@ -158,11 +190,11 @@ Deno.serve(async (req) => {
   }
 
   if (failure) {
-    if (delivered.length === 0) return json({ error: `Gmail error: ${failure}`, sent: 0, delivered, skipped }, 502);
+    if (delivered.length === 0) return json({ error: `Email error: ${failure}`, sent: 0, delivered, skipped }, 502);
     // Partly sent: answer 200 so the panel records who was emailed (it reads
     // `delivered`); the rest come back in `skipped`, with the reason in `error`.
     const unsent = messages.filter(m => !delivered.includes(m.to)).map(m => m.to);
-    return json({ sent: delivered.length, delivered, skipped: [...skipped, ...unsent], error: `Gmail error: ${failure}` });
+    return json({ sent: delivered.length, delivered, skipped: [...skipped, ...unsent], error: `Email error: ${failure}` });
   }
   return json({ sent: delivered.length, delivered, skipped });
 });

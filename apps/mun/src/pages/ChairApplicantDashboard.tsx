@@ -48,7 +48,7 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
         .eq('email', userEmail)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
       setApplication(app as any);
 
       const { data: au } = await supabase

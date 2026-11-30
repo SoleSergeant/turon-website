@@ -165,7 +165,7 @@ function FieldInput({ field, value, onChange }: { field: Field; value: any; onCh
     case 'boolean':
       return (
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-          <input type="checkbox" checked={!!value} onChange={e => onChange(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-panel-600" />
+          <input type="checkbox" checked={!!value} onChange={e => onChange(e.target.checked)} aria-label={field.label} className="h-4 w-4 rounded border-gray-300 text-panel-600" />
           {value ? 'Yes' : 'No'}
         </label>
       );

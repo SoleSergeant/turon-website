@@ -22,7 +22,7 @@ const TYPES: { value: QuestionType; label: string }[] = [
 
 const VIBE_STATUSES = [
   { value: 'coming_soon', label: 'Coming soon', hint: 'Main button: Telegram' },
-  { value: 'open', label: 'Registration open', hint: 'Main button: Register, to the apply form (or the Registration link, if one is set)' },
+  { value: 'open', label: 'Registration open', hint: 'Main button: Register' },
   { value: 'finished', label: 'Finished', hint: 'Thank-you message' },
 ] as const;
 
@@ -122,12 +122,11 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
   };
 
   const changeStatus = async (status: typeof VIBE_STATUSES[number]['value']) => {
-    if (status === vibe.status) return;
     setStatusBusy(true);
     try {
       await setVibeStatus(status);
       await reloadContent();
-      toast({ title: `Vibe Turon site: ${VIBE_STATUSES.find(s => s.value === status)?.label}` });
+      toast({ title: `Vibe Turon site: ${status === 'open' && !vibe.registration_url ? 'Follow the dates' : VIBE_STATUSES.find(s => s.value === status)?.label}` });
     } catch (err) {
       toast({ title: 'Could not change the status', description: errorMessage(err), variant: 'destructive' });
     } finally {
@@ -275,18 +274,28 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
           <section className="rounded-lg border bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Vibe Turon site</h2>
             <p className="mt-1 text-sm text-gray-500">What the landing page at {PROGRAMS.vibe.site.replace('https://', '')} shows.</p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Site status">
-              {VIBE_STATUSES.map(s => (
-                <button key={s.value} type="button" role="radio" aria-checked={vibe.status === s.value} disabled={statusBusy} onClick={() => changeStatus(s.value)}
-                  className={`rounded-lg border p-3 text-left text-sm transition-colors disabled:opacity-60 ${vibe.status === s.value ? 'border-panel-500 bg-panel-50' : 'border-gray-200 hover:bg-gray-50'}`}>
-                  <span className="block font-medium text-gray-900">{s.label}</span>
-                  <span className="block text-xs text-gray-500">{s.hint}</span>
-                </button>
-              ))}
-            </div>
-            {vibe.status === 'open' && state !== 'open' && !vibe.registration_url && (
-              <p className="mt-3 text-sm text-amber-800">The site says registration is open, but the form is {state === 'upcoming' ? 'not open yet' : 'closed'}. Set the dates above.</p>
-            )}
+            {(() => {
+              // Built-in form: the landing follows the round's dates (VibeLanding useVibeState),
+              // so only "Finished" is a separate choice. With an outside link, all three apply.
+              const builtIn = !vibe.registration_url;
+              const options = builtIn
+                ? [
+                    { value: 'open' as const, label: 'Follow the dates', hint: state === 'open' ? 'Now: Register button (applications are open)' : 'Now: Telegram button (applications are not open)', on: vibe.status !== 'finished' },
+                    { value: 'finished' as const, label: 'Finished', hint: 'Thank-you message', on: vibe.status === 'finished' },
+                  ]
+                : VIBE_STATUSES.map(o => ({ ...o, on: vibe.status === o.value }));
+              return (
+                <div className={`mt-4 grid gap-2 ${builtIn ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`} role="radiogroup" aria-label="Site status">
+                  {options.map(o => (
+                    <button key={o.value} type="button" role="radio" aria-checked={o.on} disabled={statusBusy} onClick={() => !o.on && changeStatus(o.value)}
+                      className={`rounded-lg border p-3 text-left text-sm transition-colors disabled:opacity-60 ${o.on ? 'border-panel-500 bg-panel-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                      <span className="block font-medium text-gray-900">{o.label}</span>
+                      <span className="block text-xs text-gray-500">{o.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
           </section>
         )}
 
