@@ -45,7 +45,7 @@ async function everyPageOpens(page) {
 }
 
 const LEVELS = [
-  ['owner@test.local', '/today', ['Today', 'TuronMUN', 'Turon Debate', 'Vibe Turon', 'Turon Research', 'Telegram', 'Website text', 'People and access', 'Seasons and log']],
+  ['owner@test.local', '/today', ['Today', 'TuronMUN', 'Turon Debate', 'Vibe Turon', 'Turon Research', 'Telegram', 'Website text', 'People and access', 'Activity log']],
   ['mun.lead@test.local', '/dashboard', ['Overview', 'Applications', 'Committees and seats', 'Programme', 'Check-in', 'Awards and certificates', 'Messages', 'People and access']],
   ['mun.academics@test.local', '/dashboard', ['Overview', 'Applications', 'Committees and seats', 'Programme', 'Check-in', 'Awards and certificates', 'Messages']],
   ['mun.logistics@test.local', '/dashboard', ['Overview', 'Applications', 'Check-in']],
@@ -127,7 +127,7 @@ test('project dropdown switches project; Telegram and website text live once, in
   await select.selectOption('debate');
   await page.waitForURL((u) => u.pathname === '/debate-home');
   assert.deepEqual(await menu(page), ['Today', 'Overview', 'Registrations', 'Event day', 'Judging', 'Certificates',
-    'Telegram', 'Website text', 'People and access', 'Seasons and log']);
+    'Telegram', 'Website text', 'People and access', 'Activity log']);
   await page.getByRole('link', { name: 'Website text' }).click();
   await page.waitForURL((u) => u.pathname === '/content');
   await page.locator('header nav a').first().waitFor();
