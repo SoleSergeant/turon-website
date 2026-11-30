@@ -34,7 +34,7 @@ const RESEARCH_APP_PAGE = '/research-app/index.html';
 
 // The hub's own files (apps/hub). Keep in sync with HUB_FILES in vercel.json.
 // MUN app files never clash: its assets have hashed names (index-AbC123.js).
-const HUB_FILES = /^\/(index\.html|404\.html|robots\.txt|sitemap\.xml|\.well-known\/security\.txt|assets\/(app\.js|styles\.css|favicon\.svg|apple-touch-icon\.png))$/;
+const HUB_FILES = /^\/(index\.html|404\.html|privacy|privacy\.html|robots\.txt|sitemap\.xml|\.well-known\/security\.txt|assets\/(app\.js|styles\.css|favicon\.svg|apple-touch-icon\.png))$/;
 
 // Hub project links: [on the test address, on turon.one].
 const GO = {
@@ -97,7 +97,7 @@ export default function middleware(request) {
     if (test && url.pathname === '/research') return Response.redirect(new URL('/research/', request.url).toString(), 308);
     if (test && url.pathname === '/research/') return rewrite('/research/index.html', request);
     if (test && url.pathname !== '/' && !HUB_FILES.test(url.pathname)) return;
-    const path = url.pathname === '/' ? '/index.html' : url.pathname;
+    const path = url.pathname === '/' ? '/index.html' : url.pathname === '/privacy' ? '/privacy.html' : url.pathname;
     return rewrite(`/hub${path}${url.search}`, request);
   }
 

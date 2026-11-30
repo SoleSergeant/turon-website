@@ -45,6 +45,8 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
 - **Email (Zoho Mail, set up 2026-11-29):** turon.one mail is hosted on Zoho Mail (free plan, US region `.com`, admin at mailadmin.zoho.com). Mailboxes: `outreach@`, `secretariat@`, `contact@turon.one`. DNS in Vercel: MX `mx.zoho.com` 10 / `mx2.zoho.com` 20 / `mx3.zoho.com` 50, SPF `v=spf1 include:zohomail.com ~all`, DKIM selector `zmail._domainkey`, plus the `zoho-verification` TXT. If Resend is added later, keep its records on `send.turon.one` and don't add a second root SPF record (merge into one). No DMARC yet. The hub and `security.txt` still use admin@turonmun.com until the user decides to switch.
 - `designs/` holds the archived design explorations. Local hub preview: `.claude/launch.json` serves `apps/hub` on :5173.
 
+- **Privacy policy (added 2026-11-30):** `apps/hub/privacy.html`, served at https://turon.one/privacy (`middleware.js` maps `/privacy` → `/hub/privacy.html`; `privacy` is in `HUB_FILES` and both hub lists in `vercel.json`). Linked from the hub footer and the sitemap. Needed for the Google sign-in consent screen (Google Cloud project `turon-516309`, a new account; turonmun.com keeps its own project, don't touch it). It lists what the forms collect and the processors (Supabase Frankfurt, Vercel, Google, Zoho, Telegram). Update it when a form starts collecting something new.
+
 ## Going live on turon.one (checklist)
 1. ✅ Bought turon.one in Vercel (DNS automatic).
 2. ✅ All domains on `turon-website`: `turon.one`, `www.` (→ apex), `mun.`, `debat.`, `vibe.`, `admin.`, `chair.turon.one`.

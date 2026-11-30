@@ -165,7 +165,7 @@
       ]
     },
     {
-      "source": "/(|index\\.html|404\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|applications|round)(?:/|$)).*)",
+      "source": "/(|index\\.html|404\\.html|privacy|privacy\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|applications|round)(?:/|$)).*)",
       "has": [
         {
           "type": "host",
@@ -251,7 +251,7 @@
       ]
     },
     {
-      "source": "/((?!(?:index\\.html|404\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|applications|round)(?:/|$)).*)$).+)",
+      "source": "/((?!(?:index\\.html|404\\.html|privacy|privacy\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|applications|round)(?:/|$)).*)$).+)",
       "headers": [
         {
           "key": "X-Frame-Options",
