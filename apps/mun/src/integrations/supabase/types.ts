@@ -1949,6 +1949,14 @@ export type Database = {
           last_seen: string | null
           message: string | null
           state: string | null
+          enabled: boolean
+          quiet_enabled: boolean
+          quiet_from: number
+          quiet_to: number
+          next_send_at: string | null
+          wait_until: string | null
+          stop_reason: string | null
+          last_sent_at: string | null
         }
         Insert: {
           account?: string | null
@@ -1956,6 +1964,14 @@ export type Database = {
           last_seen?: string | null
           message?: string | null
           state?: string | null
+          enabled?: boolean
+          quiet_enabled?: boolean
+          quiet_from?: number
+          quiet_to?: number
+          next_send_at?: string | null
+          wait_until?: string | null
+          stop_reason?: string | null
+          last_sent_at?: string | null
         }
         Update: {
           account?: string | null
@@ -1963,6 +1979,14 @@ export type Database = {
           last_seen?: string | null
           message?: string | null
           state?: string | null
+          enabled?: boolean
+          quiet_enabled?: boolean
+          quiet_from?: number
+          quiet_to?: number
+          next_send_at?: string | null
+          wait_until?: string | null
+          stop_reason?: string | null
+          last_sent_at?: string | null
         }
         Relationships: []
       }
@@ -2387,44 +2411,6 @@ export type Database = {
       start_program_round: {
         Args: { p_name: string; p_project: string; p_team_max: number }
         Returns: string
-      }
-      telegram_claim_next: {
-        Args: never
-        Returns: {
-          attempts: number
-          batch_id: string
-          claimed_at: string | null
-          created_at: string
-          error: string | null
-          finished_at: string | null
-          id: string
-          name: string
-          position: number
-          recipient_id: string | null
-          recipient_type: string
-          status: string
-          text: string
-          username: string
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "telegram_outbox"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      telegram_complete: {
-        Args: {
-          p_error?: string
-          p_id: string
-          p_ok: boolean
-          p_pause?: boolean
-        }
-        Returns: undefined
-      }
-      telegram_heartbeat: {
-        Args: { p_account?: string; p_message?: string; p_state: string }
-        Returns: undefined
       }
       unassign_seat: { Args: { p_assignment_id: string }; Returns: undefined }
       update_delegate_info: {
