@@ -10,6 +10,7 @@ import CheckInPass from '@/components/dashboard/CheckInPass';
 import DelegateStatusCard from '@/components/dashboard/DelegateStatusCard';
 import { delegateStatus } from '@/lib/delegateStatus';
 import { getCountryCode } from '@/utils/countryCodes';
+import { getFlagUrl, useFlagOverrides } from '@/hooks/useFlagOverrides';
 
 const card = 'rounded-xl border border-white/10 bg-white/[0.04] p-5 sm:p-6';
 const heading = 'text-base font-semibold text-white';
@@ -24,6 +25,7 @@ function Overview() {
   const [resources, setResources] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [flagError, setFlagError] = useState(false);
+  useFlagOverrides(); // load admin-uploaded flags
 
   useEffect(() => {
     if (!user?.id) { setLoading(false); return; }
@@ -98,6 +100,8 @@ function Overview() {
 
   const country = assignment?.country_name || assignment?.country || null;
   const code = (assignment?.country_code || (country ? getCountryCode(country) : null))?.toLowerCase();
+  // An admin-uploaded flag (Admin → Committees) wins; otherwise flagcdn by ISO code.
+  const flagSrc = getFlagUrl(country, 80) || (code ? `https://flagcdn.com/w80/${code}.png` : null);
   const status = delegateStatus(application as any, { committee: committee?.name, country });
   const app = application as any;
   const docs = [
@@ -125,8 +129,8 @@ function Overview() {
           <section className={card} aria-labelledby="seat-title">
             <h2 id="seat-title" className={heading}>Your seat</h2>
             <div className="mt-4 flex items-center gap-4">
-              {code && !flagError ? (
-                <img src={`https://flagcdn.com/w80/${code}.png`} alt={`Flag of ${country}`} className="w-14 rounded-sm border border-white/20"
+              {flagSrc && !flagError ? (
+                <img src={flagSrc} alt={`Flag of ${country}`} className="w-14 rounded-sm border border-white/20"
                   onError={() => setFlagError(true)} loading="lazy" />
               ) : (
                 <span className="flex h-10 w-14 items-center justify-center rounded-sm bg-white/10"><Flag className="h-4 w-4 text-white/40" aria-hidden /></span>

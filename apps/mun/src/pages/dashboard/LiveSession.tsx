@@ -62,8 +62,8 @@ export default function LiveSession() {
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
           <Radio className="h-12 w-12 text-white/10 mx-auto mb-4" />
-          <p className="text-white/40 text-sm uppercase tracking-widest font-bold">No committee assigned yet</p>
-          <p className="text-white/20 text-xs mt-2">You'll see the live session once your committee is assigned.</p>
+          <p className="text-white/60 text-sm uppercase tracking-widest font-bold">No committee assigned yet</p>
+          <p className="text-white/60 text-xs mt-2">You'll see the live session once your committee is assigned.</p>
         </div>
       </div>
     );
@@ -100,7 +100,7 @@ function LiveSessionContent({
         <div className="text-center">
           <Radio className="h-16 w-16 text-white/10 mx-auto mb-4" />
           <h3 className="text-white font-bold text-lg mb-2">No Active Session</h3>
-          <p className="text-white/40 text-sm max-w-md">
+          <p className="text-white/60 text-sm max-w-md">
             The committee chair has not started a live session yet. This page will update automatically when a session begins.
           </p>
         </div>
@@ -113,7 +113,7 @@ function LiveSessionContent({
       <div className="flex flex-col items-center justify-center py-32 glass-card border-gold-400/30 bg-gold-400/5">
         <Users size={80} className="text-gold-400 mb-6 animate-pulse" />
         <h3 className="text-gold-400 text-2xl font-black uppercase tracking-widest mb-2 font-display">Roll Call in Progress</h3>
-        <p className="text-white/40 text-sm max-w-sm text-center">
+        <p className="text-white/60 text-sm max-w-sm text-center">
           Please wait as the Chair establishes quorum.
         </p>
       </div>
@@ -140,7 +140,7 @@ function LiveSessionContent({
           <Radio className="h-5 w-5 text-emerald-400" />
         </div>
         <span className="text-white font-bold text-sm uppercase tracking-widest">Live Session</span>
-        <span className="text-white/20 mx-1">•</span>
+        <span className="text-white/60 mx-1">•</span>
         <span className="text-gold-400 font-bold text-xs uppercase tracking-widest">
           {SESSION_MODE_LABELS[session.current_mode]}
         </span>
@@ -150,11 +150,11 @@ function LiveSessionContent({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Timer */}
         <motion.div variants={itemVariants} className="glass-card p-8 border border-white/15 flex flex-col items-center justify-center">
-          <h3 className="text-white/30 text-[10px] font-bold uppercase tracking-[0.2em] mb-6">Session Timer</h3>
+          <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-6">Session Timer</h3>
           <span className={`text-7xl font-mono font-black ${timerColor} tracking-tighter`}>
             {formatTime(session.timer_remaining)}
           </span>
-          <span className="text-white/20 text-[9px] font-bold uppercase tracking-widest mt-3">
+          <span className="text-white/60 text-[11px] font-bold uppercase tracking-widest mt-3">
             {session.timer_running ? '● Running' : '◼ Paused'}
           </span>
         </motion.div>
@@ -162,19 +162,19 @@ function LiveSessionContent({
         {/* Current Speaker */}
         <motion.div variants={itemVariants} className="glass-card p-8 border border-white/15 flex flex-col items-center justify-center relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-5"><Mic size={80} className="text-white" /></div>
-          <h3 className="text-white/30 text-[10px] font-bold uppercase tracking-[0.2em] mb-6">Now on Podium</h3>
+          <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-6">Now on Podium</h3>
           {currentSpeaker ? (
             <div className="text-center relative z-10">
               <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4">
                 <Mic className="h-8 w-8 text-emerald-400 animate-pulse" />
               </div>
               <p className="text-white font-black text-xl mb-1">{currentSpeaker.delegate_name}</p>
-              <p className="text-white/40 text-sm">{currentSpeaker.delegate_country}</p>
+              <p className="text-white/60 text-sm">{currentSpeaker.delegate_country}</p>
             </div>
           ) : (
             <div className="text-center relative z-10">
               <MicOff className="h-12 w-12 text-white/10 mx-auto mb-3" />
-              <p className="text-white/20 text-xs uppercase tracking-widest font-bold">Podium is empty</p>
+              <p className="text-white/60 text-xs uppercase tracking-widest font-bold">Podium is empty</p>
             </div>
           )}
         </motion.div>
@@ -188,13 +188,13 @@ function LiveSessionContent({
               <Vote className="h-4 w-4 text-gold-400" />
             </div>
             <div>
-              <p className="text-gold-400 text-[9px] font-black uppercase tracking-widest">
+              <p className="text-gold-400 text-[11px] font-black uppercase tracking-widest">
                 {activeMotion.status === 'voting' ? '● Active Voting' : 'Motion on the Floor'}
               </p>
               <p className="text-white font-bold text-lg leading-tight">{activeMotion.description}</p>
             </div>
           </div>
-          <p className="text-white/30 text-[10px] font-bold uppercase tracking-widest ml-12">
+          <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest ml-12">
             {MOTION_TYPE_LABELS[activeMotion.motion_type]} · {activeMotion.proposer_country}
           </p>
         </motion.div>
@@ -202,14 +202,14 @@ function LiveSessionContent({
 
       {/* Motion History */}
       <motion.div variants={itemVariants} className="glass-card p-6 border border-white/15">
-        <h3 className="text-white/30 text-[10px] font-bold uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+        <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
           <Gavel className="h-3 w-3" /> Motion History
         </h3>
         <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
           {motions.filter(m => m.status !== 'voting' && m.status !== 'proposed').length === 0 ? (
             <div className="text-center py-10">
               <Gavel className="h-8 w-8 text-white/5 mx-auto mb-3" />
-              <p className="text-white/20 text-[10px] uppercase tracking-widest font-bold">No motions yet</p>
+              <p className="text-white/60 text-[11px] uppercase tracking-widest font-bold">No motions yet</p>
             </div>
           ) : (
             motions.filter(m => m.status !== 'voting' && m.status !== 'proposed').map(m => (
@@ -219,7 +219,7 @@ function LiveSessionContent({
                 }`} />
                 <div className="flex-1 min-w-0">
                   <p className="text-white font-semibold text-sm truncate">{m.description}</p>
-                  <p className="text-white/30 text-[9px] uppercase tracking-wider font-bold">
+                  <p className="text-white/60 text-[11px] uppercase tracking-wider font-bold">
                     {MOTION_TYPE_LABELS[m.motion_type]} · {m.proposer_country}
                   </p>
                 </div>

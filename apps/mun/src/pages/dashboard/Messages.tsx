@@ -92,7 +92,7 @@ export default function Messages() {
                 <div className="flex-1">
                   <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
                     <h3 className="text-white font-bold">{ann.title}</h3>
-                    <span className="text-white/30 text-xs flex items-center gap-1">
+                    <span className="text-white/60 text-xs flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {new Date(ann.created_at).toLocaleString()}
                     </span>

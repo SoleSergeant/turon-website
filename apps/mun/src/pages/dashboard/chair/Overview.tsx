@@ -67,7 +67,7 @@ export default function ChairOverview() {
 
       {!noCommittee && committee && (
         <>
-          <section className="rounded-xl border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+          <section className="rounded-xl border border-white/15 bg-diplomatic-900/70 p-5 sm:p-6">
             <h2 className="text-xl font-semibold text-white">{committee.name}</h2>
             {committee.description && <p className="mt-1 max-w-3xl text-white/65">{committee.description}</p>}
             <Link to={at('command')} className="mt-4 inline-flex items-center gap-1 rounded-lg bg-gold-400 px-4 py-2.5 text-sm font-semibold text-diplomatic-950 hover:bg-gold-300">
@@ -78,7 +78,7 @@ export default function ChairOverview() {
           <ul className="grid gap-4 sm:grid-cols-3">
             {rows.map(r => (
               <li key={r.label}>
-                <Link to={at(r.to)} className="block h-full rounded-xl border border-white/10 bg-white/[0.04] p-5 hover:border-white/25">
+                <Link to={at(r.to)} className="block h-full rounded-xl border border-white/15 bg-diplomatic-900/70 p-5 hover:border-white/25">
                   <p className="text-sm text-white/60">{r.label}</p>
                   <p className="mt-1 text-3xl font-semibold tabular-nums text-white">{r.value}</p>
                   <p className="mt-1 text-sm text-white/55">{r.hint}</p>

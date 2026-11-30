@@ -138,8 +138,9 @@ export default function ChairAnnouncements() {
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex-1 max-w-md relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60 z-10 pointer-events-none" aria-hidden />
           <input
+            aria-label="Search announcements"
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -149,7 +150,7 @@ export default function ChairAnnouncements() {
         </div>
         <button
           onClick={() => setShowNewModal(true)}
-          className="flex items-center gap-2 bg-gold-500 hover:bg-gold-600 px-4 py-2 text-white transition-colors rounded-lg font-semibold"
+          className="flex items-center gap-2 bg-gold-400 hover:bg-gold-300 px-4 py-2 text-diplomatic-950 transition-colors rounded-lg font-semibold"
         >
           <Send className="w-4 h-4" />
           New Announcement
@@ -167,7 +168,7 @@ export default function ChairAnnouncements() {
             <stat.icon className={`w-6 h-6 ${stat.color}`} />
             <div>
               <p className="text-2xl font-bold text-white">{stat.value}</p>
-              <p className="text-xs text-white/50">{stat.label}</p>
+              <p className="text-xs text-white/70">{stat.label}</p>
             </div>
           </div>
         ))}
@@ -177,9 +178,9 @@ export default function ChairAnnouncements() {
       <div className="space-y-4">
         {filtered.length === 0 ? (
           <motion.div variants={itemVariants} className="glass-card p-12 text-center border border-white/10">
-            <Bell className="w-12 h-12 text-white/20 mx-auto mb-4" />
+            <Bell className="w-12 h-12 text-white/60 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-white mb-2">No announcements yet</h3>
-            <p className="text-white/50 text-sm">Click "New Announcement" to send a message to your delegates.</p>
+            <p className="text-white/70 text-sm">Click "New Announcement" to send a message to your delegates.</p>
           </motion.div>
         ) : (
           filtered.map((ann) => (
@@ -191,12 +192,12 @@ export default function ChairAnnouncements() {
                     <span className="px-2 py-0.5 bg-green-500/20 text-green-400 text-xs rounded-full flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" /> Sent
                     </span>
-                    <span className="px-2 py-0.5 bg-white/10 text-white/40 text-xs rounded-full">
+                    <span className="px-2 py-0.5 bg-white/10 text-white/60 text-xs rounded-full">
                       {getCommitteeName(ann.committee_id)}
                     </span>
                   </div>
                   <p className="text-white/70 text-sm mb-3 whitespace-pre-wrap">{ann.content}</p>
-                  <div className="flex items-center gap-4 text-xs text-white/40">
+                  <div className="flex items-center gap-4 text-xs text-white/60">
                     <span className="flex items-center gap-1">
                       <Users className="w-3 h-3" /> All delegates
                     </span>
@@ -208,7 +209,9 @@ export default function ChairAnnouncements() {
                 </div>
                 <button
                   onClick={() => handleDelete(ann.id)}
-                  className="p-2 text-white/40 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors shrink-0"
+                  aria-label={`Delete "${ann.title}"`}
+                  title="Delete" 
+                  className="p-2 text-white/60 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors shrink-0"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -237,7 +240,7 @@ export default function ChairAnnouncements() {
             >
               <div className="flex items-center justify-between mb-5">
                 <h3 className="text-xl font-bold text-white">New Announcement</h3>
-                <button onClick={() => setShowNewModal(false)} className="text-white/50 hover:text-white transition-colors">
+                <button onClick={() => setShowNewModal(false)} className="text-white/70 hover:text-white transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -291,7 +294,7 @@ export default function ChairAnnouncements() {
                 <button
                   onClick={handleSend}
                   disabled={sending || !announcementTitle.trim() || !announcementContent.trim()}
-                  className="flex-1 px-4 py-2.5 bg-gold-500 hover:bg-gold-600 text-white rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 px-4 py-2.5 bg-gold-400 hover:bg-gold-300 text-diplomatic-950 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                 >
                   <Send className="w-4 h-4" />
                   {sending ? 'Sending…' : 'Send to All Delegates'}

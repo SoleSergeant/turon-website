@@ -170,11 +170,13 @@ const PAGE_TITLES: Record<string, string> = {
   '/schedule': 'Schedule', '/resources': 'Resources', '/contact': 'Contact',
   '/past-conferences': 'Past Conferences', '/awards': 'Awards', '/verify': 'Verify a certificate',
   '/dashboard': 'My dashboard', '/chair-login': 'Chair sign in', '/chair-dashboard': 'Chair dashboard',
+  '/dashboard/application': 'My application', '/dashboard/committee': 'My committee', '/dashboard/live': 'Live session',
+  '/dashboard/messages': 'Messages', '/dashboard/history': 'My history', '/dashboard/settings': 'Settings',
 };
 const PageTitle = () => {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/+$/, '') || '/';
-  // Dashboards share one title across their sub-pages.
+  // Exact page first (dashboard sub-pages have their own), else the section.
   const title = PAGE_TITLES[path] ?? PAGE_TITLES[path.split('/').slice(0, 2).join('/')];
   return title ? <Seo title={title} /> : null;
 };

@@ -19,6 +19,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
+import { getFlagUrl, useFlagOverrides } from '@/hooks/useFlagOverrides';
+import { getCurrentSeason } from '@/lib/season';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -57,6 +59,11 @@ function MyCommittee() {
   const [application, setApplication] = useState<Tables<'applications'> | null>(null);
   const [committee, setCommittee] = useState<Tables<'committees'> | null>(null);
   const [scheduleEvents, setScheduleEvents] = useState<Tables<'schedule_events'>[]>([]);
+  // The seat (country) once the secretariat has allocated one, and the season's name.
+  const [country, setCountry] = useState<string | null>(null);
+  const [seasonName, setSeasonName] = useState<string | null>(null);
+  const [flagError, setFlagError] = useState(false);
+  useFlagOverrides(); // loads admin-uploaded flags so getFlagUrl can use them
   const [loading, setLoading] = useState(true);
   const [positionPaperRecord, setPositionPaperRecord] = useState<PositionPaperRow | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -81,6 +88,12 @@ function MyCommittee() {
 
         if (!error && app) {
           setApplication(app);
+
+          const { data: seat } = await supabase.from('country_assignments')
+            .select('country, country_name')
+            .eq('application_id', app.id)
+            .maybeSingle();
+          setCountry(seat?.country_name || seat?.country || null);
 
           if (app.assigned_committee_id) {
 
@@ -121,10 +134,13 @@ function MyCommittee() {
     };
 
     loadCommitteeData();
+    getCurrentSeason().then(season => setSeasonName(season?.name ?? null));
   }, [user]);
 
   const committeeName = committee?.name || 'Committee not assigned yet';
-  const committeeAbbr = (committee as { abbreviation?: string } | null)?.abbreviation || '';
+  const flagUrl = getFlagUrl(country, 80);
+  const seatLabel = country || 'Country not assigned yet';
+  const venue = scheduleEvents.find(e => e.location)?.location || null;
   const committeeDescription = committee?.description || 'Once your committee is assigned, details will appear here.';
   const topics = committee?.topics || [];
   const chairName = committee?.chair || 'To be announced';
@@ -226,21 +242,26 @@ function MyCommittee() {
           <div className="flex-1">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 mb-4">
               <span className="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse" />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-white/70">Committee Center</span>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-white/70">Committee Center</span>
             </div>
 
             <h1 className="text-2xl md:text-3xl lg:text-4xl font-display font-bold text-white mb-2 tracking-tight">
               {committeeName}
             </h1>
-            <p className="text-white/50 text-sm md:text-base max-w-2xl leading-relaxed">
-              {committeeAbbr} · Official Delegate Portal
+            <p className="text-white/70 text-sm md:text-base max-w-2xl leading-relaxed">
+              {country ? <>You represent <span className="font-semibold text-white">{country}</span></> : 'Your country will appear here once seats are allocated.'}
             </p>
           </div>
 
           <div className="flex items-center space-x-3">
-            <div className="glass-panel px-4 py-2 border-white/10 flex flex-col items-end">
-              <span className="text-[9px] font-bold text-gold-400/60 uppercase tracking-widest mb-1">Assigned To</span>
-              <span className="text-sm font-bold text-white tracking-tight">{committeeAbbr || 'Awaiting Assignment'}</span>
+            <div className="glass-panel px-4 py-3 border-white/10 flex items-center gap-3">
+              {flagUrl && !flagError && (
+                <img src={flagUrl} alt="" className="h-8 w-auto rounded-sm border border-white/20" onError={() => setFlagError(true)} />
+              )}
+              <div className="flex flex-col items-start md:items-end">
+                <span className="text-[11px] font-bold text-gold-400 uppercase tracking-widest mb-0.5">Your country</span>
+                <span className="text-sm font-bold text-white tracking-tight">{seatLabel}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -259,7 +280,7 @@ function MyCommittee() {
                 <Users className="h-6 w-6 text-gold-400" />
               </div>
               <div>
-                <span className="text-gold-400/60 text-[10px] font-bold uppercase tracking-widest block mb-0.5">Mandate & Reach</span>
+                <span className="text-gold-400 text-[11px] font-bold uppercase tracking-widest block mb-0.5">Mandate & Reach</span>
                 <h3 className="text-lg font-bold text-white tracking-tight">Committee Overview</h3>
               </div>
             </div>
@@ -268,30 +289,39 @@ function MyCommittee() {
               {committeeDescription}
             </p>
 
-            <div className="mt-8 pt-8 border-t border-white/10 flex flex-wrap gap-4">
-              <div className="flex items-center space-x-2 text-white/40">
-                <MapPin size={14} className="text-gold-400/60" />
-                <span className="text-xs font-mono">{scheduleEvents.find(e => e.location)?.location || 'Registan School'}</span>
+            {(venue || seasonName) && (
+              <div className="mt-8 pt-8 border-t border-white/10 flex flex-wrap gap-4">
+                {venue && (
+                  <div className="flex items-center space-x-2 text-white/70">
+                    <MapPin size={14} className="text-gold-400" aria-hidden />
+                    <span className="text-xs">{venue}</span>
+                  </div>
+                )}
+                {seasonName && (
+                  <div className="flex items-center space-x-2 text-white/70">
+                    <Clock size={14} className="text-gold-400" aria-hidden />
+                    <span className="text-xs">TuronMUN {seasonName}</span>
+                  </div>
+                )}
               </div>
-              <div className="flex items-center space-x-2 text-white/40">
-                <Clock size={14} className="text-gold-400/60" />
-                <span className="text-xs font-mono">TuronMUN 2026</span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
 
         <div className="lg:col-span-4 space-y-6">
           <div className="glass-card p-6 bg-gradient-to-br from-diplomatic-900/80 to-diplomatic-950/90 border-white/15 h-full flex flex-col justify-center">
-            <span className="text-gold-400/60 text-[9px] font-bold uppercase tracking-[0.2em] block mb-2">Delegate Badge</span>
+            <span className="text-gold-400 text-[11px] font-bold uppercase tracking-[0.2em] block mb-2">Delegate Badge</span>
             <div className="flex items-center space-x-4">
-              <div className="w-14 h-14 bg-white/5 rounded-full border border-white/10 flex items-center justify-center shadow-2xl relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-tr from-gold-400/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                <User size={28} className="text-white/40 group-hover:text-gold-400/60 transition-colors" />
-              </div>
-              <div>
+              {flagUrl && !flagError ? (
+                <img src={flagUrl} alt={`Flag of ${country}`} className="w-14 rounded-md border border-white/20 shadow-2xl" onError={() => setFlagError(true)} />
+              ) : (
+                <div className="w-14 h-14 bg-white/5 rounded-full border border-white/10 flex items-center justify-center shadow-2xl">
+                  <User size={28} className="text-white/60" aria-hidden />
+                </div>
+              )}
+              <div className="min-w-0">
                 <h4 className="text-lg font-bold text-white tracking-tight leading-none mb-1 line-clamp-1">{application?.full_name || 'Delegate'}</h4>
-                <p className="text-white/30 text-[10px] font-mono tracking-tighter uppercase">{committeeAbbr || 'AWAITING ASSIGNMENT'}</p>
+                <p className="text-white/70 text-xs">{country ? `Delegate of ${country}` : 'Country not assigned yet'}</p>
               </div>
             </div>
             <div className="mt-6 space-y-3">
@@ -301,8 +331,8 @@ function MyCommittee() {
                   className="h-full bg-gradient-to-r from-gold-600 to-gold-400"
                 />
               </div>
-              <div className="flex justify-between text-[9px] font-bold uppercase tracking-widest">
-                <span className="text-white/40">Preparation Progress</span>
+              <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest">
+                <span className="text-white/70">Preparation Progress</span>
                 <span className="text-gold-400">{progressPercentage}%</span>
               </div>
             </div>
@@ -321,7 +351,7 @@ function MyCommittee() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center space-x-2 px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-300 ${activeTab === tab.id
                     ? 'bg-gold-400 text-diplomatic-950 shadow-[0_0_20px_rgba(247,163,28,0.3)]'
-                    : 'text-white/40 hover:text-white/70 hover:bg-white/5'
+                    : 'text-white/60 hover:text-white/70 hover:bg-white/5'
                   }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -374,7 +404,7 @@ function MyCommittee() {
                 </div>
               ) : (
                 <div className="glass-panel p-8 rounded-2xl text-center border-dashed border-white/10">
-                  <p className="text-white/30 text-sm font-mono uppercase tracking-widest">Agenda not yet finalized by the Secretariat</p>
+                  <p className="text-white/60 text-sm uppercase tracking-widest">Agenda not yet finalized by the Secretariat</p>
                 </div>
               )}
             </div>
@@ -390,9 +420,9 @@ function MyCommittee() {
                     <User className="h-7 w-7 text-diplomatic-400" />
                   </div>
                   <div>
-                    <span className="text-gold-400/60 text-[9px] font-bold uppercase tracking-[0.2em] block mb-1">Presidium</span>
+                    <span className="text-gold-400 text-[11px] font-bold uppercase tracking-[0.2em] block mb-1">Presidium</span>
                     <h4 className="text-lg font-bold text-white tracking-tight">{chairName}</h4>
-                    <p className="text-white/30 text-xs uppercase tracking-widest font-bold">Committee Chair</p>
+                    <p className="text-white/60 text-xs uppercase tracking-widest font-bold">Committee Chair</p>
                   </div>
                 </div>
                 <p className="text-white/60 text-sm leading-relaxed italic border-l-2 border-gold-400/30 pl-4">
@@ -409,9 +439,9 @@ function MyCommittee() {
                     <User className="h-7 w-7 text-emerald-400" />
                   </div>
                   <div>
-                    <span className="text-gold-400/60 text-[9px] font-bold uppercase tracking-[0.2em] block mb-1">Secretariat</span>
+                    <span className="text-gold-400 text-[11px] font-bold uppercase tracking-[0.2em] block mb-1">Presidium</span>
                     <h4 className="text-lg font-bold text-white tracking-tight">{coChairName}</h4>
-                    <p className="text-white/30 text-xs uppercase tracking-widest font-bold">Co-Chair</p>
+                    <p className="text-white/60 text-xs uppercase tracking-widest font-bold">Co-Chair</p>
                   </div>
                 </div>
                 <p className="text-white/60 text-sm leading-relaxed italic border-l-2 border-gold-400/30 pl-4">
@@ -431,7 +461,7 @@ function MyCommittee() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
                 <div>
                   <h3 className="text-xl font-bold text-white tracking-tight mb-1">Position Paper</h3>
-                  <p className="text-white/40 text-xs uppercase tracking-[0.2em] font-bold">Policy & Representation Statement</p>
+                  <p className="text-white/60 text-xs uppercase tracking-[0.2em] font-bold">Policy & Representation Statement</p>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -468,7 +498,7 @@ function MyCommittee() {
                       </div>
                       <div>
                         <h4 className="text-lg font-bold text-white tracking-tight leading-none mb-1">Academic Evaluation</h4>
-                        <p className="text-gold-400/60 text-[10px] font-bold uppercase tracking-widest">Secretariat Feedback</p>
+                        <p className="text-gold-400/60 text-[11px] font-bold uppercase tracking-widest">Secretariat Feedback</p>
                       </div>
                     </div>
 
@@ -476,12 +506,12 @@ function MyCommittee() {
                       {(positionPaperRecord as any).score !== null && (positionPaperRecord as any).score !== undefined && (
                         <div className="md:col-span-3">
                           <div className="glass-panel p-6 rounded-2xl border-white/5 bg-white/5 text-center">
-                            <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest mb-3">Final Score</p>
+                            <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest mb-3">Final Score</p>
                             <div className="flex items-center justify-center gap-1">
                               <span className={`text-5xl font-black ${(positionPaperRecord as any).score >= 90 ? 'text-emerald-400' : 'text-gold-400'}`}>
                                 {(positionPaperRecord as any).score}
                               </span>
-                              <span className="text-white/20 text-xl font-bold self-end mb-1">/100</span>
+                              <span className="text-white/60 text-xl font-bold self-end mb-1">/100</span>
                             </div>
                           </div>
                         </div>
@@ -489,7 +519,7 @@ function MyCommittee() {
 
                       <div className="md:col-span-9">
                         <div className="glass-panel p-6 rounded-2xl border-white/5 bg-white/5 h-full">
-                          <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest mb-3">Chair's Commentary</p>
+                          <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest mb-3">Chair's Commentary</p>
                           <p className="text-white/80 text-sm leading-relaxed whitespace-pre-wrap font-medium indent-4">
                             {(positionPaperRecord as any).chair_feedback || "No specific feedback provided yet."}
                           </p>
@@ -503,7 +533,7 @@ function MyCommittee() {
               <div className="space-y-6">
                 {!application?.assigned_committee_id ? (
                   <div className="glass-panel p-8 rounded-2xl border-dashed border-white/10 text-center">
-                    <p className="text-white/40 text-sm">You'll be able to upload your position paper once you're allocated to a committee.</p>
+                    <p className="text-white/60 text-sm">You'll be able to upload your position paper once you're allocated to a committee.</p>
                   </div>
                 ) : positionPaperRecord?.file_url ? (
                   // ── Already submitted: show file + replace ──
@@ -539,11 +569,11 @@ function MyCommittee() {
                   // ── No submission yet: dropzone ──
                   <label className="block cursor-pointer">
                     <div className="border-2 border-dashed border-white/15 rounded-2xl p-10 text-center hover:border-gold-400/40 hover:bg-white/5 transition-all">
-                      <Upload className="h-10 w-10 text-white/30 mx-auto mb-3" />
+                      <Upload className="h-10 w-10 text-white/60 mx-auto mb-3" />
                       <p className="text-white font-semibold mb-1">
                         {uploading ? 'Uploading…' : 'Upload your position paper'}
                       </p>
-                      <p className="text-white/40 text-xs">PDF or Word document (.pdf, .doc, .docx)</p>
+                      <p className="text-white/60 text-xs">PDF or Word document (.pdf, .doc, .docx)</p>
                     </div>
                     <input
                       type="file"
@@ -595,7 +625,7 @@ function MyCommittee() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 relative z-10">
               <div>
                 <h3 className="text-xl font-bold text-white tracking-tight mb-1">Session Schedule</h3>
-                <p className="text-gold-400/60 text-[10px] font-bold uppercase tracking-[0.2em]">Chrono-Sequence of Assembly</p>
+                <p className="text-gold-400/60 text-[11px] font-bold uppercase tracking-[0.2em]">Chrono-Sequence of Assembly</p>
               </div>
               <motion.button
                 className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white hover:bg-white/10 transition-all text-xs font-bold uppercase tracking-widest disabled:opacity-40"
@@ -626,7 +656,7 @@ function MyCommittee() {
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `turonmun_${committeeAbbr || 'schedule'}.ics`;
+                  a.download = `turonmun_${(committee?.name || 'schedule').replace(/[^a-z0-9]+/gi, '_').toLowerCase()}.ics`;
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
@@ -649,7 +679,7 @@ function MyCommittee() {
                       <div className="flex items-center gap-4 shrink-0">
                         <div className="w-16 h-16 bg-gradient-to-br from-diplomatic-400/10 to-diplomatic-600/20 rounded-2xl flex flex-col items-center justify-center border border-white/10 shadow-inner group-hover:border-diplomatic-400/30 transition-colors">
                           <Clock className="h-5 w-5 text-diplomatic-400 mb-1" />
-                          <span className="text-[10px] font-black text-white/40 uppercase tracking-tighter">Session</span>
+                          <span className="text-[11px] font-black text-white/60 uppercase tracking-tighter">Session</span>
                         </div>
                         <div className="md:hidden">
                           <h4 className="text-white font-bold tracking-tight mb-1">{session.title}</h4>
@@ -660,7 +690,7 @@ function MyCommittee() {
                       <div className="flex-1 hidden md:block">
                         <h4 className="text-lg font-bold text-white tracking-tight mb-1 group-hover:text-gold-400 transition-colors">{session.title}</h4>
                         <div className="flex items-center gap-4">
-                          <div className="flex items-center space-x-2 text-white/40">
+                          <div className="flex items-center space-x-2 text-white/60">
                             <MapPin size={12} className="text-gold-400/60" />
                             <span className="text-[11px] font-bold uppercase tracking-wider">{session.location || 'Venue TBA'}</span>
                           </div>
@@ -669,10 +699,10 @@ function MyCommittee() {
 
                       <div className="shrink-0 flex items-center gap-6">
                         <div className="hidden md:flex flex-col items-end">
-                          <span className="text-[9px] font-black text-white/20 uppercase tracking-[0.2em] mb-1">Interval</span>
+                          <span className="text-[11px] font-black text-white/60 uppercase tracking-[0.2em] mb-1">Interval</span>
                           <span className="text-sm font-mono text-gold-400 font-bold">{session.start_time}–{session.end_time}</span>
                         </div>
-                        <div className="md:hidden flex items-center space-x-2 text-white/40 mb-2">
+                        <div className="md:hidden flex items-center space-x-2 text-white/60 mb-2">
                           <MapPin size={12} className="text-gold-400/60" />
                           <span className="text-[11px] font-bold uppercase tracking-wider">{session.location || 'Venue TBA'}</span>
                         </div>
@@ -685,18 +715,18 @@ function MyCommittee() {
                   <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Clock size={32} className="text-white/10" />
                   </div>
-                  <p className="text-white/30 text-xs font-bold uppercase tracking-[0.3em]">Operational schedule pending publication</p>
+                  <p className="text-white/60 text-xs font-bold uppercase tracking-[0.3em]">Operational schedule pending publication</p>
                 </div>
               )}
             </div>
 
             <div className="mt-10 pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
-              <p className="text-white/30 text-[10px] font-bold uppercase tracking-widest text-center md:text-left">
+              <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest text-center md:text-left">
                 * Times are subject to quorum requirements and presiding chair discretion
               </p>
               <div className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400/60">
                 <span className="w-1 h-1 rounded-full bg-emerald-400 animate-ping" />
-                <span className="text-[9px] font-bold tracking-widest uppercase">Live Updates Enabled</span>
+                <span className="text-[11px] font-bold tracking-widest uppercase">Live Updates Enabled</span>
               </div>
             </div>
           </div>

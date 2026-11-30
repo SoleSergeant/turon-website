@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { Users, Calendar, FileText, Home, LogOut, Gavel, Award, Megaphone, Menu, X, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { Seo } from '@/components/seo';
 
 interface ChairNavItem {
   id: string;
@@ -130,6 +131,7 @@ export default function ChairDashboardLayout() {
 
   return (
     <div className="min-h-screen bg-diplomatic-950">
+      <Seo title={`${active.label} · Chair`} />
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-white/10 bg-diplomatic-900 lg:block">{sidebar}</aside>
 
       {menuOpen && (

@@ -54,8 +54,8 @@ export default function ChairPositionPapers() {
   const { toast } = useToast();
   const [selectedPaper, setSelectedPaper] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'submitted' | 'draft'>('all');
-  const [filterCommittee, setFilterCommittee] = useState('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'waiting' | 'reviewed' | 'draft'>('all');
+  const filterCommittee = 'all'; // a chair has one committee
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewFeedback, setReviewFeedback] = useState('');
@@ -65,7 +65,11 @@ export default function ChairPositionPapers() {
     const delegate = applications.find(app => app.id === paper.application_id);
     const matchesSearch = paper.content?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       delegate?.full_name?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === 'all' || paper.status === filterStatus;
+    const st = paper.status || 'draft';
+    const matchesStatus = filterStatus === 'all'
+      || (filterStatus === 'waiting' && st === 'submitted')
+      || (filterStatus === 'draft' && st === 'draft')
+      || (filterStatus === 'reviewed' && st !== 'submitted' && st !== 'draft');
     const matchesCommittee = filterCommittee === 'all' || delegate?.assigned_committee_id === filterCommittee;
     return matchesSearch && matchesStatus && matchesCommittee;
   });
@@ -154,6 +158,14 @@ export default function ChairPositionPapers() {
     }
   };
 
+  // The same words as the chair Overview: "waiting for your review" = submitted, not yet graded.
+  const statusLabel = (status: string | null) => ({
+    submitted: 'Waiting for review', under_review: 'Under review', reviewed: 'Reviewed', approved: 'Approved',
+    needs_revision: 'Needs revision', pending: 'Pending review', draft: 'Draft',
+  } as Record<string, string>)[status || 'draft'] || status || 'Draft';
+  const waitingCount = positionPapers.filter(p => p.status === 'submitted').length;
+  const reviewedCount = positionPapers.filter(p => p.status && p.status !== 'submitted' && p.status !== 'draft').length;
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'submitted': return 'bg-blue-500/20 text-blue-400';
@@ -200,8 +212,8 @@ export default function ChairPositionPapers() {
           <div className="flex items-center justify-between mb-4">
             <CheckCircle className="w-8 h-8 text-green-400" />
           </div>
-          <h3 className="text-2xl font-bold text-white">{submittedPapers}</h3>
-          <p className="text-sm text-white/60">Submitted</p>
+          <h3 className="text-2xl font-bold text-white">{reviewedCount}</h3>
+          <p className="text-sm text-white/60">Reviewed</p>
         </motion.div>
 
         <motion.div variants={itemVariants} className="glass-card p-6">
@@ -209,17 +221,18 @@ export default function ChairPositionPapers() {
             <Clock className="w-8 h-8 text-yellow-400" />
             <AlertCircle className="w-4 h-4 text-red-400" />
           </div>
-          <h3 className="text-2xl font-bold text-white">{positionPapers.length - submittedPapers}</h3>
-          <p className="text-sm text-white/60">Pending</p>
+          <h3 className="text-2xl font-bold text-white">{waitingCount}</h3>
+          <p className="text-sm text-white/60">Waiting for your review</p>
         </motion.div>
       </div>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60 z-10 pointer-events-none" aria-hidden />
           <input
             type="text"
+            aria-label="Search papers or delegates"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search papers or delegates..."
@@ -227,25 +240,15 @@ export default function ChairPositionPapers() {
           />
         </div>
         <select
+          aria-label="Filter by status"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value as any)}
           className="px-4 py-2 bg-diplomatic-900 text-white border border-white/20 focus:border-gold-400/50 focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
         >
           <option value="all" className="bg-diplomatic-900">All Status</option>
-          <option value="submitted" className="bg-diplomatic-900">Submitted</option>
+          <option value="waiting" className="bg-diplomatic-900">Waiting for review</option>
+          <option value="reviewed" className="bg-diplomatic-900">Reviewed</option>
           <option value="draft" className="bg-diplomatic-900">Draft</option>
-        </select>
-        <select
-          value={filterCommittee}
-          onChange={(e) => setFilterCommittee(e.target.value)}
-          className="px-4 py-2 bg-diplomatic-900 text-white border border-white/20 focus:border-gold-400/50 focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
-        >
-          <option value="all" className="bg-diplomatic-900">All Committees</option>
-          {committees.map((committee) => (
-            <option key={committee.id} value={committee.id} className="bg-diplomatic-900">
-              {committee.name}
-            </option>
-          ))}
         </select>
       </div>
 
@@ -253,7 +256,6 @@ export default function ChairPositionPapers() {
       <div className="space-y-4">
         {filteredPapers.map((paper: any) => {
           const delegate = applications.find(app => app.id === paper.application_id);
-          const committee = committees.find(c => c.id === delegate?.assigned_committee_id);
 
           return (
             <motion.div
@@ -268,13 +270,8 @@ export default function ChairPositionPapers() {
                       {delegate?.full_name || 'Unknown Delegate'}
                     </h3>
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(paper.status)}`}>
-                      {paper.status}
+                      {statusLabel(paper.status)}
                     </span>
-                    {committee && (
-                      <span className="px-2 py-1 bg-gold-500/20 text-gold-400 text-xs rounded-full">
-                        {committee.abbreviation}
-                      </span>
-                    )}
                   </div>
 
                   {safeHref(paper.file_url) ? (
@@ -370,7 +367,7 @@ export default function ChairPositionPapers() {
                       {applications.find(app => app.id === selectedPaper.application_id)?.full_name}
                     </h4>
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(selectedPaper.status)}`}>
-                      {selectedPaper.status}
+                      {statusLabel(selectedPaper.status)}
                     </span>
                   </div>
                   {safeHref(selectedPaper.file_url) ? (
@@ -442,7 +439,7 @@ export default function ChairPositionPapers() {
                 <button
                   onClick={handleSubmitReview}
                   disabled={!reviewFeedback.trim()}
-                  className="flex-1 px-4 py-3 bg-gold-500 hover:bg-gold-600 text-white transition-colors rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-3 bg-gold-400 hover:bg-gold-300 text-diplomatic-950 font-semibold transition-colors rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   title={!reviewFeedback.trim() ? 'Please provide feedback before submitting' : ''}
                 >
                   Submit Review
