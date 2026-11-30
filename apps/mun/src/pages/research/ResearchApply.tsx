@@ -14,7 +14,7 @@ const Mark = () => (
   </svg>
 );
 
-const headerFocus = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#3BC9DB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141B4D]';
+const headerFocus = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#3BC9DB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#001644]';
 
 /**
  * research.turon.one/apply: individual applications to Turon Research.
@@ -26,11 +26,11 @@ export default function ResearchApply() {
   const { apply, home } = useResearchPaths();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F4F5FA] font-sans text-[#1A2156] antialiased">
+    <div className="flex min-h-screen flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
       <Helmet>
         <title>Apply · Turon Research</title>
         <meta name="description" content="Apply to Turon Research." />
-        <meta name="theme-color" content="#141B4D" />
+        <meta name="theme-color" content="#001644" />
         <link rel="icon" type="image/svg+xml" href="/research/assets/favicon.svg" />
         <link rel="apple-touch-icon" href="/research/assets/apple-touch-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,16 +38,16 @@ export default function ResearchApply() {
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&display=swap" />
       </Helmet>
 
-      <header className="bg-[#141B4D]">
+      <header className="bg-[#001644]">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">
           <a href={home} aria-label="Turon Research, home" className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-md font-vibe text-lg font-extrabold tracking-[-0.02em] text-white ${headerFocus}`}>
             <Mark /><span>turon</span> <span className="-ml-1 font-medium text-[#3BC9DB]">research</span>
           </a>
-          <a href={home} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm font-medium text-[#D3D7F7] hover:text-white ${headerFocus}`}>
+          <a href={home} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm font-medium text-[#D2DEF8] hover:text-white ${headerFocus}`}>
             <ArrowLeft className="h-4 w-4" aria-hidden /> <span className="hidden min-[380px]:inline">About the programme</span><span className="min-[380px]:hidden">Back</span>
           </a>
         </div>
-        <div aria-hidden className="h-1 bg-gradient-to-r from-[#33409A] via-[#283480] to-[#0B7285]" />
+        <div aria-hidden className="h-1 bg-gradient-to-r from-[#0E41A5] via-[#013399] to-[#0B7285]" />
       </header>
 
       <main id="content" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:pt-12">
@@ -64,7 +64,7 @@ export default function ResearchApply() {
         />
       </main>
 
-      <footer className="bg-[#141B4D] text-sm text-[#D3D7F7]">
+      <footer className="bg-[#001644] text-sm text-[#D2DEF8]">
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-6">
           <Mark />
           <p><span className="font-semibold text-white">Turon Research</span> · Fergana, Uzbekistan</p>

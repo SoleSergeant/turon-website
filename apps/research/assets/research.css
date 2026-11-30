@@ -1,8 +1,8 @@
 /* Turon Research — research.turon.one. Same navy shell as the hub; the accent is Research teal.
    Teal #0B7285 on light (5.4:1 on white), light teal #3BC9DB on navy / as a fill behind navy text. */
 :root{
-  --navy:#283480; --navy-900:#141B4D; --navy-800:#1E2766; --navy-line:#3E4A9A;
-  --ink:#1A2156; --bg:#F4F5FA; --surface:#fff; --muted:#4A5280; --on-navy:#D3D7F7; --line:#CDD1E8;
+  --navy:#013399; --navy-900:#001644; --navy-800:#011F5C; --navy-line:#2A55B5;
+  --ink:#0D1E4A; --bg:#F3F6FB; --surface:#fff; --muted:#42557E; --on-navy:#D2DEF8; --line:#CBD5EA;
   --teal:#0B7285; --teal-lt:#3BC9DB; --teal-tint:#E3F4F6;
   --radius:20px; --wrap:1160px; --pad:clamp(20px,4vw,32px); --hh:64px;
   --display:'Unbounded',system-ui,sans-serif;
@@ -23,7 +23,7 @@ a{color:var(--teal)}
 .skip:focus{top:12px}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .eyebrow{font:600 13px/1.3 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
-.dark{background:linear-gradient(160deg,#33409A,#283480 45%,#141B4D);color:#fff}
+.dark{background:linear-gradient(160deg,#0E41A5,#013399 45%,#001644);color:#fff}
 .dark h1,.dark h2,.dark h3{color:#fff}
 .dark .eyebrow{color:var(--teal-lt)}
 .dark a:not(.btn){color:#fff}
@@ -40,7 +40,7 @@ a{color:var(--teal)}
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 
 /* header */
-.site-header{position:sticky;top:0;z-index:50;background:rgba(20,27,77,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.site-header{position:sticky;top:0;z-index:50;background:rgba(0,22,68,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--hh)}
 .logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;color:#fff;font:800 20px var(--display);letter-spacing:-.02em;white-space:nowrap}
 .dark .logo{color:#fff}
@@ -66,7 +66,7 @@ a{color:var(--teal)}
 
 /* sections */
 .sec{padding:clamp(48px,8vw,88px) 0}
-.sec-alt{background:#EAECF5}
+.sec-alt{background:#E9EDF4}
 .sec h2{font-size:clamp(26px,3.6vw,40px);margin-top:10px}
 
 /* phases: three cards, each topped by a funnel bar that gets narrower */
@@ -78,7 +78,7 @@ a{color:var(--teal)}
 .phase:nth-child(3) .funnel{width:22px;border-radius:50%;height:22px;margin-top:-6px;margin-bottom:12px}
 .who{font-size:13.5px;font-weight:600;color:var(--teal)}
 .phase h3{font-size:22px;margin:8px 0}
-.phase p{color:#3C4478;font-size:15.5px}
+.phase p{color:#2B4472;font-size:15.5px}
 .phase ul{margin-top:14px;display:grid;gap:8px;font-size:15px}
 .phase li{padding-left:22px;position:relative}
 .phase li::before{content:"→";position:absolute;left:0;color:var(--teal);font-weight:700}
@@ -88,10 +88,10 @@ a{color:var(--teal)}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .card{background:var(--surface);border-radius:var(--radius);padding:26px 24px}
 .card h3{font-size:21px;margin-bottom:10px}
-.ticks li{padding:11px 0 11px 30px;border-top:1px solid #E4E6F2;position:relative;font-size:15.5px}
+.ticks li{padding:11px 0 11px 30px;border-top:1px solid #E1E6F1;position:relative;font-size:15.5px}
 .ticks li::before{content:"✓";position:absolute;left:4px;top:10px;color:var(--teal);font-weight:700}
 .why{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
-.why li{background:var(--teal-tint);border-radius:16px;padding:18px 20px;font-size:15.5px;color:#22406A}
+.why li{background:var(--teal-tint);border-radius:16px;padding:18px 20px;font-size:15.5px;color:#1D3E73}
 .why b{display:block;font:700 17px var(--display);letter-spacing:-.02em;color:var(--teal);margin-bottom:4px}
 @media (max-width:760px){.split,.why{grid-template-columns:1fr}}
 
@@ -108,7 +108,7 @@ summary{cursor:pointer;list-style:none;min-height:56px;display:flex;align-items:
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font:500 24px var(--display);color:var(--teal);flex:none;transition:transform .2s}
 details[open] summary::after{transform:rotate(45deg)}
-details p{padding:0 0 18px;color:#3C4478}
+details p{padding:0 0 18px;color:#2B4472}
 @media (max-width:860px){.faq{grid-template-columns:1fr}}
 
 /* footer */

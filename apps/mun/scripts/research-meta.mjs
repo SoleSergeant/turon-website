@@ -27,7 +27,7 @@ set(/<meta property="og:image:height" content="[^"]*"/, '<meta property="og:imag
 set(/<meta name="twitter:card" content="[^"]*"/, '<meta name="twitter:card" content="summary"');
 set(/<meta name="twitter:image" content="[^"]*"/, `<meta name="twitter:image" content="${IMAGE}"`);
 set(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="/research/assets/favicon.svg" />');
-set(/<meta name="theme-color" content="[^"]*"/, '<meta name="theme-color" content="#141B4D"');
+set(/<meta name="theme-color" content="[^"]*"/, '<meta name="theme-color" content="#001644"');
 
 mkdirSync('dist/research-app', { recursive: true });
 writeFileSync('dist/research-app/index.html', html);

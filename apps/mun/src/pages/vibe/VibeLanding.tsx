@@ -129,7 +129,7 @@ export default function VibeLanding() {
         <Helmet>
           <title>{v.name}</title>
           <meta name="description" content={v.intro} />
-          <meta name="theme-color" content="#283480" />
+          <meta name="theme-color" content="#013399" />
           <link rel="icon" type="image/svg+xml" href="/vibe/favicon.svg" />
           <link rel="apple-touch-icon" href="/vibe/apple-touch-icon.png" />
           <link rel="preconnect" href="https://fonts.googleapis.com" />
