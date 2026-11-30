@@ -152,7 +152,7 @@ export default function MyApplication() {
                         onClick={handleSaveName}
                         disabled={savingName}
                         title="Save"
-                        className="p-1.5 rounded-md bg-gold-500 hover:bg-gold-600 text-white disabled:opacity-50"
+                        className="p-1.5 rounded-md bg-gold-400 hover:bg-gold-300 text-diplomatic-950 disabled:opacity-50"
                       >
                         {savingName ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                       </button>

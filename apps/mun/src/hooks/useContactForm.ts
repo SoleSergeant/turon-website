@@ -69,9 +69,14 @@ export const useContactForm = () => {
 
       if (error) {
         console.error('Contact form error:', error);
+        // The database's own limits (078): too many messages, or a field too long / a bad email.
+        const limited = error.code === 'P0001';
+        const invalid = error.code === '23514';
         toast({
-          title: "Submission Error",
-          description: "There was a problem sending your message. Please try again or contact us directly.",
+          title: limited ? "Please wait a little" : "Submission Error",
+          description: limited ? error.message
+            : invalid ? "Please check your email address, and keep the message under 5,000 characters."
+            : "There was a problem sending your message. Please try again or contact us directly.",
           variant: "destructive",
         });
         return;

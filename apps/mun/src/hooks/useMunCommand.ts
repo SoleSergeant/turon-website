@@ -36,6 +36,7 @@ export function useMunCommand({ committeeId, isChair = false }: UseMunCommandOpt
   const [attendance, setAttendance] = useState<Attendance[]>([]);
   const [logs, setLogs] = useState<SessionLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sessionVersion, setSessionVersion] = useState(0); // bumps on each realtime session update
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionRef = useRef<CommitteeSession | null>(null);
 
@@ -97,25 +98,24 @@ export function useMunCommand({ committeeId, isChair = false }: UseMunCommandOpt
   }, []);
 
   // ─── Initial load + realtime subscriptions ───────────────
+  // Realtime has a per-project limit (100 messages a second on the free plan) and every message
+  // to every open screen counts. A whole conference on postgres_changes went over it in testing
+  // (e2e/load.mjs) and Realtime then stopped delivering. So:
+  //  - everyone listens to the committee's session row (filtered: timer, mode, current speaker);
+  //  - chairs (a few screens) also listen to the session's lists, filtered by session_id;
+  //  - delegates (most screens) re-fetch speakers and motions when the session row changes and
+  //    every 10 seconds while the tab is visible, instead of one message per roll-call click.
+  // Bursts are merged into one re-fetch per list. `votes` isn't subscribed: nothing reads it live.
   useEffect(() => {
     let mounted = true;
 
     const init = async () => {
       setLoading(true);
-      const sess = await loadSession();
-      if (sess && mounted) {
-        await Promise.all([
-          loadSpeakers(sess.id),
-          loadMotions(sess.id),
-          loadAttendance(sess.id),
-          loadLogs(sess.id)
-        ]);
-      }
+      await loadSession();
       if (mounted) setLoading(false);
     };
     init();
 
-    // Subscribe to realtime changes
     const channel = supabase
       .channel(`mun-command-${committeeId}`)
       .on('postgres_changes', {
@@ -124,55 +124,11 @@ export function useMunCommand({ committeeId, isChair = false }: UseMunCommandOpt
         table: 'committee_sessions',
         filter: `committee_id=eq.${committeeId}`,
       }, (payload: any) => {
-        if (payload.new) {
+        if (payload.new && (payload.new as CommitteeSession).id) {
           setSession(payload.new as CommitteeSession);
           sessionRef.current = payload.new as CommitteeSession;
+          setSessionVersion(v => v + 1);
         }
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'speakers_list',
-      }, () => {
-        if (sessionRef.current?.id) loadSpeakers(sessionRef.current.id);
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'motions',
-      }, (payload: any) => {
-        const sid = sessionRef.current?.id;
-        if (!sid) return;
-        const updated = payload.new as Motion | undefined;
-        if (!updated) return; // DELETE — ignore, optimistic state is source of truth
-        // If session_id is present but doesn't match, it's a different committee — skip
-        if (updated.session_id && updated.session_id !== sid) return;
-        if (payload.eventType === 'INSERT') {
-          setMotions(prev => prev.find(m => m.id === updated.id) ? prev : [updated, ...prev]);
-        } else if (payload.eventType === 'UPDATE') {
-          setMotions(prev => prev.map(m => m.id === updated.id ? { ...m, ...updated } : m));
-        }
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'votes',
-      }, () => {
-        // votes table changes don't need to reload motions — resolution is manual
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'attendance',
-      }, () => {
-        if (sessionRef.current?.id) loadAttendance(sessionRef.current.id);
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'session_logs',
-      }, () => {
-        if (sessionRef.current?.id) loadLogs(sessionRef.current.id);
       })
       .subscribe();
 
@@ -181,6 +137,72 @@ export function useMunCommand({ committeeId, isChair = false }: UseMunCommandOpt
       supabase.removeChannel(channel);
     };
   }, [committeeId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Delegates: follow the session row, and poll the lists.
+  const delegateSessionId = !isChair ? session?.id ?? null : null;
+  useEffect(() => {
+    if (!delegateSessionId) return;
+    const t = setTimeout(() => { loadSpeakers(delegateSessionId); loadMotions(delegateSessionId); }, sessionVersion ? 400 : 0);
+    return () => clearTimeout(t);
+  }, [delegateSessionId, sessionVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!delegateSessionId) return;
+    const id = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      loadSpeakers(delegateSessionId);
+      loadMotions(delegateSessionId);
+    }, 10_000);
+    return () => clearInterval(id);
+  }, [delegateSessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Chairs: live lists for the current session.
+  const sessionId = isChair ? session?.id ?? null : null;
+  useEffect(() => {
+    if (!sessionId) return;
+    let alive = true;
+    const pending: Record<string, ReturnType<typeof setTimeout>> = {};
+    const soon = (key: string, fn: () => void) => {
+      clearTimeout(pending[key]);
+      pending[key] = setTimeout(() => { if (alive) fn(); }, 250);
+    };
+
+    loadSpeakers(sessionId);
+    loadMotions(sessionId);
+    loadAttendance(sessionId);
+    loadLogs(sessionId);
+
+    const filter = `session_id=eq.${sessionId}`;
+    const channel = supabase
+      .channel(`mun-session-${sessionId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'speakers_list', filter },
+        () => soon('speakers', () => loadSpeakers(sessionId)))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'motions', filter }, (payload: any) => {
+        const updated = payload.new as Motion | undefined;
+        if (!updated || !updated.id) return; // DELETE: optimistic state is the source of truth
+        if (payload.eventType === 'INSERT') {
+          setMotions(prev => prev.find(m => m.id === updated.id) ? prev : [updated, ...prev]);
+        } else if (payload.eventType === 'UPDATE') {
+          setMotions(prev => prev.map(m => m.id === updated.id ? { ...m, ...updated } : m));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance', filter },
+        () => soon('attendance', () => loadAttendance(sessionId)))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'session_logs', filter },
+        () => soon('logs', () => loadLogs(sessionId)))
+      // Realtime can't filter DELETE events, so removals (a speaker taken off the list,
+      // an attendance row cleared) come unfiltered; they're rare, and the re-fetch is per session.
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'speakers_list' },
+        () => soon('speakers', () => loadSpeakers(sessionId)))
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'attendance' },
+        () => soon('attendance', () => loadAttendance(sessionId)))
+      .subscribe();
+
+    return () => {
+      alive = false;
+      Object.values(pending).forEach(clearTimeout);
+      supabase.removeChannel(channel);
+    };
+  }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep sessionRef in sync with session state
   useEffect(() => {

@@ -7,8 +7,8 @@ import { useToast } from '@/hooks/use-toast';
 
 export const AWARD_DEFS = [
   { key: 'best_delegate', label: 'Best Delegate', color: 'text-gold-400' },
-  { key: 'best_speaker', label: 'Best Speaker', color: 'text-emerald-400' },
-  { key: 'honorable_mention', label: 'Honorable Mention', color: 'text-blue-400' },
+  { key: 'best_speaker', label: 'Best Speaker', color: 'text-gold-400' },
+  { key: 'honorable_mention', label: 'Honorable Mention', color: 'text-gold-400' },
 ];
 
 interface Ctx {
@@ -131,7 +131,7 @@ export default function ChairAwards() {
         return (
           <div key={committee.id} className="glass-card p-6 border border-white/10">
             <h3 className="text-lg font-semibold text-white mb-1">{committee.name}</h3>
-            <p className="text-white/40 text-xs mb-5">{dels.length} delegate{dels.length === 1 ? '' : 's'}</p>
+            <p className="text-white/70 text-xs mb-5">{dels.length} delegate{dels.length === 1 ? '' : 's'}</p>
 
             <div className="space-y-4">
               {AWARD_DEFS.map((def) => {
@@ -145,8 +145,9 @@ export default function ChairAwards() {
                 const options = dels.filter((d: any) => d.id === value || !takenByOthers.includes(d.id));
                 return (
                   <div key={def.key} className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <span className={`w-40 shrink-0 text-sm font-bold ${def.color}`}>{def.label}</span>
+                    <label htmlFor={`award-${committee.id}-${def.key}`} className={`w-40 shrink-0 text-sm font-bold ${def.color}`}>{def.label}</label>
                     <select
+                      id={`award-${committee.id}-${def.key}`}
                       disabled={locked}
                       value={value}
                       onChange={(e) => setPicks(prev => ({ ...prev, [key]: e.target.value }))}
@@ -167,7 +168,7 @@ export default function ChairAwards() {
                 <button
                   onClick={() => saveCommittee(committee.id)}
                   disabled={saving === committee.id}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-gold-500 hover:bg-gold-600 text-white rounded-lg font-semibold disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-gold-400 hover:bg-gold-300 text-diplomatic-950 rounded-lg font-semibold disabled:opacity-50 transition-colors"
                 >
                   {saving === committee.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   Save Awards

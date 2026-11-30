@@ -70,15 +70,14 @@ export default function ChairDelegates() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white">My Delegates</h2>
-          <p className="text-white/60 mt-1">
+          <p className="text-white/70">
             {filteredDelegates.length} delegate{filteredDelegates.length !== 1 ? 's' : ''} assigned to your committee
           </p>
         </div>
         <button
           onClick={handleExport}
           disabled={!assignedDelegates?.length}
-          className="disabled:opacity-50 flex items-center gap-2 px-4 py-2 bg-gold-500 hover:bg-gold-600 text-white rounded-lg transition-colors"
+          className="disabled:opacity-50 flex items-center gap-2 px-4 py-2 bg-gold-400 hover:bg-gold-300 text-diplomatic-950 font-semibold rounded-lg transition-colors"
         >
           <Download className="w-4 h-4" />
           Export List
@@ -129,7 +128,7 @@ export default function ChairDelegates() {
               <FileText className="w-5 h-5 text-yellow-400" />
             </div>
             <div>
-              <p className="text-white/60 text-sm">Pending Papers</p>
+              <p className="text-white/60 text-sm">Not submitted yet</p>
               <p className="text-2xl font-bold text-white">
                 {(assignedDelegates?.length || 0) - (positionPapers?.filter(p => p.status && p.status !== 'draft').length || 0)}
               </p>
@@ -168,34 +167,40 @@ export default function ChairDelegates() {
                 key={delegate.id}
                 className="glass-card p-6 border border-white/10 hover:border-gold-400/30 transition-all"
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-12 h-12 bg-gradient-to-br from-gold-400 to-gold-500 rounded-full flex items-center justify-center text-white font-bold">
-                        {delegate.full_name?.charAt(0) || 'D'}
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-white">{delegate.full_name}</h3>
-                      </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 shrink-0 bg-gradient-to-br from-gold-400 to-gold-500 rounded-full flex items-center justify-center text-diplomatic-950 font-bold" aria-hidden>
+                      {delegate.full_name?.charAt(0) || 'D'}
                     </div>
+                    <h3 className="text-lg font-semibold text-white truncate">{delegate.full_name}</h3>
+                  </div>
+                  {hasPaper && (
+                    <button
+                      onClick={() => setViewingPaper(positionPaper)}
+                      className="shrink-0 px-4 py-2 bg-gold-500/20 hover:bg-gold-500/30 text-gold-400 rounded-lg transition-colors text-sm font-medium"
+                    >
+                      View Paper
+                    </button>
+                  )}
+                </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                       <div>
-                        <p className="text-white/40 text-xs mb-1">Institution</p>
+                        <p className="text-white/60 text-xs mb-1">Institution</p>
                         <p className="text-white text-sm flex items-center gap-1">
                           <Globe className="w-3 h-3" />
                           {delegate.institution}
                         </p>
                       </div>
                       <div>
-                        <p className="text-white/40 text-xs mb-1">Country</p>
+                        <p className="text-white/60 text-xs mb-1">Country</p>
                         <p className="text-white text-sm flex items-center gap-1">
                           <Flag className="w-3 h-3" />
                           {delegate.assigned_country || 'Not assigned yet'}
                         </p>
                       </div>
                       <div>
-                        <p className="text-white/40 text-xs mb-1">Position Paper</p>
+                        <p className="text-white/60 text-xs mb-1">Position Paper</p>
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${paperStatus === 'submitted'
                             ? 'bg-green-500/20 text-green-400'
@@ -208,17 +213,6 @@ export default function ChairDelegates() {
                         </span>
                       </div>
                     </div>
-                  </div>
-
-                  {hasPaper && (
-                    <button
-                      onClick={() => setViewingPaper(positionPaper)}
-                      className="ml-4 px-4 py-2 bg-gold-500/20 hover:bg-gold-500/30 text-gold-400 rounded-lg transition-colors text-sm font-medium"
-                    >
-                      View Paper
-                    </button>
-                  )}
-                </div>
               </motion.div>
             );
           })}

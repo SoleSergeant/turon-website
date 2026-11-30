@@ -10,6 +10,7 @@
 // Usage: node e2e/vercel-sim.mjs [port]   (HTTPS with a throwaway self-signed certificate)
 // Browsers reach it with --host-resolver-rules="MAP * 127.0.0.1:<port>".
 import https from 'node:https';
+import net from 'node:net';
 import http from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -57,6 +58,12 @@ export async function resolve(host, rawUrl) {
     if (pathRe(rule.source).test(url.pathname) && hostOk(rule, host)) {
       for (const h of rule.headers) headers[h.key.toLowerCase()] = h.value;
     }
+  }
+  // The test build talks to the local Supabase through api.turon.test (build.sh), so the
+  // enforced CSP has to allow that host where production allows the live project.
+  if (headers['content-security-policy']) {
+    headers['content-security-policy'] = headers['content-security-policy']
+      .replaceAll('acqfxuvnhmmgblkmcpnh.supabase.co', API_HOST);
   }
   const res = await middleware(new Request(url, { headers: { host } }));
   if (res && res.status >= 300 && res.status < 400 && res.headers.get('location')) {
@@ -114,6 +121,21 @@ export function start(port = 8443) {
     } catch (e) {
       res.writeHead(500); res.end(String(e && e.stack || e));
     }
+  });
+  // Realtime: WebSocket upgrades to api.turon.test go straight through to the local Supabase.
+  server.on('upgrade', (req, socket, head) => {
+    const host = (req.headers.host || '').split(':')[0].toLowerCase();
+    if (host !== API_HOST) return socket.destroy();
+    const up = net.connect(Number(SUPABASE.port), SUPABASE.hostname, () => {
+      const lines = [`${req.method} ${req.url} HTTP/1.1`];
+      for (const [k, v] of Object.entries({ ...req.headers, host: `${SUPABASE.hostname}:${SUPABASE.port}` })) lines.push(`${k}: ${v}`);
+      up.write(lines.join('\r\n') + '\r\n\r\n');
+      if (head?.length) up.write(head);
+      up.pipe(socket);
+      socket.pipe(up);
+    });
+    up.on('error', () => socket.destroy());
+    socket.on('error', () => up.destroy());
   });
   return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok(server)));
 }
