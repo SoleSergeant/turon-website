@@ -313,8 +313,8 @@ const certificates = {
   background_url: '',
   debate_background_url: '',
   signer_name: '',
-  signer_title: 'Secretary-General',
-  signature_url: '',
+  signer_title: 'President, Turon',
+  signature_url: '/certificates/signature-president.png',
 };
 
 const extras = {

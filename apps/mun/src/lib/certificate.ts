@@ -107,9 +107,11 @@ export async function renderCertificate(row: CertificateRow, design: Certificate
   // Signature block, bottom left.
   const sx = 560;
   if (signature) {
-    const h = 150;
-    const w = Math.min((signature.width / signature.height) * h, 520);
-    ctx.drawImage(signature, sx - w / 2, 1330, w, h);
+    // Fit inside 520 × 150 without stretching, resting on the line.
+    const k = Math.min(520 / signature.width, 150 / signature.height);
+    const w = signature.width * k;
+    const h = signature.height * k;
+    ctx.drawImage(signature, sx - w / 2, 1480 - h, w, h);
   }
   ctx.fillStyle = ink;
   ctx.fillRect(sx - 260, 1490, 520, 3);
