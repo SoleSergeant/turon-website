@@ -13,7 +13,7 @@ test('every page sits in the menu, nothing lost', () => {
   const all = [...PROJECTS.flatMap(p => p.groups), ...SHARED].flatMap(g => g.tabs.map(t => t.path));
   for (const p of ['/dashboard', '/analytics', '/delegates', '/chairs', '/volunteers', '/forms', '/committees', '/allocation',
     '/schedule', '/resources', '/check-in', '/awards', '/certificates', '/messages', '/debate', '/debate-day', '/judging',
-    '/content', '/team', '/accounts', '/seasons', '/activity', '/debate-home', '/debate-site', '/telegram', '/debate-check-in',
+    '/content', '/accounts', '/seasons', '/activity', '/debate-home', '/debate-site', '/telegram', '/debate-check-in',
     '/vibe/applications', '/vibe/round', '/vibe/check-in', '/vibe-site', '/research/applications', '/research/round']) {
     assert.ok(all.includes(p), p);
   }
@@ -51,7 +51,7 @@ test('owner passes everything and sees all four projects', () => {
 });
 
 test('owner-only pages: Telegram, website text, seasons, activity', () => {
-  for (const p of ['/telegram', '/content', '/team', '/debate-site', '/vibe-site', '/seasons', '/activity']) {
+  for (const p of ['/telegram', '/content', '/debate-site', '/vibe-site', '/seasons', '/activity']) {
     assert.deepEqual(accessFor(p), { project: 'all', roles: ['owner'] }, p);
   }
   const munLead: Membership[] = [{ project: 'mun', role: 'lead' }];
@@ -130,7 +130,7 @@ test('Today: owners and admins of 2+ projects; single-project roles go to their 
 
 test('each page has one home: Telegram and website text only in the Turon section', () => {
   const inProjects = PROJECTS.flatMap(p => p.groups).flatMap(g => g.tabs.map(t => t.path));
-  for (const p of ['/telegram', '/content', '/debate-site', '/vibe-site', '/team', '/accounts', '/activity']) {
+  for (const p of ['/telegram', '/content', '/debate-site', '/vibe-site', '/accounts', '/activity']) {
     assert.ok(!inProjects.includes(p), p);
   }
   assert.deepEqual(SHARED.map(g => g.label), ['Telegram', 'Website text', 'People and access', 'Activity log']);

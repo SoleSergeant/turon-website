@@ -15,7 +15,7 @@ const GoogleIcon = () => (
  * TuronMUN and Turon Debate sites). Google and email links come back to
  * `returnTo` through /auth/callback?next=…
  */
-export default function ProgramSignIn({ t, returnTo, intro }: { t: ApplyTheme; returnTo: string; intro?: string }) {
+export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to apply' }: { t: ApplyTheme; returnTo: string; intro?: string; title?: string }) {
   const { login, signup, signInWithGoogle, resetPassword } = useAuth();
   const [mode, setMode] = useState<Mode>('signin');
   const [fullName, setFullName] = useState('');
@@ -58,7 +58,7 @@ export default function ProgramSignIn({ t, returnTo, intro }: { t: ApplyTheme; r
     if (!res.success) setError(res.error?.message || 'Google sign-in failed');
   };
 
-  const titles: Record<Mode, string> = { signin: 'Sign in to apply', signup: 'Create your account', reset: 'Reset your password' };
+  const titles: Record<Mode, string> = { signin: title, signup: 'Create your account', reset: 'Reset your password' };
 
   if (notice) {
     return (

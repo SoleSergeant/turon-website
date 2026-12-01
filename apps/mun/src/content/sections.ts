@@ -632,8 +632,6 @@ export const SECTIONS = {
       { key: 'awards_intro', label: 'Awards — intro', type: 'textarea' },
       { key: 'awards_pending_title', label: 'Awards — before results', type: 'text' },
       { key: 'awards_pending_text', label: 'Awards — before results text', type: 'textarea' },
-      { key: 'team_title', label: 'Team — title', type: 'text', hint: 'The people themselves are edited in Admin → Team.' },
-      { key: 'team_intro', label: 'Team — intro', type: 'textarea' },
       { key: 'updates_title', label: 'Event updates — title', type: 'text' },
       { key: 'updates_intro', label: 'Event updates — intro', type: 'textarea' },
       { key: 'updates_committees_text', label: 'Event updates — committees card', type: 'textarea' },

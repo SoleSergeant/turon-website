@@ -111,7 +111,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
     if (problem) { toast({ title: 'Check the questions', description: problem, variant: 'destructive' }); return; }
     setSaving(true);
     try {
-      await updateRound(round.id, { opens_at: opensIso, closes_at: closesIso, questions: locked ? null : cleanQuestions(questions), team_max: project === 'research' ? 1 : teamMax });
+      await updateRound(round.id, { opens_at: opensIso, closes_at: closesIso, questions: locked ? null : cleanQuestions(questions), team_max: project !== 'vibe' ? 1 : teamMax });
       toast({ title: 'Round saved' });
       await load();
     } catch (err) {
@@ -143,7 +143,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
     ))) return;
     setStarting(true);
     try {
-      await startRound(project, newName, project === 'research' ? 1 : newTeamMax);
+      await startRound(project, newName, project !== 'vibe' ? 1 : newTeamMax);
       setNewName('');
       toast({ title: 'New round started', description: 'Set its dates to open applications.' });
       await load();
@@ -306,7 +306,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-gray-700">Name</span>
-                <input value={newName} onChange={e => setNewName(e.target.value)} placeholder={project === 'vibe' ? 'Vibe Turon 2028' : 'Turon Research, second intake'} className={input} />
+                <input value={newName} onChange={e => setNewName(e.target.value)} placeholder={project === 'vibe' ? 'Vibe Turon 2028' : project === 'team' ? 'Join the team, autumn 2027' : 'Turon Research, second intake'} className={input} />
               </label>
               {project === 'vibe' && (
                 <label className="text-sm">

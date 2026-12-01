@@ -6,12 +6,12 @@
  */
 import { supabase } from '@/integrations/supabase/client';
 import type { Level, Membership, Scope } from '@/lib/adminNav';
-import { VIBE_URL } from '@/lib/domains';
+import { TEAM_URL, VIBE_URL } from '@/lib/domains';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 
-export type ProgramProject = 'vibe' | 'research';
+export type ProgramProject = 'vibe' | 'research' | 'team';
 export type ProgramStatus = 'pending' | 'accepted' | 'waitlisted' | 'rejected';
 export type QuestionType = 'short' | 'long' | 'choice';
 
@@ -118,6 +118,7 @@ const RESEARCH_URL = 'https://research.turon.one';
 export const PROGRAMS: Record<ProgramProject, { name: string; site: string; apply: string }> = {
   vibe: { name: 'Vibe Turon', site: VIBE_URL, apply: `${VIBE_URL}/apply` },
   research: { name: 'Turon Research', site: RESEARCH_URL, apply: `${RESEARCH_URL}/apply` },
+  team: { name: 'Turon team', site: TEAM_URL, apply: `${TEAM_URL}/apply` },
 };
 
 export class ProgramError extends Error {}

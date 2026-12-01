@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-export type Subdomain = 'admin' | 'chair' | 'debate' | 'vibe' | 'research' | 'none';
+export type Subdomain = 'admin' | 'chair' | 'debate' | 'vibe' | 'research' | 'team' | 'none';
 
 export const useSubdomain = (): Subdomain => {
   return useMemo(() => {
@@ -8,11 +8,11 @@ export const useSubdomain = (): Subdomain => {
     
     // For local development, treat localhost as 'none' 
     // but allow forced subdomain via query param for testing
-    // ?subdomain=admin|chair|debate|vibe|research is remembered for this browser tab, so the
+    // ?subdomain=admin|chair|debate|vibe|research|team is remembered for this browser tab, so the
     // test deployments on *.vercel.app (no real subdomains) keep working after
     // in-app navigation. ?subdomain=none clears it.
     const urlParams = new URLSearchParams(window.location.search);
-    const allowed = ['admin', 'chair', 'debate', 'vibe', 'research'];
+    const allowed = ['admin', 'chair', 'debate', 'vibe', 'research', 'team'];
     let forcedSubdomain = urlParams.get('subdomain');
     try {
       if (forcedSubdomain === 'none') sessionStorage.removeItem('forced-subdomain');
@@ -49,6 +49,11 @@ export const useSubdomain = (): Subdomain => {
     // only /apply and the sign-in return pages reach this app (middleware.js).
     if (hostname.startsWith('research.')) {
       return 'research';
+    }
+
+    // Turon team page — team.turon.one (its admin is team.turon.one/admin)
+    if (hostname.startsWith('team.')) {
+      return 'team';
     }
 
     return 'none';

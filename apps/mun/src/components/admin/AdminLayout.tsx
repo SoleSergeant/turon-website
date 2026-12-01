@@ -6,6 +6,8 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { adminPath } from '@/lib/adminPath';
 import { getCurrentSeason } from '@/lib/season';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
+import TeamAdminLayout from '@/components/team/TeamAdminLayout';
+import { useSubdomain } from '@/hooks/use-subdomain';
 import ViewAsDialog from '@/components/admin/ViewAsDialog';
 import { confirmLeave } from '@/hooks/useUnsavedChanges';
 import {
@@ -61,7 +63,7 @@ interface AdminLayoutProps {
   title: string;
 }
 
-const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
+const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [viewAsOpen, setViewAsOpen] = useState(false);
   const location = useLocation();
@@ -416,5 +418,12 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
     </div>
   );
 };
+
+/**
+ * team.turon.one/admin reuses the application and team pages with its own
+ * small shell (TeamAdminLayout); everywhere else it's the full admin panel.
+ */
+const AdminLayout: React.FC<AdminLayoutProps> = props =>
+  useSubdomain() === 'team' ? <TeamAdminLayout {...props} /> : <FullAdminLayout {...props} />;
 
 export default AdminLayout;

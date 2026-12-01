@@ -5,10 +5,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { UsersRound, Plus, Pencil, Trash2, EyeOff, Upload, Loader2, ExternalLink, RotateCcw } from 'lucide-react';
 import { photoStyle, type TeamMember } from '@/lib/teamPhoto';
-
-const SUGGESTED_TEAMS = ['Secretariat', 'Academics', 'Logistics', 'Media', 'Contributors'];
+import { TEAM_GROUP_KEYS } from '@/components/team/teamGroups';
+import { TEAM_URL } from '@/lib/domains';
 const CENTRED = { photo_x: 50, photo_y: 50, photo_zoom: 1 };
-const blank = (team = 'Secretariat'): TeamMember =>
+const blank = (team = 'TuronMUN'): TeamMember =>
   ({ name: '', role: '', team, photo_url: null, link_url: '', sort_order: 0, is_visible: true, is_past: false, ...CENTRED });
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -106,9 +106,9 @@ const AdminTeam = () => {
   };
   useEffect(() => { fetchAll(); }, []);
 
-  // Secretariat first, matching the public page.
-  const teams = Array.from(new Set(members.map(m => m.team)))
-    .sort((a, b) => Number(b.trim().toLowerCase() === 'secretariat') - Number(a.trim().toLowerCase() === 'secretariat'));
+  // The page's groups in page order, then any older group names still in use.
+  const used = Array.from(new Set(members.map(m => m.team)));
+  const teams = [...TEAM_GROUP_KEYS.filter(k => used.includes(k)), ...used.filter(k => !TEAM_GROUP_KEYS.includes(k))];
   const set = (patch: Partial<TeamMember>) => setDraft(d => (d ? { ...d, ...patch } : d));
 
   const uploadPhoto = async (file: File | undefined) => {
@@ -131,7 +131,7 @@ const AdminTeam = () => {
     const row = {
       name: draft.name.trim(),
       role: draft.role?.trim() || null,
-      team: draft.team.trim() || 'Secretariat',
+      team: draft.team.trim() || 'TuronMUN',
       photo_url: draft.photo_url || null,
       link_url: draft.link_url?.trim() || null,
       sort_order: Number(draft.sort_order) || 0,
@@ -156,7 +156,7 @@ const AdminTeam = () => {
   };
 
   const remove = async (m: TeamMember) => {
-    if (!(await confirmAction(`Remove ${m.name} from the Team page?`, { danger: true }))) return;
+    if (!(await confirmAction(`Remove ${m.name} from the team page?`, { danger: true }))) return;
     const { error } = await supabase.from('team_members').delete().eq('id', m.id);
     if (error) { fail('Could not remove', error); return; }
     setMembers(prev => prev.filter(x => x.id !== m.id));
@@ -167,9 +167,9 @@ const AdminTeam = () => {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <p className="text-gray-600">
-            People on the public <a href="https://www.turonmun.com/team" target="_blank" rel="noreferrer" className="text-panel-600 underline">Team page</a>, grouped by team. Lower order numbers come first.
+            People on <a href={TEAM_URL} target="_blank" rel="noreferrer" className="text-panel-600 underline">{TEAM_URL.replace('https://', '')}</a>, grouped as on the page. Lower order numbers come first (put the President and each Project Lead first).
           </p>
-          <button onClick={() => setDraft(blank(teams[0]))} className="flex items-center gap-2 px-3 py-2 bg-panel-600 text-white rounded-lg text-sm hover:bg-panel-700">
+          <button onClick={() => setDraft(blank())} className="flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2 bg-panel-600 text-white rounded-lg text-sm hover:bg-panel-700">
             <Plus className="h-4 w-4" /> Add person
           </button>
         </div>
@@ -184,14 +184,13 @@ const AdminTeam = () => {
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium text-gray-700">Role</span>
-                <input className={input} value={draft.role || ''} placeholder="e.g. Secretary-General" onChange={e => set({ role: e.target.value })} />
+                <input className={input} value={draft.role || ''} placeholder={draft.is_past ? 'e.g. Project Lead, TuronMUN · 2025' : 'e.g. Director of Media, Project Lead, Team member'} onChange={e => set({ role: e.target.value })} />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="font-medium text-gray-700">Team</span>
-                <input className={input} list="team-names" value={draft.team} onChange={e => set({ team: e.target.value })} />
-                <datalist id="team-names">
-                  {Array.from(new Set([...teams, ...SUGGESTED_TEAMS])).map(t => <option key={t} value={t} />)}
-                </datalist>
+                <span className="font-medium text-gray-700">Group</span>
+                <select className={input} value={draft.team} onChange={e => set({ team: e.target.value })}>
+                  {Array.from(new Set([...TEAM_GROUP_KEYS, draft.team])).map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium text-gray-700">Link (optional)</span>
@@ -207,7 +206,7 @@ const AdminTeam = () => {
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={draft.is_past} onChange={e => set({ is_past: e.target.checked })} />
-                <span className="text-gray-700">Past member (listed under "Past Members" at the bottom)</span>
+                <span className="text-gray-700">Former member (shown under "Contributed"; write the year in the role)</span>
               </label>
             </div>
             {draft.photo_url && <PhotoFramer m={draft} onChange={set} />}
@@ -252,7 +251,7 @@ const AdminTeam = () => {
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-gray-900 truncate flex items-center gap-2">
                         {m.name}
-                        {m.is_past && <span className="text-[11px] font-semibold uppercase text-amber-700 bg-amber-50 rounded px-1.5">Past</span>}
+                        {m.is_past && <span className="text-xs font-medium text-amber-800 bg-amber-50 rounded px-1.5">Former</span>}
                         {!m.is_visible && <EyeOff className="h-3.5 w-3.5 text-gray-400" aria-label="Hidden" />}
                         {m.link_url && <ExternalLink className="h-3.5 w-3.5 text-gray-400" aria-label="Has link" />}
                       </p>

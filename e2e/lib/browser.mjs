@@ -18,7 +18,7 @@ export const SHOTS = join(HERE, '../.state/shots');
 mkdirSync(SHOTS, { recursive: true });
 
 const HOSTS = ['turon.one', 'www.turon.one', 'mun.turon.one', 'admin.turon.one', 'chair.turon.one', 'debat.turon.one',
-  'vibe.turon.one', 'research.turon.one', 'api.turon.test', 'turon-website-git-test.vercel.app'];
+  'vibe.turon.one', 'research.turon.one', 'team.turon.one', 'api.turon.test', 'turon-website-git-test.vercel.app'];
 
 let server, browser;
 export async function launch() {
