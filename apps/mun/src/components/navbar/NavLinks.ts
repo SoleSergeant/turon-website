@@ -1,4 +1,5 @@
 import { usePastSeasons } from '@/content/seasons';
+import { usePublicPages } from '@/hooks/usePublicPages';
 
 export const navLinks = [
   { name: 'Home', path: '/' },
@@ -24,7 +25,17 @@ export const navLinks = [
 /** Menu links, with the Past Conferences dropdown built from the season list. */
 export function useNavLinks() {
   const seasons = usePastSeasons();
-  return navLinks.map(link =>
+  const pages = usePublicPages();
+  // Pages that have nothing public yet stay out of the menu.
+  const hidden = new Set<string>([
+    ...(pages.team ? [] : ['/team']),
+    ...(pages.schedule ? [] : ['/schedule']),
+    ...(pages.awards ? [] : ['/awards']),
+  ]);
+  return navLinks
+    .filter(link => !hidden.has(link.path))
+    .map(link => (link.dropdownItems?.length ? { ...link, dropdownItems: link.dropdownItems.filter(i => !hidden.has(i.path)) } : link))
+    .map(link =>
     link.name === 'Past Conferences'
       ? {
           ...link,

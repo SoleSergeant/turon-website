@@ -15,7 +15,7 @@ const cases = [
   ['turon.one', '/', 200, '/hub/index.html', 'strict', false],
   ['www.turon.one', '/', 200, '/hub/index.html', 'strict', false],
   ['turon.one', '/assets/app.js', 200, '/hub/assets/app.js', 'strict', false],
-  ['turon.one', '/missing', 404, '/hub/404.html', 'strict', false],
+  ['turon.one', '/missing', 404, '/404.html', 'strict', false], // root 404.html = the hub's 404 page, real 404 status
   ['turon.one', '/go/mun', 307, 'https://mun.turon.one/', 'strict', false],
   ['turon.one', '/go/mun-apply', 307, 'https://mun.turon.one/register', 'strict', false],
   ['turon.one', '/go/debat', 307, 'https://debat.turon.one/', 'strict', false],
@@ -34,7 +34,8 @@ const cases = [
   ['research.turon.one', '/research/assets/research.css', 200, '/research/assets/research.css', 'strict', false],
   ['research.turon.one', '/apply', 200, '/research-app/index.html', 'app', false],
   ['research.turon.one', '/auth/callback', 200, '/research-app/index.html', 'app', false],
-  ['research.turon.one', '/missing', 404, '/research/404.html', 'strict', false],
+  // Vercel rewrites answer 200; the page carries <meta name="robots" content="noindex">
+  ['research.turon.one', '/missing', 200, '/research/404.html', 'strict', false],
   // Retired test addresses
   ['turon-website-roan.vercel.app', '/', 308, 'https://turon.one/', null, true],
   ['turon-website-roan.vercel.app', '/mun?subdomain=admin', 308, 'https://admin.turon.one/', null, true],

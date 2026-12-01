@@ -12,4 +12,7 @@ cpSync('apps/hub', 'dist/hub', {
   filter: (src) => !/[\/]vercel\.json$/.test(src),
 });
 cpSync('apps/research', 'dist/research', { recursive: true });
+// Vercel answers a path that matches no file and no rewrite with the root 404.html and a real
+// 404 status (a rewrite to a 404 page answers 200). Only missing hub pages end up there.
+cpSync('apps/hub/404.html', 'dist/404.html');
 console.log('assemble: dist/ (MUN app) + dist/hub/ (hub) + dist/research/ ready');

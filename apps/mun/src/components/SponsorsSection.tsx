@@ -58,7 +58,12 @@ const SponsorsSection = () => {
                 style={{ gap: `${SLIDE_GAP_PX}px`, animation: `marquee ${MARQUEE_DURATION_S}s linear infinite`, animationPlayState: paused ? 'paused' : 'running' }}
               >
                 {marqueeItems.map((logo, idx) => (
-                  <div key={`${logo.name}-${idx}`} className="min-w-0 flex-[0_0_70%] sm:flex-[0_0_40%] md:flex-[0_0_28%] lg:flex-[0_0_20%]">
+                  <div
+                    key={`${logo.name}-${idx}`}
+                    // The list is drawn twice for the endless scroll: hide the copy from screen readers
+                    aria-hidden={idx >= sponsorLogos.length || undefined}
+                    className="min-w-0 flex-[0_0_70%] sm:flex-[0_0_40%] md:flex-[0_0_28%] lg:flex-[0_0_20%]"
+                  >
                     <motion.a
                       href={logo.url || undefined}
                       target={logo.url ? '_blank' : undefined}
@@ -82,6 +87,9 @@ const SponsorsSection = () => {
                           />
                         </motion.div>
                       </div>
+                      <p className="mt-3 text-center text-sm font-medium leading-snug text-white/80 group-hover:text-white">
+                        {logo.name}
+                      </p>
                     </motion.a>
                   </div>
                 ))}

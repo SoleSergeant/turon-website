@@ -97,6 +97,7 @@ const MyHistory = lazy(() => import("./pages/dashboard/MyHistory"));
 // Chair dashboard
 // Turon Debate (debat.turonmun.com)
 const DebateLanding = lazy(() => import("./pages/debate/DebateLanding"));
+const SiteNotFound = lazy(() => import("./components/SiteNotFound"));
 const DebateLogin = lazy(() => import("./pages/debate/DebateLogin"));
 const DebateRegister = lazy(() => import("./pages/debate/DebateRegister"));
 // Vibe Turon (vibe.turon.one)
@@ -316,7 +317,7 @@ const App = () => {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/register" element={<DebateRegister />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<SiteNotFound name="Turon Debate" buttonClass="bg-debate-maroon hover:opacity-90 focus-visible:outline-debate-maroon" />} />
         </Routes>
       );
     }
@@ -328,7 +329,7 @@ const App = () => {
           <Route path="/apply" element={<VibeApply />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<SiteNotFound name="Vibe Turon" buttonClass="bg-vibe-navy hover:bg-vibe-navy-800 focus-visible:outline-vibe-navy" />} />
         </Routes>
       );
     }

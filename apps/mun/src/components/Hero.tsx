@@ -34,6 +34,8 @@ const Hero = () => {
     { icon: Users,    label: 'Delegates', value: season.delegates_text },
   ];
   const announced = details.filter(d => !isUnknown(d.value));
+  // While delegate applications are closed, "Apply" would promise a form that isn't there.
+  const applyLabel = delegateClosed ? 'Applications open soon' : null;
   const subtitle = season.subtitle && season.subtitle.replace(/[!.]/g, '').toLowerCase() !== (season.badge_label || '').replace(/[!.]/g, '').toLowerCase()
     ? season.subtitle : null;
 
@@ -62,7 +64,7 @@ const Hero = () => {
 
             <div className="flex flex-wrap gap-3">
               <CustomButton to="/register" variant="accent" size="lg" className="group w-full sm:w-auto">
-                {hero.apply_button}
+                {applyLabel ?? hero.apply_button}
                 <ChevronRight className="transition-transform group-hover:translate-x-1" size={16} />
               </CustomButton>
               <CustomButton
@@ -112,7 +114,7 @@ const Hero = () => {
                 to="/register"
                 className="mt-5 block w-full rounded-lg border border-gold-400/50 px-4 py-3 text-center text-sm font-semibold text-gold-300 transition-colors hover:bg-gold-400/10"
               >
-                {season.apply_label}
+                {applyLabel ?? season.apply_label}
               </Link>
               <Link to="/past-conferences" className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-white/50 transition-colors hover:text-gold-400">
                 Past seasons <ChevronRight size={12} />
