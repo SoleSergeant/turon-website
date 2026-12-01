@@ -126,16 +126,16 @@ export async function renderCertificate(row: CertificateRow, design: Certificate
   return canvas;
 }
 
-const fileName = (row: CertificateRow) =>
-  `TuronMUN certificate - ${row.full_name.trim()} - ${row.event}`.replace(/[\\/:*?"<>|]+/g, '-') + '.png';
+export const certificateFileName = (row: CertificateRow) =>
+  `${certificateText(row).isDebate ? 'Turon Debate' : 'TuronMUN'} certificate - ${row.full_name.trim()} - ${row.event}`.replace(/[\\/:*?"<>|]+/g, '-') + '.png';
 
-export async function downloadCertificate(row: CertificateRow, design: CertificateDesign) {
-  const canvas = await renderCertificate(row, design);
+export async function downloadCertificate(row: CertificateRow, design: CertificateDesign, canvas?: HTMLCanvasElement) {
+  canvas ??= await renderCertificate(row, design);
   const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/png'));
   if (!blob) throw new Error('Could not create the image');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = fileName(row);
+  a.download = certificateFileName(row);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }

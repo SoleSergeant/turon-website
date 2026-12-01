@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ROLE_LABEL, type Participation } from '@/lib/participations';
 
-/** Every TuronMUN event this account took part in, newest first. */
+/** Every TuronMUN / Turon Debate event this account took part in, newest first. */
 export default function MyHistory() {
   const { user } = useAuth();
   const [rows, setRows] = useState<Participation[] | null>(null);
@@ -46,8 +46,8 @@ export default function MyHistory() {
         <h1 className="desk-title">My history</h1>
         <p className="text-desk-muted">
           {rows && rows.length > 0
-            ? `${rows.length} ${rows.length === 1 ? 'event' : 'events'} with TuronMUN${awards ? `, ${awards} ${awards === 1 ? 'award' : 'awards'}` : ''}`
-            : 'Your TuronMUN conferences, roles and awards'}
+            ? `${rows.length} ${rows.length === 1 ? 'event' : 'events'} with Turon${awards ? `, ${awards} ${awards === 1 ? 'award' : 'awards'}` : ''}`
+            : 'Your conferences, debates, roles and awards'}
         </p>
       </div>
 
