@@ -106,6 +106,9 @@ const VibeApply = lazy(() => import("./pages/vibe/VibeApply"));
 const TeamHome = lazy(() => import("./pages/team/TeamHome"));
 const TeamApply = lazy(() => import("./pages/team/TeamApply"));
 const TeamAdminGate = lazy(() => import("./components/team/TeamAdminGate"));
+const TeamDashboard = lazy(() => import("./pages/team/TeamDashboard"));
+const TeamLetter = lazy(() => import("./pages/team/TeamLetter"));
+const TeamVerify = lazy(() => import("./pages/team/TeamVerify"));
 // Turon Research apply form (research.turon.one/apply)
 const ResearchApply = lazy(() => import("./pages/research/ResearchApply"));
 
@@ -346,7 +349,13 @@ const App = () => {
       return (
         <Routes>
           <Route path="/" element={<TeamHome />} />
+          {/* Preview addresses serve the hub at "/": the team page is also at /team there (with ?subdomain=team). */}
+          <Route path="/team" element={<TeamHome />} />
           <Route path="/apply" element={<TeamApply />} />
+          <Route path="/dashboard" element={<TeamDashboard />} />
+          <Route path="/dashboard/letter" element={<TeamLetter />} />
+          <Route path="/verify" element={<TeamVerify />} />
+          <Route path="/verify/:code" element={<TeamVerify />} />
           <Route path="/admin" element={teamAdmin('/admin', <ProgramApplications project="team" />)} />
           <Route path="/admin/form" element={teamAdmin('/admin/form', <ProgramRoundSettings project="team" />)} />
           <Route path="/admin/people" element={teamAdmin('/admin/people', <AdminTeam />)} />

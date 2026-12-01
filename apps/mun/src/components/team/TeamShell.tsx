@@ -48,7 +48,10 @@ export const TeamFooter = () => (
         <TeamMark className="h-6 w-6" />
         <span><span className="font-semibold">Turon</span> · Fergana, Uzbekistan</span>
       </p>
-      <a href="https://turon.one" className="inline-flex min-h-[44px] items-center rounded text-[#C9D6F5] underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6A81C]">turon.one</a>
+      <div className="flex flex-wrap items-center gap-x-5">
+        <Link to="/dashboard" className="inline-flex min-h-[44px] items-center rounded text-[#C9D6F5] underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6A81C]">Team dashboard</Link>
+        <a href="https://turon.one" className="inline-flex min-h-[44px] items-center rounded text-[#C9D6F5] underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6A81C]">turon.one</a>
+      </div>
     </div>
   </footer>
 );
