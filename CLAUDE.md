@@ -14,6 +14,7 @@ Mission: bring quality opportunities to regional youth so they don't have to lea
 - **Team members**: per project, under its Project Lead.
 - **Volunteers**: one pool for the whole ecosystem, not tied to a project.
 - This is the people structure for a new public page, **team.turon.one** (planned 2026-12-01). It is not an admin-panel structure; don't map it onto the admin levels.
+- **team.turon.one plan (decided 2026-12-01, being designed):** shows Leadership (President + Directors), project teams (Lead + members), Volunteers, Contributed (former members), and a "Join the team" button. The Team page leaves the MUN app (mun.turon.one/team and its admin page on admin.turon.one); editing the team and the join applications live at **team.turon.one/admin**, Owner account sign-in. Applicants choose their role on the form; the form is editable; one list of all applications with a decision per applicant. Team members get a dashboard later (ideas not settled yet). Design: concept **C · Directory** on the "Team Page Concepts" canvas (https://claude.ai/artifact/ECsHTuxLTRGbpSM8ExH4yd): team-first hero (headline, counts, wall of faces or group photo), tabs filtering a photo-card grid, Leadership as the first group, former members in greyscale.
 
 ## Rules from the user
 - **Never change the `SoleSergeant/turonmun` repo** (or its Vercel project / Supabase). Copy code from it into this repo when needed.
