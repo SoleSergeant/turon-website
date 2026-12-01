@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, Globe, Flag, Search, Download, FileText, X } from 'lucide-react';
+import { Search, Download, X } from 'lucide-react';
+import { Empty, Flag as FlagImg, Loading } from '@/components/desk/Desk';
 import { useOutletContext } from 'react-router-dom';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 
@@ -58,188 +59,100 @@ export default function ChairDelegates() {
 
   if (loading) {
     return (
-      <div className="text-center py-12">
-        <div className="animate-spin w-8 h-8 border-4 border-gold-400 border-t-transparent rounded-full mx-auto mb-4"></div>
-        <p className="text-white/60">Loading delegates...</p>
-      </div>
+      <Loading label="Loading delegates…" />
     );
   }
 
+  const total = assignedDelegates?.length || 0;
+  const papersIn = (positionPapers?.filter(p => p.status && p.status !== 'draft').length || 0);
+  const arrived = (assignedDelegates || []).filter(d => d.checked_in_at).length;
+  const sorted = [...filteredDelegates].sort((x, y) => (x.assigned_country || 'zzz').localeCompare(y.assigned_country || 'zzz') || (x.full_name || '').localeCompare(y.full_name || ''));
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-white/70">
-            {filteredDelegates.length} delegate{filteredDelegates.length !== 1 ? 's' : ''} assigned to your committee
-          </p>
-        </div>
-        <button
-          onClick={handleExport}
-          disabled={!assignedDelegates?.length}
-          className="disabled:opacity-50 flex items-center gap-2 px-4 py-2 bg-gold-400 hover:bg-gold-300 text-diplomatic-950 font-semibold rounded-lg transition-colors"
-        >
-          <Download className="w-4 h-4" />
-          Export List
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="mr-auto text-desk-ink2">
+          {total ? <>{total} seated, {arrived} checked in, {papersIn} position paper{papersIn === 1 ? '' : 's'} in.</> : 'Nobody is seated in your committee yet.'}
+        </p>
+        <button onClick={handleExport} disabled={!total} className="desk-btn-quiet">
+          <Download className="h-4 w-4" aria-hidden /> Download list (CSV)
         </button>
       </div>
 
-      {/* Search Bar */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
-        <input
-          type="text"
-          placeholder="Search by name, country or school"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-gold-400"
-        />
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="glass-card p-4 border border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
-              <Users className="w-5 h-5 text-blue-400" />
-            </div>
-            <div>
-              <p className="text-white/60 text-sm">Total Delegates</p>
-              <p className="text-2xl font-bold text-white">{assignedDelegates?.length || 0}</p>
-            </div>
+      <div className="desk-panel overflow-hidden">
+        <div className="border-b border-desk-line p-3 sm:px-4">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-desk-muted" aria-hidden />
+            <label htmlFor="delegate-search" className="sr-only">Search delegates</label>
+            <input id="delegate-search" type="search" placeholder="Name, country or school" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="desk-input pl-9" />
           </div>
         </div>
-        <div className="glass-card p-4 border border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
-              <FileText className="w-5 h-5 text-green-400" />
-            </div>
-            <div>
-              <p className="text-white/60 text-sm">Papers Submitted</p>
-              <p className="text-2xl font-bold text-white">
-                {positionPapers?.filter(p => p.status && p.status !== 'draft').length || 0}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="glass-card p-4 border border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-yellow-500/20 rounded-lg flex items-center justify-center">
-              <FileText className="w-5 h-5 text-yellow-400" />
-            </div>
-            <div>
-              <p className="text-white/60 text-sm">Not submitted yet</p>
-              <p className="text-2xl font-bold text-white">
-                {(assignedDelegates?.length || 0) - (positionPapers?.filter(p => p.status && p.status !== 'draft').length || 0)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Delegates List */}
-      {filteredDelegates.length === 0 ? (
-        <div className="glass-card p-12 text-center border border-white/10">
-          <Users className="w-16 h-16 text-white/20 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">
-            {searchTerm ? 'No delegates found' : 'No delegates assigned yet'}
-          </h3>
-          <p className="text-white/60">
-            {searchTerm
-              ? 'Try adjusting your search terms'
-              : 'Delegates will appear here once they are assigned to your committee'}
+        {sorted.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-desk-muted">
+            {searchTerm ? 'No delegate matches that search.' : 'Delegates appear here once the Secretariat seats them in your committee.'}
           </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {filteredDelegates.map((delegate, index) => {
-            const positionPaper = getDelegatePositionPaper(delegate.id);
-            const hasPaper = !!positionPaper;
-            const rawStatus = positionPaper?.status || 'not_submitted';
-            // Normalise: anything past draft (submitted/reviewed/approved/needs_revision) = done
-            const paperStatus =
-              rawStatus === 'draft' ? 'draft'
-              : rawStatus === 'not_submitted' ? 'not_submitted'
-              : 'submitted';
-
-            return (
-              <motion.div
-                key={delegate.id}
-                className="glass-card p-6 border border-white/10 hover:border-gold-400/30 transition-all"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 shrink-0 bg-gradient-to-br from-gold-400 to-gold-500 rounded-full flex items-center justify-center text-diplomatic-950 font-bold" aria-hidden>
-                      {delegate.full_name?.charAt(0) || 'D'}
-                    </div>
-                    <h3 className="text-lg font-semibold text-white truncate">{delegate.full_name}</h3>
-                  </div>
-                  {hasPaper && (
-                    <button
-                      onClick={() => setViewingPaper(positionPaper)}
-                      className="shrink-0 px-4 py-2 bg-gold-500/20 hover:bg-gold-500/30 text-gold-400 rounded-lg transition-colors text-sm font-medium"
-                    >
-                      View Paper
-                    </button>
-                  )}
-                </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                      <div>
-                        <p className="text-white/60 text-xs mb-1">Institution</p>
-                        <p className="text-white text-sm flex items-center gap-1">
-                          <Globe className="w-3 h-3" />
-                          {delegate.institution}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-white/60 text-xs mb-1">Country</p>
-                        <p className="text-white text-sm flex items-center gap-1">
-                          <Flag className="w-3 h-3" />
-                          {delegate.assigned_country || 'Not assigned yet'}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-white/60 text-xs mb-1">Position Paper</p>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${paperStatus === 'submitted'
-                            ? 'bg-green-500/20 text-green-400'
-                            : paperStatus === 'draft'
-                              ? 'bg-yellow-500/20 text-yellow-400'
-                              : 'bg-red-500/20 text-red-400'
-                            }`}
-                        >
-                          {paperStatus === 'submitted' ? '✓ Submitted' : paperStatus === 'draft' ? '⏳ Draft' : '✗ Not Submitted'}
-                        </span>
-                      </div>
-                    </div>
-              </motion.div>
-            );
-          })}
-        </div>
-      )}
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[0.9375rem]">
+              <thead className="bg-desk-paper text-sm text-desk-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-medium sm:pl-5">Country</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Delegate</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">School</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Arrived</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium sm:pr-5">Position paper</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-desk-line">
+                {sorted.map(delegate => {
+                  const paper = getDelegatePositionPaper(delegate.id);
+                  const st = !paper ? 'none' : paper.status === 'draft' ? 'draft' : 'in';
+                  return (
+                    <tr key={delegate.id}>
+                      <td className="px-4 py-3 sm:pl-5">
+                        <span className="flex items-center gap-2.5"><FlagImg country={delegate.assigned_country} />
+                          <span className={delegate.assigned_country ? 'font-medium' : 'text-desk-muted'}>{delegate.assigned_country || 'Not allocated'}</span></span>
+                      </td>
+                      <td className="px-4 py-3">{delegate.full_name}</td>
+                      <td className="px-4 py-3 text-desk-ink2">{delegate.institution || '—'}</td>
+                      <td className="px-4 py-3">{delegate.checked_in_at
+                        ? <span className="text-desk-pass">{new Date(delegate.checked_in_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+                        : <span className="text-desk-muted">Not yet</span>}</td>
+                      <td className="px-4 py-3 sm:pr-5">
+                        {st === 'in' ? (
+                          <button onClick={() => setViewingPaper(paper)} className="font-medium text-desk-navy hover:underline">Submitted, open</button>
+                        ) : st === 'draft' ? <span className="text-desk-gold-ink">Draft</span> : <span className="text-desk-muted">Not submitted</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* Paper viewer modal */}
       <AnimatePresence>
         {viewingPaper && (
           <motion.div
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+           
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={() => setViewingPaper(null)}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-diplomatic-900 border border-white/20 rounded-2xl p-6 w-full max-w-3xl max-h-[85vh] flex flex-col"
+              className="bg-white border border-desk-line rounded-2xl p-6 w-full max-w-3xl max-h-[85vh] flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-white">Position Paper</h3>
-                  <p className="text-xs text-white/40 mt-0.5">
+                  <h3 className="text-lg font-bold text-desk-ink">Position paper</h3>
+                  <p className="text-xs text-desk-muted mt-0.5">
                     {assignedDelegates.find(d => d.id === viewingPaper.application_id)?.full_name || 'Delegate'}
                   </p>
                 </div>
@@ -249,14 +162,14 @@ export default function ChairDelegates() {
                       href={safeHref(viewingPaper.file_url)}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-1.5 bg-gold-400/20 text-gold-400 rounded-lg text-xs font-bold hover:bg-gold-400/30 transition-colors"
+                      className="px-3 py-1.5 bg-desk-gold-wash text-desk-gold-ink rounded-lg text-xs font-bold hover:bg-desk-gold-wash transition-colors"
                     >
-                      Open PDF
+                      Open file
                     </a>
                   )}
                   <button
                     onClick={() => setViewingPaper(null)}
-                    className="p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                    className="p-2 text-desk-muted hover:text-desk-ink hover:bg-desk-wash rounded-lg transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -264,12 +177,12 @@ export default function ChairDelegates() {
               </div>
               <div className="flex-1 overflow-y-auto">
                 {viewingPaper.content ? (
-                  <pre className="text-white/80 text-sm whitespace-pre-wrap font-sans leading-relaxed">
+                  <pre className="text-desk-ink2 text-sm whitespace-pre-wrap font-sans leading-relaxed">
                     {viewingPaper.content}
                   </pre>
                 ) : (
-                  <p className="text-white/40 text-sm italic text-center py-8">
-                    No text content — delegate submitted a PDF file.
+                  <p className="text-desk-muted text-sm italic text-center py-8">
+                    This paper was uploaded as a file. Use Open file above.
                   </p>
                 )}
               </div>

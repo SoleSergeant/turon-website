@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Trophy, Lock, Save, Loader2 } from 'lucide-react';
+import { Lock, Save, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
 export const AWARD_DEFS = [
-  { key: 'best_delegate', label: 'Best Delegate', color: 'text-gold-400' },
-  { key: 'best_speaker', label: 'Best Speaker', color: 'text-gold-400' },
-  { key: 'honorable_mention', label: 'Honorable Mention', color: 'text-gold-400' },
+  { key: 'best_delegate', label: 'Best Delegate', color: 'text-desk-gold-ink' },
+  { key: 'best_speaker', label: 'Best Speaker', color: 'text-desk-gold-ink' },
+  { key: 'honorable_mention', label: 'Honorable Mention', color: 'text-desk-gold-ink' },
 ];
 
 interface Ctx {
@@ -102,36 +102,30 @@ export default function ChairAwards() {
   };
 
   if (loading || loadingData) {
-    return <div className="flex items-center justify-center min-h-64"><p className="text-white/60">Loading…</p></div>;
+    return <div className="flex items-center justify-center min-h-64"><p className="text-desk-muted">Loading…</p></div>;
   }
 
   return (
-    <motion.div className="space-y-6" animate={{ opacity: 1 }}>
-      <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Trophy className="w-6 h-6 text-gold-400" /> Committee Awards
-        </h2>
-        <p className="text-white/60 mt-1">Select the award winners for your committee.</p>
-      </div>
+    <motion.div className="space-y-6">
 
       {locked && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-400/30 text-amber-300 text-sm">
-          <Lock className="w-4 h-4" /> Awards are locked by the organizers — selections can no longer be changed.
+        <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-desk-gold-wash border border-desk-gold text-desk-gold-ink text-sm">
+          <Lock className="w-4 h-4" /> The Secretariat has locked awards, so picks can no longer be changed.
         </div>
       )}
 
       {committees.length === 0 && (
-        <div className="glass-card p-12 text-center border border-white/10">
-          <p className="text-white/50">You aren't assigned to a committee yet.</p>
+        <div className="desk-panel p-12 text-center border border-desk-line">
+          <p className="text-desk-muted">You aren't assigned to a committee yet.</p>
         </div>
       )}
 
       {committees.map((committee: any) => {
         const dels = delegatesFor(committee.id);
         return (
-          <div key={committee.id} className="glass-card p-6 border border-white/10">
-            <h3 className="text-lg font-semibold text-white mb-1">{committee.name}</h3>
-            <p className="text-white/70 text-xs mb-5">{dels.length} delegate{dels.length === 1 ? '' : 's'}</p>
+          <div key={committee.id} className="desk-panel p-6 border border-desk-line">
+            <h3 className="text-lg font-semibold text-desk-ink mb-1">{committee.name}</h3>
+            <p className="text-desk-ink2 text-xs mb-5">{dels.length} delegate{dels.length === 1 ? '' : 's'}</p>
 
             <div className="space-y-4">
               {AWARD_DEFS.map((def) => {
@@ -151,11 +145,11 @@ export default function ChairAwards() {
                       disabled={locked}
                       value={value}
                       onChange={(e) => setPicks(prev => ({ ...prev, [key]: e.target.value }))}
-                      className="flex-1 bg-diplomatic-900 text-white border border-white/20 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-gold-400 disabled:opacity-50"
+                      className="flex-1 bg-white text-desk-ink border border-desk-line rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-gold-400 disabled:opacity-50"
                     >
-                      <option value="" className="bg-diplomatic-900">— None —</option>
+                      <option value="" className="bg-white">— None —</option>
                       {options.map((d: any) => (
-                        <option key={d.id} value={d.id} className="bg-diplomatic-900">{labelFor(d)}</option>
+                        <option key={d.id} value={d.id} className="bg-white">{labelFor(d)}</option>
                       ))}
                     </select>
                   </div>
@@ -168,7 +162,7 @@ export default function ChairAwards() {
                 <button
                   onClick={() => saveCommittee(committee.id)}
                   disabled={saving === committee.id}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-gold-400 hover:bg-gold-300 text-diplomatic-950 rounded-lg font-semibold disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-desk-gold hover:bg-[#FFB733] text-desk-deep rounded-lg font-semibold disabled:opacity-50 transition-colors"
                 >
                   {saving === committee.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   Save Awards

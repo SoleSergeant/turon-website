@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Shield, Clock, CheckCircle2, XCircle, ArrowRight, LogOut, Send, ExternalLink } from 'lucide-react';
+import { Clock, CheckCircle2, XCircle, LogOut, Send, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useContent } from '@/content/store';
 
@@ -86,8 +85,8 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-diplomatic-900 via-diplomatic-800 to-diplomatic-700">
-        <div className="text-white/70 text-sm">Loading…</div>
+      <div className="desk min-h-screen flex items-center justify-center">
+        <div className="text-desk-ink2 text-sm">Loading…</div>
       </div>
     );
   }
@@ -98,46 +97,38 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
   const status = application?.status || 'pending';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-diplomatic-900 via-diplomatic-800 to-diplomatic-700 px-4 py-12 flex items-start justify-center">
+    <div className="desk min-h-screen px-4 py-12 flex items-start justify-center">
       <div className="w-full max-w-2xl space-y-6">
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-white/70 hover:text-white text-sm">
+          <Link to="/" className="flex items-center gap-2 text-desk-ink2 hover:text-desk-ink text-sm">
             ← Back to site
           </Link>
-          <button onClick={handleSignOut} className="flex items-center gap-1.5 text-white/60 hover:text-white text-sm">
+          <button onClick={handleSignOut} className="flex items-center gap-1.5 text-desk-muted hover:text-desk-ink text-sm">
             <LogOut className="h-4 w-4" /> Sign out
           </button>
         </div>
 
-        <motion.div
-          animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-8 border border-white/15 text-center"
-        >
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-purple-500/20 border border-purple-400/30 mb-4">
-            <Shield className="h-8 w-8 text-purple-300" />
-          </div>
-          <h1 className="text-2xl md:text-3xl font-display font-bold text-white mb-1">
+        <div className="desk-panel p-6 sm:p-8">
+          <p className="text-sm text-desk-muted">Chair application</p>
+          <h1 className="desk-title mb-6">
             {application?.full_name || userEmail}
           </h1>
-          <p className="text-purple-300 text-sm font-semibold uppercase tracking-widest mb-6">
-            Chair Application
-          </p>
 
           {/* State 1 — assigned: live chair dashboard available */}
           {isAssigned && (
-            <div className="space-y-4">
-              <div className="px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-left flex items-start gap-3">
+            <div className="space-y-4 text-left">
+              <div className="px-4 py-3 rounded-xl bg-desk-pass-wash border border-desk-pass/30 text-desk-pass text-left flex items-start gap-3">
                 <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-bold">You're confirmed as {admin?.role === 'co_chair' ? 'Co-Chair' : 'Chair'} of {admin?.committee?.name || 'your committee'}.</p>
-                  <p className="text-xs text-emerald-200/80 mt-1">Use the Chair Dashboard to manage delegates, review position papers, run sessions, and pick award winners.</p>
+                  <p className="text-xs text-desk-ink2 mt-1">Use the Chair Dashboard to manage delegates, review position papers, run sessions, and pick award winners.</p>
                 </div>
               </div>
               <Link
                 to="/chair-dashboard"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gold-500 hover:bg-gold-600 text-diplomatic-950 font-bold rounded-xl transition-colors"
+                className="desk-btn-primary"
               >
-                Open Chair Dashboard <ArrowRight className="h-4 w-4" />
+                Open the chair site
               </Link>
             </div>
           )}
@@ -145,15 +136,15 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
           {/* State 2 — approved but not yet assigned */}
           {!isAssigned && status === 'approved' && (
             <div className="space-y-3 text-left">
-              <div className="px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 flex items-start gap-3">
+              <div className="px-4 py-3 rounded-xl bg-desk-pass-wash border border-desk-pass/30 text-desk-pass flex items-start gap-3">
                 <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-bold">Your application has been approved.</p>
-                  <p className="text-xs text-emerald-200/80 mt-1">We're matching you to a committee. You'll get access to the Chair Dashboard once we assign you. We'll be in touch on Telegram.</p>
+                  <p className="text-xs text-desk-ink2 mt-1">We're matching you to a committee. You'll get access to the Chair Dashboard once we assign you. We'll be in touch on Telegram.</p>
                 </div>
               </div>
-              <p className="text-white/60 text-xs">
-                Preferences: <strong>1.</strong> {application?.committee_preference1 || '—'}{application?.committee_preference2 && <> · <strong>2.</strong> {application.committee_preference2}</>}
+              <p className="text-desk-muted text-xs">
+                Preferences: <strong>1.</strong> {application?.committee_preference1 || '—'}{application?.committee_preference2 && <>, <strong>2.</strong> {application.committee_preference2}</>}
               </p>
             </div>
           )}
@@ -161,18 +152,18 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
           {/* State 3 — pending */}
           {!isAssigned && status === 'pending' && (
             <div className="space-y-3 text-left">
-              <div className="px-4 py-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 flex items-start gap-3">
+              <div className="px-4 py-3 rounded-xl bg-desk-gold-wash border border-desk-gold text-desk-gold-ink flex items-start gap-3">
                 <Clock className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-bold">Your chair application is under review.</p>
-                  <p className="text-xs text-amber-200/80 mt-1">
+                  <p className="text-xs text-desk-ink2 mt-1">
                     Submitted {new Date(application?.created_at || '').toLocaleDateString()} for the <strong>{rolePref}</strong> role.
                     We'll reach out on Telegram with the decision.
                   </p>
                 </div>
               </div>
-              <p className="text-white/50 text-xs">
-                Preferences: <strong>1.</strong> {application?.committee_preference1 || '—'}{application?.committee_preference2 && <> · <strong>2.</strong> {application.committee_preference2}</>}
+              <p className="text-desk-muted text-xs">
+                Preferences: <strong>1.</strong> {application?.committee_preference1 || '—'}{application?.committee_preference2 && <>, <strong>2.</strong> {application.committee_preference2}</>}
               </p>
             </div>
           )}
@@ -180,11 +171,11 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
           {/* State 4 — rejected */}
           {!isAssigned && status === 'rejected' && (
             <div className="space-y-3 text-left">
-              <div className="px-4 py-3 rounded-xl bg-red-500/15 border border-red-400/30 text-red-200 flex items-start gap-3">
+              <div className="px-4 py-3 rounded-xl bg-desk-fail-wash border border-desk-fail/30 text-desk-fail flex items-start gap-3">
                 <XCircle className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-bold">Application not selected this season.</p>
-                  <p className="text-xs text-red-200/80 mt-1">Thank you for applying. We'd love to see you at TuronMUN as a delegate or at a future conference.</p>
+                  <p className="text-xs text-desk-fail mt-1">Thank you for applying. We'd love to see you at TuronMUN as a delegate or at a future conference.</p>
                 </div>
               </div>
             </div>
@@ -193,23 +184,23 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
           {/* State 5 — waitlisted */}
           {!isAssigned && status === 'waitlisted' && (
             <div className="space-y-3 text-left">
-              <div className="px-4 py-3 rounded-xl bg-orange-500/15 border border-orange-400/30 text-orange-200 flex items-start gap-3">
+              <div className="px-4 py-3 rounded-xl bg-desk-gold-wash border border-desk-gold text-desk-ink flex items-start gap-3">
                 <Clock className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-bold">You're on the chair waitlist.</p>
-                  <p className="text-xs text-orange-200/80 mt-1">If a spot opens up, we'll reach out on Telegram.</p>
+                  <p className="text-xs text-desk-ink2 mt-1">If a spot opens up, we'll reach out on Telegram.</p>
                 </div>
               </div>
             </div>
           )}
-        </motion.div>
+        </div>
 
         {/* Contact */}
-        <div className="glass-card p-4 border border-white/10 flex items-center gap-3">
-          <Send className="h-4 w-4 text-gold-400 shrink-0" />
-          <p className="text-white/60 text-sm flex-1">
+        <div className="desk-panel p-4 border border-desk-line flex items-center gap-3">
+          <Send className="h-4 w-4 text-desk-gold-ink shrink-0" />
+          <p className="text-desk-muted text-sm flex-1">
             Questions? Reach our team on{' '}
-            <a href={general.telegram_url} target="_blank" rel="noreferrer" className="text-gold-400 hover:underline inline-flex items-center gap-0.5">
+            <a href={general.telegram_url} target="_blank" rel="noreferrer" className="text-desk-gold-ink hover:underline inline-flex items-center gap-0.5">
               Telegram <ExternalLink className="h-3 w-3" />
             </a>.
           </p>

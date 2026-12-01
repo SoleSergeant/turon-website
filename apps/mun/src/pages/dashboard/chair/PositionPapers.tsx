@@ -1,21 +1,7 @@
+import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  FileText,
-  Download,
-  Eye,
-  Star,
-  MessageSquare,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  Search,
-  Filter,
-  X,
-  Send,
-  Award,
-  TrendingUp
-} from 'lucide-react';
+import { FileText, Download, Eye, Search, X } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -30,21 +16,6 @@ interface PositionPapersProps {
   assignedDelegates: any[];
   submittedPapers: number;
 }
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0 },
-};
 
 export default function ChairPositionPapers() {
   const context = useOutletContext<PositionPapersProps>();
@@ -168,24 +139,24 @@ export default function ChairPositionPapers() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'submitted': return 'bg-blue-500/20 text-blue-400';
-      case 'approved': return 'bg-green-500/20 text-green-400';
-      case 'needs_revision': return 'bg-yellow-500/20 text-yellow-400';
+      case 'submitted': return 'bg-desk-wash text-desk-navy';
+      case 'approved': return 'bg-desk-pass-wash text-desk-pass';
+      case 'needs_revision': return 'bg-desk-gold-wash text-desk-gold-ink';
       default: return 'bg-gray-500/20 text-gray-400';
     }
   };
 
   const getScoreColor = (score: number) => {
-    if (score >= 90) return 'text-green-400';
-    if (score >= 80) return 'text-blue-400';
-    if (score >= 70) return 'text-yellow-400';
-    return 'text-red-400';
+    if (score >= 90) return 'text-desk-pass';
+    if (score >= 80) return 'text-desk-navy';
+    if (score >= 70) return 'text-desk-gold-ink';
+    return 'text-desk-fail';
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-64">
-        <p className="text-white/60">Loading position papers...</p>
+        <p className="text-desk-muted">Loading position papers...</p>
       </div>
     );
   }
@@ -193,62 +164,38 @@ export default function ChairPositionPapers() {
   return (
     <motion.div
       className="space-y-6"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
+     
+     
+     
     >
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <motion.div variants={itemVariants} className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <FileText className="w-8 h-8 text-blue-400" />
-            <TrendingUp className="w-4 h-4 text-green-400" />
-          </div>
-          <h3 className="text-2xl font-bold text-white">{positionPapers.length}</h3>
-          <p className="text-sm text-white/60">Total Papers</p>
-        </motion.div>
-
-        <motion.div variants={itemVariants} className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <CheckCircle className="w-8 h-8 text-green-400" />
-          </div>
-          <h3 className="text-2xl font-bold text-white">{reviewedCount}</h3>
-          <p className="text-sm text-white/60">Reviewed</p>
-        </motion.div>
-
-        <motion.div variants={itemVariants} className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <Clock className="w-8 h-8 text-yellow-400" />
-            <AlertCircle className="w-4 h-4 text-red-400" />
-          </div>
-          <h3 className="text-2xl font-bold text-white">{waitingCount}</h3>
-          <p className="text-sm text-white/60">Waiting for your review</p>
-        </motion.div>
-      </div>
+      <p className="text-desk-ink2">
+        {waitingCount ? <strong className="font-semibold text-desk-ink">{waitingCount} waiting for your review.</strong> : 'Nothing waiting for your review.'}{' '}
+        {reviewedCount} reviewed, {positionPapers.length} in total.
+      </p>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60 z-10 pointer-events-none" aria-hidden />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-desk-muted z-10 pointer-events-none" aria-hidden />
           <input
             type="text"
             aria-label="Search papers or delegates"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search papers or delegates..."
-            className="w-full pl-10 pr-4 py-2 glass-panel text-white placeholder-white/50 border-white/20 focus:border-gold-400/50 focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
+            className="w-full pl-10 pr-4 py-2 desk-panel text-desk-ink placeholder:text-[#6B7A99] border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
           />
         </div>
         <select
           aria-label="Filter by status"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value as any)}
-          className="px-4 py-2 bg-diplomatic-900 text-white border border-white/20 focus:border-gold-400/50 focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
+          className="px-4 py-2 bg-white text-desk-ink border border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
         >
-          <option value="all" className="bg-diplomatic-900">All Status</option>
-          <option value="waiting" className="bg-diplomatic-900">Waiting for review</option>
-          <option value="reviewed" className="bg-diplomatic-900">Reviewed</option>
-          <option value="draft" className="bg-diplomatic-900">Draft</option>
+          <option value="all" className="bg-white">Any status</option>
+          <option value="waiting" className="bg-white">Waiting for review</option>
+          <option value="reviewed" className="bg-white">Reviewed</option>
+          <option value="draft" className="bg-white">Draft</option>
         </select>
       </div>
 
@@ -260,13 +207,13 @@ export default function ChairPositionPapers() {
           return (
             <motion.div
               key={paper.id}
-              variants={itemVariants}
-              className="glass-card p-6"
+             
+              className="desk-panel p-6"
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-3">
-                    <h3 className="text-lg font-semibold text-white">
+                    <h3 className="text-lg font-semibold text-desk-ink">
                       {delegate?.full_name || 'Unknown Delegate'}
                     </h3>
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(paper.status)}`}>
@@ -280,15 +227,15 @@ export default function ChairPositionPapers() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-2 mb-3 px-3 py-1.5 bg-gold-500/10 border border-gold-400/20 text-gold-300 rounded-lg text-xs font-medium hover:bg-gold-500/20 transition-colors"
+                      className="inline-flex items-center gap-2 mb-3 px-3 py-1.5 bg-[#FFB733]/10 border border-desk-gold text-desk-navy rounded-lg text-xs font-medium hover:bg-[#FFB733]/20 transition-colors"
                     >
                       <FileText className="w-3.5 h-3.5" /> Open uploaded document
                     </a>
                   ) : (
-                    <p className="text-white/80 mb-3 line-clamp-3">{paper.content || 'No file uploaded yet.'}</p>
+                    <p className="text-desk-ink2 mb-3 line-clamp-3">{paper.content || 'No file uploaded yet.'}</p>
                   )}
 
-                  <div className="flex items-center gap-4 text-sm text-white/60">
+                  <div className="flex items-center gap-4 text-sm text-desk-muted">
                     <span>{delegate?.email}</span>
                     <span>•</span>
                     <span>Submitted {new Date(paper.created_at).toLocaleDateString()}</span>
@@ -306,14 +253,14 @@ export default function ChairPositionPapers() {
                 <div className="flex gap-2 ml-4">
                   <button
                     onClick={() => handleDownload(paper)}
-                    className="p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                    className="p-2 text-desk-muted hover:text-desk-ink hover:bg-desk-wash rounded-lg transition-colors"
                     title="Download paper"
                   >
                     <Download className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleReviewPaper(paper)}
-                    className="p-2 text-white/60 hover:text-gold-400 hover:bg-gold-400/10 rounded-lg transition-colors"
+                    className="p-2 text-desk-muted hover:text-desk-gold-ink hover:bg-desk-gold-wash rounded-lg transition-colors"
                     title="View and review paper"
                   >
                     <Eye className="w-4 h-4" />
@@ -325,10 +272,9 @@ export default function ChairPositionPapers() {
         })}
 
         {filteredPapers.length === 0 && (
-          <div className="text-center py-12">
-            <FileText className="w-12 h-12 text-white/30 mx-auto mb-4" />
-            <p className="text-white/60">No position papers found</p>
-          </div>
+          <Empty title={positionPapers.length ? 'No paper matches that search' : 'No position papers yet'}>
+            {positionPapers.length ? 'Try another name or status.' : 'Delegates upload their papers from their dashboard. They appear here as they arrive.'}
+          </Empty>
         )}
       </div>
 
@@ -337,23 +283,23 @@ export default function ChairPositionPapers() {
         {showReviewModal && selectedPaper && (
           <motion.div
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+           
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
             onClick={() => setShowReviewModal(false)}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="glass-card p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
+              className="desk-panel p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold text-white">Review Position Paper</h3>
+                <h3 className="text-xl font-semibold text-desk-ink">Review the position paper</h3>
                 <button
                   onClick={() => setShowReviewModal(false)}
-                  className="p-2 text-white/60 hover:text-white transition-colors rounded-lg"
+                  className="p-2 text-desk-muted hover:text-desk-ink transition-colors rounded-lg"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -361,9 +307,9 @@ export default function ChairPositionPapers() {
 
               <div className="flex-1 overflow-y-auto space-y-6">
                 {/* Paper Info */}
-                <div className="glass-panel p-4 rounded-lg">
+                <div className="desk-panel p-4 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-white font-semibold">
+                    <h4 className="text-desk-ink font-semibold">
                       {applications.find(app => app.id === selectedPaper.application_id)?.full_name}
                     </h4>
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(selectedPaper.status)}`}>
@@ -375,19 +321,19 @@ export default function ChairPositionPapers() {
                       href={safeHref(selectedPaper.file_url)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-gold-500/20 text-gold-300 rounded-lg text-sm font-medium hover:bg-gold-500/30 transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#FFB733]/20 text-desk-navy rounded-lg text-sm font-medium hover:bg-[#FFB733]/30 transition-colors"
                     >
                       <FileText className="w-4 h-4" /> Open uploaded document
                     </a>
                   ) : (
-                    <p className="text-white/80 whitespace-pre-wrap">{selectedPaper.content || 'No file uploaded.'}</p>
+                    <p className="text-desk-ink2 whitespace-pre-wrap">{selectedPaper.content || 'No file uploaded.'}</p>
                   )}
                 </div>
 
                 {/* Review Form */}
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-white/80 mb-2">Score (0-100)</label>
+                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Score (0-100)</label>
                     <div className="flex items-center gap-4">
                       <input
                         type="range"
@@ -404,26 +350,26 @@ export default function ChairPositionPapers() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-white/80 mb-2">Review Status</label>
+                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Review status</label>
                     <select
                       value={reviewStatus}
                       onChange={(e) => setReviewStatus(e.target.value as any)}
-                      className="w-full px-4 py-2 bg-diplomatic-900 text-white border border-white/20 focus:border-gold-400/50 focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
+                      className="w-full px-4 py-2 bg-white text-desk-ink border border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
                     >
-                      <option value="pending" className="bg-diplomatic-900 text-white">Pending Review</option>
-                      <option value="approved" className="bg-diplomatic-900 text-white">Approved</option>
-                      <option value="needs_revision" className="bg-diplomatic-900 text-white">Needs Revision</option>
+                      <option value="pending" className="bg-white text-desk-ink">Waiting for review</option>
+                      <option value="approved" className="bg-white text-desk-ink">Approved</option>
+                      <option value="needs_revision" className="bg-white text-desk-ink">Needs revision</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-white/80 mb-2">Feedback</label>
+                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Feedback</label>
                     <textarea
                       value={reviewFeedback}
                       onChange={(e) => setReviewFeedback(e.target.value)}
                       placeholder="Provide detailed feedback for the delegate..."
                       rows={4}
-                      className="w-full px-4 py-3 glass-panel text-white placeholder-white/50 border-white/20 focus:border-gold-400/50 focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg resize-none"
+                      className="w-full px-4 py-3 desk-panel text-desk-ink placeholder:text-[#6B7A99] border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg resize-none"
                     />
                   </div>
                 </div>
@@ -432,14 +378,14 @@ export default function ChairPositionPapers() {
               <div className="flex gap-3 mt-6">
                 <button
                   onClick={() => setShowReviewModal(false)}
-                  className="flex-1 px-4 py-3 glass-panel text-white hover:bg-white/15 transition-colors rounded-lg"
+                  className="flex-1 px-4 py-3 desk-panel text-desk-ink hover:bg-desk-wash transition-colors rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSubmitReview}
                   disabled={!reviewFeedback.trim()}
-                  className="flex-1 px-4 py-3 bg-gold-400 hover:bg-gold-300 text-diplomatic-950 font-semibold transition-colors rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-3 bg-desk-gold hover:bg-[#FFB733] text-desk-deep font-semibold transition-colors rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   title={!reviewFeedback.trim() ? 'Please provide feedback before submitting' : ''}
                 >
                   Submit Review

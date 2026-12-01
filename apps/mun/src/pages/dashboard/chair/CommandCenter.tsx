@@ -1,1279 +1,847 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
-import { getCountryCode } from '@/utils/countryCodes';
-import {
-  Play, Pause, RotateCcw, SkipForward, UserPlus, X, Gavel, Vote,
-  Users, Mic, MicOff, Radio, Check, Zap, Activity, GripVertical,
-  Search, CheckCircle2, ChevronRight, Trophy, ClipboardList,
-  AlertCircle, Minus, Maximize2, Minimize2,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import {
+  Play, Pause, RotateCcw, SkipForward, X, ChevronUp, ChevronDown, Maximize2, Plus, Minus, Search, Check,
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { useMunCommand } from '@/hooks/useMunCommand';
-import type { SessionMode, MotionType } from '@/types/munCommand';
+import { useFlagOverrides } from '@/hooks/useFlagOverrides';
+import { formatDuration, timerShare, timerTone } from '@/lib/munTimer';
+import { Clock, Placard, Panel, Empty, Loading, ConnectionNote, Flag } from '@/components/desk/Desk';
+import type { SessionMode, MotionType, CommitteeSession, SpeakerEntry, Motion } from '@/types/munCommand';
 import { SESSION_MODE_LABELS, MOTION_TYPE_LABELS } from '@/types/munCommand';
-import type { Tables } from '@/integrations/supabase/types';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-function formatTime(s: number) {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-}
+type Delegate = { id: string; full_name: string; assigned_country?: string };
 
+// A short tone when a speaker's time runs out (the chair's screen only).
 function playBeep() {
   try {
     const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(ctx.destination);
     osc.type = 'sine';
     osc.frequency.setValueAtTime(880, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.6);
-    gain.gain.setValueAtTime(0.5, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.4);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 1.4);
-  } catch {
-    // Sound is optional: ignore browsers that block or lack Web Audio
-  }
+    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 1.2);
+  } catch { /* sound is optional */ }
 }
 
-const cv = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.06 } } };
-const iv = { hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } };
-
+const MODES: SessionMode[] = ['roll_call', 'gsl', 'moderated_caucus', 'unmoderated_caucus', 'voting', 'suspension'];
 const MODE_SHORT: Record<SessionMode, string> = {
-  gsl: 'GSL',
-  moderated_caucus: 'Mod. Caucus',
-  unmoderated_caucus: 'Unmod. Caucus',
-  voting: 'Voting',
-  roll_call: 'Roll Call',
-  suspension: 'Suspension',
+  roll_call: 'Roll call', gsl: 'Speakers list', moderated_caucus: 'Moderated', unmoderated_caucus: 'Unmoderated',
+  voting: 'Motions', suspension: 'Suspend',
 };
+const PRESETS = [30, 45, 60, 90, 120, 180, 300, 600];
+const presetLabel = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`);
 
-// ─── Main Component ──────────────────────────────────────────────────────────
+const typing = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+
 export default function CommandCenter() {
-  const context = useOutletContext<any>();
-  const committees: Tables<'committees'>[] = context?.committees || [];
-  const applications: Tables<'applications'>[] = context?.applications || [];
-  const committeeId = committees[0]?.id ?? '';
-  const committeeName = (committees[0] as any)?.name ?? 'Committee';
-  const committeeTopic = (committees[0] as any)?.topic ?? '';
+  const ctx = useOutletContext<any>();
+  const committee = ctx?.committees?.[0];
+  const committeeId: string = committee?.id ?? '';
+  const delegates: Delegate[] = ctx?.applications || [];
+  useFlagOverrides();
 
-  const {
-    session, speakers, loading, currentSpeaker, waitingSpeakers, doneSpeakers,
-    motions, activeMotion, votes, attendance, markAttendance, logs,
-    createSession, setMode, startTimer, pauseTimer, resumeTimer, resetTimer,
-    addSpeaker, nextSpeaker, removeSpeaker, openVoting, resolveMotion, loadVotes,
-    yieldTo, proposeMotion, updateSession,
-  } = useMunCommand({ committeeId, isChair: true });
+  const cmd = useMunCommand({ committeeId, isChair: true });
+  const { session, liveSession, loading, connection } = cmd;
 
-  // ── UI state ────────────────────────────────────────────────────────────────
-  const [showAddSpeaker, setShowAddSpeaker] = useState(false);
-  const [showNewMotion, setShowNewMotion] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
-
-  // Add speaker form
-  const [addMode, setAddMode] = useState<'list' | 'manual'>('list');
-  const [speakerSearch, setSpeakerSearch] = useState('');
-  const [manualName, setManualName] = useState('');
-  const [manualCountry, setManualCountry] = useState('');
-  const [speakerTime, setSpeakerTime] = useState('60');
-
-  // Custom timer
-  const [customMins, setCustomMins] = useState(1);
-  const [customSecs, setCustomSecs] = useState(30);
-
-  // Unmod caucus topic
-  const [unmodTopic, setUnmodTopic] = useState('');
-  const [unmodFullscreen, setUnmodFullscreen] = useState(false);
-
-  // Motion form
-  const [motionProposerCountry, setMotionProposerCountry] = useState('');
-  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
-  const [motionType, setMotionType] = useState<MotionType>('moderated_caucus');
-  const [motionDesc, setMotionDesc] = useState('');
-  const [motionSpeakingTime, setMotionSpeakingTime] = useState('60');
-  const [motionTotalTime, setMotionTotalTime] = useState('600');
-
-  // MUN-assigned countries (applicationId → country name from country_assignments table)
-  const [assignedCountries, setAssignedCountries] = useState<Record<string, string>>({});
-
-  // Drag reorder
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
-
-  // ── Load MUN-assigned countries from country_assignments (live) ─────────────
+  // Seats can change while the session runs (Admin → Committees): keep the country names live.
+  const [seatOf, setSeatOf] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!committeeId) return;
-
-    const loadCountries = () => {
-      supabase.from('country_assignments')
-        .select('application_id, country, country_name')
-        .eq('committee_id', committeeId)
-        .then(({ data }: { data: any[] | null }) => {
-          if (!data) return;
-          const map: Record<string, string> = {};
-          data.forEach((r: any) => {
-            if (r.application_id && (r.country_name || r.country)) {
-              map[r.application_id] = r.country_name || r.country;
-            }
-          });
-          setAssignedCountries(map);
-        });
-    };
-
-    loadCountries();
-
-    // Stay in sync if admin assigns/changes countries while session is live
-    const channel = supabase
-      .channel(`country-assignments-${committeeId}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'country_assignments',
-        filter: `committee_id=eq.${committeeId}`,
-      }, () => { loadCountries(); })
+    const load = () => supabase.from('country_assignments').select('application_id, country, country_name').eq('committee_id', committeeId)
+      .then(({ data }: { data: any[] | null }) => {
+        if (!data) return;
+        const map: Record<string, string> = {};
+        data.forEach(r => { if (r.application_id && (r.country_name || r.country)) map[r.application_id] = r.country_name || r.country; });
+        setSeatOf(map);
+      });
+    load();
+    const ch = supabase.channel(`country-assignments-${committeeId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'country_assignments', filter: `committee_id=eq.${committeeId}` }, () => load())
       .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [committeeId]);
+  const countryOf = (d: Delegate) => seatOf[d.id] || d.assigned_country || '';
 
-    return () => { supabase.removeChannel(channel); };
-  }, [committeeId]); // eslint-disable-line
+  const [summary, setSummary] = useState<CommitteeSession | null>(null);
+  const [projector, setProjector] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
 
-  // ── Sound on timer zero ──────────────────────────────────────────────────────
-  const prevRemaining = useRef(0);
+  // Beep when a running clock reaches zero.
+  const prev = useRef<number | null>(null);
   useEffect(() => {
-    const rem = session?.timer_remaining ?? 0;
-    if (prevRemaining.current > 0 && rem === 0) playBeep();
-    prevRemaining.current = rem;
+    const rem = session?.timer_remaining ?? null;
+    if (prev.current !== null && prev.current > 0 && rem === 0) playBeep();
+    prev.current = rem;
   }, [session?.timer_remaining]);
 
-  // ── Load votes when voting ──────────────────────────────────────────────────
-  useEffect(() => {
-    if (activeMotion?.status === 'voting') loadVotes(activeMotion.id);
-  }, [activeMotion?.id, activeMotion?.status]); // eslint-disable-line
-
-  // ── Sync unmod topic from session when mode switches ────────────────────────
-  useEffect(() => {
-    if (session?.current_mode === 'unmoderated_caucus' && session.current_topic) {
-      setUnmodTopic(session.current_topic);
+  // Keyboard: Space starts/pauses the clock, N calls the next speaker.
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    if (!liveSession || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (liveSession.timer_running) cmd.pauseTimer(); else if (liveSession.timer_remaining > 0) cmd.resumeTimer();
+    } else if ((e.key === 'n' || e.key === 'N') && (liveSession.current_mode === 'gsl' || liveSession.current_mode === 'moderated_caucus')) {
+      cmd.nextSpeaker();
+    } else if (e.key === 'Escape' && projector) {
+      setProjector(false);
     }
-  }, [session?.current_mode, session?.current_topic]); // eslint-disable-line
-
-  // ── Derived ─────────────────────────────────────────────────────────────────
-  const timerPct = session && session.timer_duration > 0
-    ? (session.timer_remaining / session.timer_duration) * 100 : 0;
-  const rem = session?.timer_remaining ?? 0;
-  const timerColor = rem <= 10 ? 'text-red-400' : rem <= 30 ? 'text-amber-400' : 'text-emerald-400';
-  const timerBarColor = rem <= 10 ? '#f87171' : rem <= 30 ? '#fbbf24' : '#34d399';
-
-  const queuedIds = new Set(speakers.filter(s => s.status !== 'done').map(s => s.application_id));
-  const filteredDelegates = applications.filter(app => {
-    if (queuedIds.has(app.id)) return false;
-    // Hide delegates explicitly marked absent in roll call
-    const att = attendance.find(a => a.application_id === app.id);
-    if (att?.status === 'absent') return false;
-    if (speakerSearch) {
-      const assigned = assignedCountries[app.id] || (app as any).assigned_country || '';
-      return (
-        app.full_name.toLowerCase().includes(speakerSearch.toLowerCase()) ||
-        assigned.toLowerCase().includes(speakerSearch.toLowerCase())
-      );
-    }
-    return true;
-  });
-
-  const presentCount = attendance.filter(a => a.status === 'present').length;
-  const quorum = Math.ceil(applications.length / 2);
-
-  // The delegate's MUN-assigned country (never their home country).
-  const getAssignedCountry = (app: Tables<'applications'>) =>
-    assignedCountries[app.id] || (app as any).assigned_country || '';
-
-  // Sorted list of unique assigned country names (for the motion proposer dropdown)
-  const assignedCountryNames = [...new Set(Object.values(assignedCountries))].sort();
-
-  // ── Handlers ────────────────────────────────────────────────────────────────
-  const handleAddFromList = async (app: Tables<'applications'>) => {
-    await addSpeaker(app.id, app.full_name, getAssignedCountry(app), parseInt(speakerTime) || 60);
-    setShowAddSpeaker(false);
-    setSpeakerSearch('');
   };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keyRef.current(e);
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
 
-  const handleAddManual = async () => {
-    if (!manualName.trim() || !session) return;
-    const { error } = await supabase.from('speakers_list').insert({
-      session_id: session.id,
-      application_id: null,
-      delegate_name: manualName.trim(),
-      delegate_country: manualCountry.trim() || null,
-      position: speakers.length,
-      speaking_time: parseInt(speakerTime) || 60,
-    });
-    if (error) { toast({ title: "Couldn't add the speaker", description: error.message, variant: 'destructive' }); return; }
-    setManualName(''); setManualCountry('');
-    setShowAddSpeaker(false);
-  };
+  if (!committeeId) {
+    return <Empty title="No committee yet">The Secretariat assigns your committee. Once they do, reload this page to run its session.</Empty>;
+  }
+  if (loading) return <Loading label="Loading the session…" />;
 
-  const handleProposeMotion = async () => {
-    if (!motionProposerCountry.trim()) return;
-    // Unmod doesn't need a description — auto-label it
-    const descToSubmit = motionType === 'unmoderated_caucus'
-      ? (motionDesc.trim() || 'Unmoderated Caucus')
-      : motionDesc.trim();
-    if (motionType !== 'unmoderated_caucus' && !descToSubmit) return;
-    const newMotion = await proposeMotion(
-      '', motionProposerCountry, motionProposerCountry,
-      motionType, descToSubmit,
-      parseInt(motionSpeakingTime) || 60,
-      parseInt(motionTotalTime) || 600,
+  if (summary) {
+    return <SessionSummary session={summary} cmd={cmd} delegateCount={delegates.length} committeeName={committee?.name}
+      onStart={async () => { await cmd.createSession(); setSummary(null); }} onClose={() => setSummary(null)} />;
+  }
+
+  if (!liveSession) {
+    return (
+      <div className="mx-auto max-w-xl py-6 md:py-12">
+        <h1 className="desk-title">{committee?.name || 'Your committee'}</h1>
+        {committee?.topic && <p className="desk-lede">{committee.topic}</p>}
+        <div className="desk-panel mt-6 p-5 sm:p-6">
+          <h2 className="desk-h2">Start the session</h2>
+          <p className="mt-1 text-sm text-desk-muted">
+            Delegates see the speaker, the clock and motions on their dashboard as you run it. You'll begin with roll call.
+          </p>
+          <button onClick={() => cmd.createSession()} className="desk-btn-primary mt-5">Start session</button>
+          {session?.status === 'ended' && (
+            <p className="mt-4 text-sm text-desk-muted">
+              Last session ended {new Date(session.updated_at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.{' '}
+              <button className="font-semibold text-desk-navy underline-offset-2 hover:underline" onClick={() => setSummary(session)}>See its record</button>
+            </p>
+          )}
+        </div>
+      </div>
     );
-    setMotionProposerCountry(''); setMotionDesc('');
-    setShowNewMotion(false);
-    // Immediately open voting so the chair can see the voting panel right away
-    if (newMotion?.id) await openVoting(newMotion.id);
-  };
+  }
 
-  const handleCustomTimer = () => {
-    const total = customMins * 60 + customSecs;
-    if (total > 0) startTimer(total);
-  };
+  const s = liveSession;
+  const mode = s.current_mode;
+  const present = cmd.attendance.filter(a => a.status === 'present');
+  const quorum = Math.floor(delegates.length / 2) + 1;
+  const end = async () => { const snap = s; if (await cmd.endSession()) { setConfirmEnd(false); setSummary({ ...snap, status: 'ended' }); } };
 
-  // Extend the running timer by the custom amount (no restart, no reset).
-  const handleAddCustomTime = () => {
-    const add = customMins * 60 + customSecs;
-    if (add <= 0) return;
-    const current = session?.timer_remaining ?? 0;
-    startTimer(current + add);
-  };
-
-  const handleDragStart = (id: string) => {
-    setDraggedId(id);
-  };
-
-  const handleDragOver = (e: React.DragEvent, id: string) => {
-    e.preventDefault(); setDragOverId(id);
-  };
-  const handleDrop = async (targetId: string) => {
-    if (!draggedId || draggedId === targetId) { setDraggedId(null); setDragOverId(null); return; }
-    const di = waitingSpeakers.findIndex(s => s.id === draggedId);
-    const ti = waitingSpeakers.findIndex(s => s.id === targetId);
-    if (di === -1 || ti === -1) return;
-    const newOrder = [...waitingSpeakers];
-    const [removed] = newOrder.splice(di, 1);
-    newOrder.splice(ti, 0, removed);
-    const results = await Promise.all(newOrder.map((s, idx) =>
-      supabase.from('speakers_list').update({ position: idx }).eq('id', s.id)
-    ));
-    const failed = results.find((r: any) => r.error);
-    if (failed) toast({ title: "Couldn't reorder speakers", description: failed.error.message, variant: 'destructive' });
-    setDraggedId(null); setDragOverId(null);
-  };
-
-  // ── Roll Call helpers ────────────────────────────────────────────────────────
-  const getRollStatus = (appId: string): 'PV' | 'P' | 'A' => {
-    const att = attendance.find(a => a.application_id === appId);
-    if (!att || att.status === 'absent') return 'A';
-    return att.is_voting ? 'PV' : 'P';
-  };
-
-  const handleRollStatus = (appId: string, type: 'PV' | 'P' | 'A') => {
-    if (type === 'PV') markAttendance(appId, 'present', true);
-    else if (type === 'P') markAttendance(appId, 'present', false);
-    else markAttendance(appId, 'absent', false);
-  };
-
-  const handleSetAll = (type: 'PV' | 'A') => {
-    applications.forEach(app => handleRollStatus(app.id, type));
-  };
-
-  const pvCount = attendance.filter(a => a.status === 'present' && a.is_voting).length;
-  const pCount  = attendance.filter(a => a.status === 'present' && !a.is_voting).length;
-
-  const handleEndSession = async () => {
-    await updateSession({ status: 'ended', timer_running: false } as any);
-    setShowSummary(true);
-  };
-
-  // ── Guard screens ────────────────────────────────────────────────────────────
-  if (!committeeId) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <div className="text-center">
-        <Gavel className="h-16 w-16 text-white/10 mx-auto mb-4" />
-        <p className="text-white/60 text-sm uppercase tracking-widest font-bold">No committee assigned</p>
-        <p className="text-white/60 text-xs mt-2">Ask an admin to assign you to a committee.</p>
-      </div>
-    </div>
-  );
-
-  if (loading) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <Activity className="h-8 w-8 text-gold-400 animate-spin mx-auto" />
-    </div>
-  );
-
-  if (!session) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-md">
-        <div className="w-24 h-24 bg-gradient-to-br from-gold-400/20 to-gold-500/30 rounded-3xl flex items-center justify-center mx-auto mb-6 border border-gold-400/30">
-          <Gavel className="h-12 w-12 text-gold-400" />
-        </div>
-        <h2 className="text-2xl font-display font-bold text-white mb-2">MUN Command</h2>
-        <p className="text-white/60 text-sm mb-2 font-semibold">{committeeName}</p>
-        {committeeTopic && <p className="text-white/60 text-xs mb-8 italic">"{committeeTopic}"</p>}
-        <p className="text-white/50 mb-8 text-sm">Launch a live committee session to manage speakers, motions, and voting in real-time.</p>
-        <motion.button
-          onClick={createSession}
-          className="bg-gold-400 hover:bg-gold-500 text-diplomatic-950 px-8 py-3 rounded-xl font-bold uppercase tracking-widest text-xs shadow-[0_4px_20px_rgba(247,163,28,0.3)] transition-all"
-          whileHover={{ scale: 1.05, y: -2 }} whileTap={{ scale: 0.95 }}
-        >
-          <Zap className="h-4 w-4 inline mr-2" />
-          Start Session
-        </motion.button>
-      </motion.div>
-    </div>
-  );
-
-  // ── Session Summary Overlay ──────────────────────────────────────────────────
-  if (showSummary) return (
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-      className="min-h-[80vh] flex items-center justify-center"
-    >
-      <div className="glass-card p-10 border border-white/15 max-w-2xl w-full">
-        <div className="text-center mb-10">
-          <div className="w-20 h-20 bg-gradient-to-br from-gold-400/20 to-gold-500/30 rounded-3xl flex items-center justify-center mx-auto mb-6 border border-gold-400/30">
-            <Trophy className="h-10 w-10 text-gold-400" />
-          </div>
-          <h2 className="text-3xl font-display font-black text-white mb-1">Session Complete</h2>
-          <p className="text-white/60 text-sm">{committeeName} · {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4 mb-8">
-          {[
-            { label: 'Delegates Present', value: presentCount, sub: `/ ${applications.length} total` },
-            { label: 'Speakers', value: doneSpeakers.length, sub: 'spoke this session' },
-            { label: 'Motions', value: motions.filter(m => m.status === 'passed').length, sub: `/ ${motions.length} proposed` },
-          ].map(stat => (
-            <div key={stat.label} className="glass-panel p-5 rounded-2xl text-center border-white/5">
-              <p className="text-3xl font-black text-white mb-1">{stat.value}</p>
-              <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest leading-tight">{stat.label}</p>
-              <p className="text-white/60 text-[11px] mt-0.5">{stat.sub}</p>
-            </div>
-          ))}
-        </div>
-
-        {doneSpeakers.length > 0 && (
-          <div className="mb-6">
-            <h4 className="text-white/60 text-[11px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2">
-              <ClipboardList className="h-3 w-3" /> Speakers Record
-            </h4>
-            <div className="space-y-2 max-h-40 overflow-y-auto pr-2">
-              {doneSpeakers.map((s, i) => (
-                <div key={s.id} className="flex items-center gap-3 p-2 rounded-lg bg-white/5">
-                  <span className="text-white/60 text-xs w-5 text-right">{i + 1}.</span>
-                  <span className="text-white text-sm font-medium flex-1">{s.delegate_country || s.delegate_name}</span>
-                  <span className="text-white/60 text-xs">{s.delegate_country ? s.delegate_name : ''}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {motions.length > 0 && (
-          <div className="mb-8">
-            <h4 className="text-white/60 text-[11px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2">
-              <Gavel className="h-3 w-3" /> Motions Summary
-            </h4>
-            <div className="space-y-2">
-              {motions.map(m => (
-                <div key={m.id} className="flex items-center gap-3 p-2 rounded-lg bg-white/5">
-                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${m.status === 'passed' ? 'bg-emerald-400' : m.status === 'failed' ? 'bg-red-400' : 'bg-white/20'}`} />
-                  <span className="text-white/70 text-sm flex-1 truncate">{m.description}</span>
-                  <span className={`text-xs font-bold uppercase ${m.status === 'passed' ? 'text-emerald-400' : m.status === 'failed' ? 'text-red-400' : 'text-white/60'}`}>
-                    {m.status === 'passed' || m.status === 'failed' ? `${m.status} (${m.votes_for}-${m.votes_against}-${m.votes_abstain})` : m.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="flex gap-3 justify-center">
-          <motion.button
-            onClick={async () => { await createSession(); setShowSummary(false); }}
-            className="bg-gold-400 hover:bg-gold-500 text-diplomatic-950 px-8 py-3 rounded-xl font-bold uppercase tracking-widest text-xs transition-all"
-            whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-          >
-            <Zap className="h-4 w-4 inline mr-2" />
-            New Session
-          </motion.button>
-          <button
-            onClick={() => setShowSummary(false)}
-            className="px-6 py-3 rounded-xl text-white/60 hover:text-white text-xs font-bold uppercase tracking-widest transition-all"
-          >
-            Review Session
-          </button>
-        </div>
-      </div>
-    </motion.div>
-  );
-
-  // ── Main Command Center ──────────────────────────────────────────────────────
   return (
-    <motion.div className="space-y-5" variants={cv} initial="hidden" animate="visible">
-
-      {/* ── Session Status Bar ─────────────────────────────────────────────── */}
-      <motion.div variants={iv} className="glass-card p-4 border border-white/15 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="relative flex-shrink-0">
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400" />
-            <Radio className="h-5 w-5 text-emerald-400" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-white font-bold text-sm uppercase tracking-widest hidden sm:inline">{committeeName}</span>
-              <span className="text-white/60 hidden sm:inline">•</span>
-              <span className="text-gold-400 font-bold text-xs uppercase tracking-widest">{SESSION_MODE_LABELS[session.current_mode]}</span>
-            </div>
-            {session.current_topic && (
-              <p className="text-white/55 text-xs font-medium mt-0.5 hidden sm:block truncate max-w-lg">{session.current_topic}</p>
-            )}
-          </div>
+    <div className="space-y-5">
+      {/* Header: committee, topic, session actions */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="desk-title">{committee?.name}</h1>
+          <p className="desk-lede">
+            {present.length ? `${present.length} of ${delegates.length} present. ` : ''}
+            {present.length ? (present.length >= quorum ? 'Quorum reached.' : `Quorum needs ${quorum}.`) : 'Take roll call to record who is present.'}
+          </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <button className="desk-btn-quiet" onClick={() => setProjector(true)}>
+            <Maximize2 className="h-4 w-4" aria-hidden /> Projector view
+          </button>
+          {confirmEnd ? (
+            <span className="flex items-center gap-2 rounded-lg border border-desk-fail/40 bg-desk-fail-wash py-1 pl-3 pr-1 text-sm">
+              End for everyone?
+              <button className="desk-btn h-8 min-h-0 bg-desk-fail px-3 text-white hover:bg-[#8A1622]" onClick={end}>End session</button>
+              <button className="desk-icon-btn" aria-label="Keep the session running" onClick={() => setConfirmEnd(false)}><X className="h-4 w-4" /></button>
+            </span>
+          ) : (
+            <button className="desk-btn-danger" onClick={() => setConfirmEnd(true)}>End session</button>
+          )}
+        </div>
+      </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {(Object.keys(MODE_SHORT) as SessionMode[]).map(m => (
-            <button
-              key={m}
-              onClick={() => setMode(m)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-widest transition-all ${
-                session.current_mode === m
-                  ? 'bg-gold-400/20 text-gold-400 border border-gold-400/30'
-                  : 'text-white/60 hover:text-white/60 hover:bg-white/5 border border-transparent'
-              }`}
-            >
+      <ConnectionNote connection={connection} />
+
+      {/* Mode */}
+      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="desk-seg" role="group" aria-label="Session mode">
+          {MODES.map(m => (
+            <button key={m} aria-pressed={mode === m} onClick={() => cmd.setMode(m)} className="whitespace-nowrap">
               {MODE_SHORT[m]}
             </button>
           ))}
         </div>
+      </div>
 
-        <button
-          onClick={handleEndSession}
-          className="text-white/60 hover:text-red-400 transition-colors px-3 py-1.5 rounded-lg hover:bg-red-400/10 text-[11px] font-bold uppercase tracking-widest flex items-center gap-1 border border-transparent hover:border-red-400/20"
-        >
-          <X className="h-3.5 w-3.5" /> End Session
+      {mode === 'roll_call' ? (
+        <RollCall cmd={cmd} delegates={delegates} countryOf={countryOf} quorum={quorum} />
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            {mode === 'voting'
+              ? <MotionFloor cmd={cmd} />
+              : mode === 'suspension'
+                ? <SuspendedFloor session={s} onResume={() => cmd.setMode('gsl')} />
+                : <SpeakerFloor cmd={cmd} />}
+          </div>
+          <div className="lg:col-span-5">
+            {mode === 'voting' || mode === 'suspension'
+              ? <MotionsPanel cmd={cmd} countries={[...new Set(delegates.map(countryOf).filter(Boolean))].sort()} />
+              : mode === 'unmoderated_caucus'
+                ? <MotionsPanel cmd={cmd} countries={[...new Set(delegates.map(countryOf).filter(Boolean))].sort()} />
+                : <SpeakersPanel cmd={cmd} delegates={delegates} countryOf={countryOf} />}
+          </div>
+        </div>
+      )}
+
+      <p className="hidden text-xs text-desk-muted md:block">
+        Keys: <kbd className="rounded border border-desk-line-strong bg-white px-1">Space</kbd> starts or pauses the clock,{' '}
+        <kbd className="rounded border border-desk-line-strong bg-white px-1">N</kbd> calls the next speaker.
+      </p>
+
+      {projector && <ProjectorView cmd={cmd} committeeName={committee?.name} onClose={() => setProjector(false)} />}
+    </div>
+  );
+}
+
+type Cmd = ReturnType<typeof useMunCommand>;
+
+// ─── The floor: speaker, clock, yields ─────────────────────────────────────────
+
+function ClockBar({ remaining, duration, tone, onDeep = true }: { remaining: number; duration: number; tone: string; onDeep?: boolean }) {
+  const share = timerShare(remaining, duration);
+  return (
+    <div className={`h-1.5 w-full overflow-hidden rounded-full ${onDeep ? 'bg-white/15' : 'bg-desk-line'}`} aria-hidden>
+      <div className={`h-full rounded-full transition-[width] duration-300 ease-linear ${tone === 'low' || tone === 'out' ? 'bg-desk-gold' : onDeep ? 'bg-white' : 'bg-desk-navy'}`}
+        style={{ width: `${share * 100}%` }} />
+    </div>
+  );
+}
+
+function TimerControls({ cmd, compact = false }: { cmd: Cmd; compact?: boolean }) {
+  const s = cmd.liveSession!;
+  const [custom, setCustom] = useState('');
+  const canStart = s.timer_remaining > 0;
+  const setCustomTime = () => {
+    const m = custom.trim().match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+    if (!m) return;
+    const secs = m[2] !== undefined ? Number(m[1]) * 60 + Number(m[2]) : Number(m[1]) * (Number(m[1]) <= 15 ? 60 : 1);
+    if (secs > 0) { cmd.setTimer(secs); setCustom(''); }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {s.timer_running ? (
+          <button className="desk-btn-gold min-w-[7.5rem]" onClick={cmd.pauseTimer}><Pause className="h-4 w-4" aria-hidden /> Pause</button>
+        ) : (
+          <button className="desk-btn-gold min-w-[7.5rem]" onClick={cmd.resumeTimer} disabled={!canStart}>
+            <Play className="h-4 w-4" aria-hidden /> {s.timer_remaining < s.timer_duration && s.timer_remaining > 0 ? 'Resume' : 'Start'}
+          </button>
+        )}
+        <button className="desk-btn border border-white/25 text-white hover:bg-white/10" onClick={cmd.resetTimer} disabled={!s.timer_duration}>
+          <RotateCcw className="h-4 w-4" aria-hidden /> Reset
         </button>
-      </motion.div>
+        <span className="ml-auto inline-flex rounded-lg border border-white/25">
+          <button className="inline-flex h-10 items-center gap-1 px-3 text-sm font-semibold text-white hover:bg-white/10" onClick={() => cmd.adjustTimer(-10)} aria-label="Take 10 seconds off">
+            <Minus className="h-3.5 w-3.5" aria-hidden />10 s
+          </button>
+          <button className="inline-flex h-10 items-center gap-1 border-l border-white/25 px-3 text-sm font-semibold text-white hover:bg-white/10" onClick={() => cmd.adjustTimer(30)} aria-label="Add 30 seconds">
+            <Plus className="h-3.5 w-3.5" aria-hidden />30 s
+          </button>
+        </span>
+      </div>
+      {!compact && (
+        <div>
+          <p className="mb-2 text-sm text-white/70">Set the clock</p>
+          <div className="flex flex-wrap gap-1.5">
+            {PRESETS.map(p => (
+              <button key={p} onClick={() => cmd.setTimer(p)}
+                className={`h-9 rounded-md px-2.5 text-sm font-medium tabular-nums ${s.timer_duration === p ? 'bg-white text-desk-deep' : 'bg-white/[0.08] text-white hover:bg-white/15'}`}>
+                {presetLabel(p)}
+              </button>
+            ))}
+            <form className="flex" onSubmit={e => { e.preventDefault(); setCustomTime(); }}>
+              <label className="sr-only" htmlFor="custom-time">Other time, minutes or m:ss</label>
+              <input id="custom-time" value={custom} onChange={e => setCustom(e.target.value)} placeholder="m:ss" inputMode="numeric"
+                className="h-9 w-16 rounded-l-md border border-white/25 bg-transparent px-2 text-sm text-white placeholder:text-white/45 focus:border-desk-gold focus:outline-none" />
+              <button className="h-9 rounded-r-md border border-l-0 border-white/25 px-2.5 text-sm font-medium text-white hover:bg-white/10">Set</button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
-      {/* ── Roll Call Modal ────────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {session.current_mode === 'roll_call' && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden"
-              style={{ maxHeight: '85vh' }}
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-                <h3 className="text-base font-semibold text-gray-900">Roll Call</h3>
-                <button onClick={() => setMode('gsl')} className="text-gray-400 hover:text-gray-600 transition-colors">
-                  <X className="h-5 w-5" />
-                </button>
+function SpeakerFloor({ cmd }: { cmd: Cmd }) {
+  const s = cmd.liveSession!;
+  const sp = cmd.currentSpeaker;
+  const next = cmd.waitingSpeakers[0];
+  const tone = timerTone(s.timer_remaining, s.timer_duration, s.timer_running);
+  const unmod = s.current_mode === 'unmoderated_caucus';
+  const [topic, setTopic] = useState(s.current_topic || '');
+  useEffect(() => { setTopic(s.current_topic || ''); }, [s.current_topic]);
+
+  return (
+    <section className="on-deep overflow-hidden rounded-xl bg-desk-deep text-white" aria-label="The floor">
+      <div className="px-5 pt-5 text-sm text-white/80 sm:px-6">
+        <span className="font-semibold">{SESSION_MODE_LABELS[s.current_mode]}</span>
+        {s.current_topic && !unmod && <span className="text-white/70">: {s.current_topic}</span>}
+      </div>
+
+      <div className="px-5 pb-6 pt-4 sm:px-6">
+        {unmod ? (
+          <div className="mb-5">
+            <label htmlFor="unmod-topic" className="text-sm text-white/70">Purpose of the caucus</label>
+            <input id="unmod-topic" value={topic} onChange={e => setTopic(e.target.value)}
+              onBlur={() => { if (topic !== (s.current_topic || '')) cmd.updateSession({ current_topic: topic || null }); }}
+              placeholder="e.g. Draft working papers on water access"
+              className="mt-1.5 w-full rounded-lg border border-white/20 bg-white/[0.06] px-3 py-2.5 text-[0.9375rem] text-white placeholder:text-white/40 focus:border-desk-gold focus:outline-none" />
+          </div>
+        ) : sp ? (
+          <div className="mb-5 flex items-start gap-4">
+            <div className="min-w-0">
+              <p className="mb-2 text-sm text-white/70">Speaking now</p>
+              <Placard className="text-[1.375rem] sm:text-[1.75rem]">{sp.delegate_country || sp.delegate_name}</Placard>
+              {sp.delegate_country && <p className="mt-2.5 text-[0.9375rem] text-white/80">{sp.delegate_name}</p>}
+            </div>
+            <Flag country={sp.delegate_country} size={80} className="ml-auto mt-7 hidden h-9 w-12 sm:block" />
+          </div>
+        ) : (
+          <div className="mb-5">
+            <p className="text-sm text-white/70">Nobody has the floor.</p>
+            {next
+              ? <p className="mt-1 text-[0.9375rem]">Next on the list: <strong className="font-semibold">{next.delegate_country || next.delegate_name}</strong></p>
+              : <p className="mt-1 text-[0.9375rem]">Add speakers to the list to begin.</p>}
+          </div>
+        )}
+
+        <div className="flex items-end justify-between gap-4">
+          <Clock seconds={s.timer_remaining}
+            className={`text-[4rem] sm:text-[5.25rem] ${tone === 'out' ? 'text-[#FF9B9B]' : tone === 'low' ? 'text-desk-gold' : 'text-white'}`} />
+          <p className="pb-2 text-right text-sm text-white/70">
+            {tone === 'out' ? 'Time is up' : s.timer_running ? 'Running' : s.timer_duration ? `of ${formatDuration(s.timer_duration)}` : 'No time set'}
+          </p>
+        </div>
+        <div className="mt-3"><ClockBar remaining={s.timer_remaining} duration={s.timer_duration} tone={tone} /></div>
+
+        <div className="mt-6"><TimerControls cmd={cmd} /></div>
+
+        {!unmod && (
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <div className="flex flex-wrap gap-2">
+              <button className="desk-btn bg-white text-desk-deep hover:bg-desk-wash" onClick={() => cmd.nextSpeaker()} disabled={!next && !sp}>
+                <SkipForward className="h-4 w-4" aria-hidden />
+                {next ? `Next: ${next.delegate_country || next.delegate_name}` : 'End the speech'}
+              </button>
+            </div>
+            {sp && (
+              <div className="mt-4">
+                <p className="mb-2 text-sm text-white/70">The delegate yields</p>
+                <div className="flex flex-wrap gap-2">
+                  <button className="desk-btn border border-white/25 text-white hover:bg-white/10" onClick={() => cmd.yieldTo('chair')}>To the chair</button>
+                  <button aria-pressed={s.yield_type === 'questions'} onClick={() => cmd.yieldTo('questions')}
+                    className={`desk-btn border ${s.yield_type === 'questions' ? 'border-desk-gold bg-desk-gold text-desk-deep' : 'border-white/25 text-white hover:bg-white/10'}`}>
+                    {s.yield_type === 'questions' && <Check className="h-4 w-4" aria-hidden />} To questions
+                  </button>
+                  <button className="desk-btn border border-white/25 text-white hover:bg-white/10" onClick={() => cmd.yieldTo('delegate')} disabled={!next}
+                    title={next ? `${next.delegate_country || next.delegate_name} gets the time left` : 'Nobody is waiting'}>
+                    To the next delegate
+                  </button>
+                </div>
               </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
-              {/* Stats */}
-              <div className="flex justify-center gap-10 py-4 border-b border-gray-100">
-                {/* PV */}
-                <div className="flex items-center gap-2">
-                  <svg width="22" height="22" viewBox="0 0 22 22">
-                    <circle cx="11" cy="11" r="10" fill="#0f766e" />
-                  </svg>
-                  <span className="text-gray-600 text-sm font-medium">{pvCount}</span>
-                </div>
-                {/* P */}
-                <div className="flex items-center gap-2">
-                  <svg width="22" height="22" viewBox="0 0 22 22">
-                    <circle cx="11" cy="11" r="10" fill="none" stroke="#0f766e" strokeWidth="2" />
-                    <path d="M11 1 A10 10 0 0 1 11 21 Z" fill="#0f766e" />
-                  </svg>
-                  <span className="text-gray-600 text-sm font-medium">{pCount}</span>
-                </div>
-                {/* A */}
-                <div className="flex items-center gap-2">
-                  <svg width="22" height="22" viewBox="0 0 22 22">
-                    <circle cx="11" cy="11" r="10" fill="none" stroke="#0f766e" strokeWidth="2" />
-                    <path d="M11 1 A10 10 0 0 1 16 19 Z" fill="#0f766e" />
-                  </svg>
-                  <span className="text-gray-600 text-sm font-medium">
-                    {applications.length - pvCount - pCount}
+function SuspendedFloor({ session, onResume }: { session: CommitteeSession; onResume: () => void }) {
+  return (
+    <section className="rounded-xl bg-desk-deep px-5 py-8 text-white sm:px-6" aria-label="The floor">
+      <p className="font-desk text-2xl font-semibold">The meeting is suspended</p>
+      {session.current_topic && <p className="mt-2 text-white/75">{session.current_topic}</p>}
+      <p className="mt-2 text-sm text-white/70">Delegates see that the session is suspended. Record motions on the right if needed.</p>
+      <button className="desk-btn-gold mt-5" onClick={onResume}>Resume the speakers list</button>
+    </section>
+  );
+}
+
+// ─── Speakers list ─────────────────────────────────────────────────────────────
+
+function SpeakersPanel({ cmd, delegates, countryOf }: { cmd: Cmd; delegates: Delegate[]; countryOf: (d: Delegate) => string }) {
+  const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState('');
+  const [time, setTime] = useState(60);
+  const [showDone, setShowDone] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (adding) inputRef.current?.focus(); }, [adding]);
+
+  const queued = new Set(cmd.speakers.filter(s => s.status !== 'done').map(s => s.application_id));
+  const absent = new Set(cmd.attendance.filter(a => a.status === 'absent').map(a => a.application_id));
+  const needle = q.trim().toLowerCase();
+  const options = delegates
+    .filter(d => !queued.has(d.id) && !absent.has(d.id))
+    .filter(d => !needle || countryOf(d).toLowerCase().includes(needle) || d.full_name.toLowerCase().includes(needle))
+    .sort((a, b) => (countryOf(a) || a.full_name).localeCompare(countryOf(b) || b.full_name));
+
+  const add = async (d: Delegate) => { if (await cmd.addSpeaker(d.id, d.full_name, countryOf(d) || null, time)) setQ(''); };
+  const addTyped = async () => {
+    const name = q.trim();
+    if (!name) return;
+    if (options.length === 1) return add(options[0]);
+    if (await cmd.addSpeaker(null, name, name, time)) setQ('');
+  };
+
+  return (
+    <Panel title={`Speakers list${cmd.waitingSpeakers.length ? ` (${cmd.waitingSpeakers.length} waiting)` : ''}`} id="speakers-title" bodyClass=""
+      action={<button className={adding ? 'desk-btn-ghost' : 'desk-btn-quiet'} onClick={() => setAdding(a => !a)} aria-expanded={adding}>{adding ? 'Done adding' : 'Add speakers'}</button>}>
+      {adding && (
+        <div className="border-b border-desk-line bg-desk-paper/70 p-4">
+          <form onSubmit={e => { e.preventDefault(); addTyped(); }} className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-desk-muted" aria-hidden />
+            <label htmlFor="speaker-search" className="sr-only">Find a delegation</label>
+            <input id="speaker-search" ref={inputRef} className="desk-input pl-9" value={q} onChange={e => setQ(e.target.value)} placeholder="Country or delegate name" autoComplete="off" />
+          </form>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-desk-muted">Speaking time</span>
+            <div className="desk-seg" role="group" aria-label="Speaking time">
+              {[30, 60, 90, 120].map(t => (
+                <button key={t} type="button" aria-pressed={time === t} onClick={() => setTime(t)} className="!min-h-[2rem] !px-2.5">{presetLabel(t)}</button>
+              ))}
+            </div>
+          </div>
+          <ul className="mt-3 max-h-64 overflow-y-auto rounded-lg border border-desk-line bg-white desk-rows">
+            {options.length === 0 ? (
+              <li className="px-3 py-4 text-sm text-desk-muted">
+                {needle ? <>No delegation matches. Press Enter to add “{q.trim()}” by hand.</> : delegates.length ? 'Everyone present is already on the list.' : 'No delegates are seated in this committee yet.'}
+              </li>
+            ) : options.map(d => (
+              <li key={d.id}>
+                <button onClick={() => add(d)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-desk-wash">
+                  <Flag country={countryOf(d)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.9375rem] font-medium">{countryOf(d) || d.full_name}</span>
+                    {countryOf(d) && <span className="block truncate text-xs text-desk-muted">{d.full_name}</span>}
                   </span>
-                </div>
-              </div>
-
-              {/* Bulk actions */}
-              <div className="flex gap-3 px-5 py-3 border-b border-gray-100">
-                <button
-                  onClick={() => handleSetAll('PV')}
-                  className="flex-1 py-2 rounded-full border border-teal-600 text-teal-700 text-xs font-semibold uppercase tracking-wider hover:bg-teal-50 transition-colors"
-                >
-                  Set All Present
+                  <Plus className="h-4 w-4 text-desk-muted" aria-hidden /><span className="sr-only">Add</span>
                 </button>
-                <button
-                  onClick={() => handleSetAll('A')}
-                  className="flex-1 py-2 rounded-full border border-teal-600 text-teal-700 text-xs font-semibold uppercase tracking-wider hover:bg-teal-50 transition-colors"
-                >
-                  Set All Absent
-                </button>
-              </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
-              {/* Delegate list */}
-              <div className="overflow-y-auto flex-1">
-                {applications.length === 0 ? (
-                  <div className="text-center py-12 text-gray-400 text-sm">
-                    No delegates assigned to this committee yet.
-                  </div>
-                ) : (
-                  applications.map(app => {
-                    const status = getRollStatus(app.id);
-                    const munCountry = getAssignedCountry(app);
-                    const code = getCountryCode(munCountry || '').toLowerCase();
-                    return (
-                      <div key={app.id} className="flex items-center gap-3 px-5 py-3 border-b border-gray-100 last:border-0">
-                        <img
-                          src={`https://flagcdn.com/24x18/${code}.png`}
-                          onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                          alt=""
-                          className="w-6 h-4 object-cover rounded-sm flex-shrink-0"
-                        />
-                        <span className="flex-1 text-sm text-gray-800 font-medium truncate">{munCountry || app.full_name}</span>
-                        <div className="flex gap-1">
-                          {(['PV', 'P', 'A'] as const).map(type => (
-                            <button
-                              key={type}
-                              onClick={() => handleRollStatus(app.id, type)}
-                              className={`w-9 h-8 rounded border text-xs font-bold transition-all ${
-                                status === type
-                                  ? type === 'PV' ? 'bg-teal-50 border-teal-600 text-teal-700'
-                                  : type === 'P'  ? 'bg-yellow-50 border-yellow-500 text-yellow-700'
-                                  :                 'bg-red-50 border-red-500 text-red-600'
-                                  : 'border-gray-300 text-gray-400 hover:border-gray-400'
-                              }`}
-                            >
-                              {type}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+      {cmd.waitingSpeakers.length === 0 ? (
+        <p className="py-3 text-sm text-desk-muted">The list is empty. {adding ? 'Pick delegations above.' : 'Add the delegations that raise their placards.'}</p>
+      ) : (
+        <ol className="desk-rows" aria-labelledby="speakers-title">
+          {cmd.waitingSpeakers.map((sp, i) => (
+            <QueueRow key={sp.id} sp={sp} index={i} count={cmd.waitingSpeakers.length}
+              onMove={to => cmd.moveSpeaker(sp.id, to)} onRemove={() => cmd.removeSpeaker(sp.id)} />
+          ))}
+        </ol>
+      )}
 
-              {/* Done */}
-              <div className="p-4 border-t border-gray-200">
-                <button
-                  onClick={() => setMode('gsl')}
-                  className="w-full py-3 bg-teal-800 hover:bg-teal-900 text-white rounded-xl font-bold uppercase tracking-widest text-sm transition-colors"
-                >
-                  Done
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {cmd.doneSpeakers.length > 0 && (
+        <div className="border-t border-desk-line py-3">
+          <button className="text-sm font-medium text-desk-navy hover:underline" aria-expanded={showDone} onClick={() => setShowDone(v => !v)}>
+            {showDone ? 'Hide' : 'Show'} who has spoken ({cmd.doneSpeakers.length})
+          </button>
+          {showDone && (
+            <ol className="mt-2 space-y-1 text-sm text-desk-ink2">
+              {cmd.doneSpeakers.map(sp => <li key={sp.id}>{sp.delegate_country || sp.delegate_name}</li>)}
+            </ol>
+          )}
+        </div>
+      )}
+    </Panel>
+  );
+}
 
-      {/* ── Unmoderated Caucus Banner ──────────────────────────────────────── */}
-      <AnimatePresence>
-        {session.current_mode === 'unmoderated_caucus' && (
-          <>
-            {/* Fullscreen overlay */}
-            <AnimatePresence>
-              {unmodFullscreen && (
-                <motion.div
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                  className="fixed inset-0 z-50 bg-diplomatic-950 flex flex-col items-center justify-center gap-8 p-12"
-                >
-                  <p className="text-blue-400 text-xs font-black uppercase tracking-[0.3em]">Unmoderated Caucus</p>
-                  <div className={`text-[12rem] font-mono font-black ${timerColor} leading-none tracking-tighter tabular-nums`}>
-                    {formatTime(session.timer_remaining)}
-                  </div>
-                  {/* Timer controls */}
-                  <div className="flex items-center gap-4">
-                    {!session.timer_running ? (
-                      <button onClick={resumeTimer}
-                        className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center hover:bg-emerald-500/30 transition-all"
-                        title="Start">
-                        <Play className="h-8 w-8 ml-1" />
-                      </button>
-                    ) : (
-                      <button onClick={pauseTimer}
-                        className="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center hover:bg-amber-500/30 transition-all"
-                        title="Pause">
-                        <Pause className="h-8 w-8" />
-                      </button>
-                    )}
-                    <button onClick={resetTimer}
-                      className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 text-white/60 flex items-center justify-center hover:bg-white/10 transition-all"
-                      title="Reset">
-                      <RotateCcw className="h-5 w-5" />
-                    </button>
-                  </div>
-                  {unmodTopic && (
-                    <p className="text-white/50 text-2xl font-semibold text-center max-w-2xl">{unmodTopic}</p>
-                  )}
-                  <input
-                    type="text"
-                    value={unmodTopic}
-                    onChange={e => setUnmodTopic(e.target.value)}
-                    onBlur={() => updateSession({ current_topic: unmodTopic })}
-                    placeholder="Topic / purpose of caucus..."
-                    className="w-full max-w-xl bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-white text-base placeholder-white/20 focus:outline-none focus:border-blue-400/40 text-center"
-                  />
-                  <button
-                    onClick={() => setUnmodFullscreen(false)}
-                    className="absolute top-6 right-6 p-3 rounded-xl bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-all"
-                  >
-                    <Minimize2 className="h-5 w-5" />
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+function QueueRow({ sp, index, count, onMove, onRemove }: { sp: SpeakerEntry; index: number; count: number; onMove: (to: number) => void; onRemove: () => void }) {
+  const name = sp.delegate_country || sp.delegate_name;
+  return (
+    <li className="flex items-center gap-3 py-2.5">
+      <span className="w-5 text-right text-sm tabular-nums text-desk-muted">{index + 1}</span>
+      <Flag country={sp.delegate_country} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[0.9375rem] font-medium">{name}</span>
+        <span className="block truncate text-xs text-desk-muted">{sp.delegate_country ? `${sp.delegate_name}, ` : ''}{formatDuration(sp.speaking_time)}</span>
+      </span>
+      <span className="flex">
+        <button className="desk-icon-btn" onClick={() => onMove(index - 1)} disabled={index === 0} aria-label={`Move ${name} up`}><ChevronUp className="h-4 w-4" /></button>
+        <button className="desk-icon-btn" onClick={() => onMove(index + 1)} disabled={index === count - 1} aria-label={`Move ${name} down`}><ChevronDown className="h-4 w-4" /></button>
+        <button className="desk-icon-btn hover:!bg-desk-fail-wash hover:!text-desk-fail" onClick={onRemove} aria-label={`Take ${name} off the list`}><X className="h-4 w-4" /></button>
+      </span>
+    </li>
+  );
+}
 
-            {/* Inline banner */}
-            <motion.div
-              initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-              className="glass-card p-6 border-blue-400/20 bg-blue-400/5"
-            >
-              <div className="flex flex-col md:flex-row md:items-center gap-4">
-                <div className="flex-1">
-                  <p className="text-blue-400 text-[11px] font-bold uppercase tracking-widest mb-1">Unmoderated Caucus</p>
-                  <h4 className="text-white text-xl font-black">Informal Consultation Period</h4>
-                  <input
-                    type="text"
-                    value={unmodTopic}
-                    onChange={e => setUnmodTopic(e.target.value)}
-                    onBlur={() => updateSession({ current_topic: unmodTopic })}
-                    placeholder="Topic / purpose of caucus..."
-                    className="mt-2 w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm placeholder-white/20 focus:outline-none focus:border-blue-400/40"
-                  />
-                </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  <div className={`text-6xl font-mono font-black ${timerColor} tabular-nums`}>
-                    {formatTime(session.timer_remaining)}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {!session.timer_running ? (
-                      <button onClick={resumeTimer}
-                        className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center hover:bg-emerald-500/30 transition-all"
-                        title="Start">
-                        <Play className="h-4 w-4 ml-0.5" />
-                      </button>
-                    ) : (
-                      <button onClick={pauseTimer}
-                        className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center hover:bg-amber-500/30 transition-all"
-                        title="Pause">
-                        <Pause className="h-4 w-4" />
-                      </button>
-                    )}
-                    <button onClick={resetTimer}
-                      className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 text-white/60 flex items-center justify-center hover:bg-white/10 transition-all"
-                      title="Reset">
-                      <RotateCcw className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <button
-                    onClick={() => setUnmodFullscreen(true)}
-                    className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-all flex-shrink-0"
-                    title="Fullscreen"
-                  >
-                    <Maximize2 className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+// ─── Roll call ─────────────────────────────────────────────────────────────────
 
-      {/* ── Main Grid: Timer + Speakers (GSL / Mod only) ──────────────────── */}
-      {(session.current_mode === 'gsl' || session.current_mode === 'moderated_caucus') && <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+function RollCall({ cmd, delegates, countryOf, quorum }: { cmd: Cmd; delegates: Delegate[]; countryOf: (d: Delegate) => string; quorum: number }) {
+  const statusOf = (id: string): 'pv' | 'p' | 'a' | null => {
+    const a = cmd.attendance.find(x => x.application_id === id);
+    if (!a) return null;
+    if (a.status !== 'present') return 'a';
+    return a.is_voting ? 'pv' : 'p';
+  };
+  const set = (ids: string[], v: 'pv' | 'p' | 'a') =>
+    cmd.markAttendance(ids, v === 'a' ? 'absent' : 'present', v === 'pv');
+  const rows = [...delegates].sort((a, b) => (countryOf(a) || a.full_name).localeCompare(countryOf(b) || b.full_name));
+  const counts = { pv: 0, p: 0, a: 0, none: 0 };
+  rows.forEach(d => { const st = statusOf(d.id); counts[st ?? 'none'] += 1; });
+  const present = counts.pv + counts.p;
 
-        {/* Timer Panel */}
-        <motion.div variants={iv} className="lg:col-span-5">
-          <div className="glass-card p-8 border border-white/15 h-full flex flex-col">
-            <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-8 text-center">Session Timer</h3>
-
-            {/* Circular Timer */}
-            <div className="relative w-56 h-56 mx-auto mb-8 flex-shrink-0">
-              <svg className="w-full h-full -rotate-90">
-                <circle cx="112" cy="112" r="104" stroke="currentColor" strokeWidth="5" fill="transparent" className="text-white/5" />
-                <motion.circle
-                  cx="112" cy="112" r="104"
-                  stroke={timerBarColor}
-                  strokeWidth="5"
-                  fill="transparent"
-                  strokeDasharray="653"
-                  strokeLinecap="round"
-                  animate={{ strokeDashoffset: 653 - (653 * timerPct) / 100 }}
-                  transition={{ duration: 0.8, ease: 'linear' }}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`text-5xl font-mono font-black ${timerColor} tracking-tighter`}>
-                  {formatTime(session.timer_remaining)}
-                </span>
-                <span className="text-white/60 text-[11px] font-bold uppercase tracking-widest mt-1">
-                  {session.timer_running ? '● Running' : '◼ Paused'}
-                </span>
-              </div>
-            </div>
-
-            {/* Controls */}
-            <div className="flex items-center justify-center gap-4 mb-6">
-              {!session.timer_running ? (
-                <motion.button onClick={resumeTimer} aria-label="Start timer" title="Start timer" className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center hover:bg-emerald-500/30 transition-all" whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}>
-                  <Play className="h-7 w-7 ml-0.5" />
-                </motion.button>
-              ) : (
-                <motion.button onClick={pauseTimer} aria-label="Pause timer" title="Pause timer" className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center hover:bg-amber-500/30 transition-all" whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}>
-                  <Pause className="h-7 w-7" />
-                </motion.button>
-              )}
-              <motion.button onClick={resetTimer} aria-label="Reset timer" title="Reset timer" className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 text-white/60 flex items-center justify-center hover:bg-white/10 transition-all" whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}>
-                <RotateCcw className="h-5 w-5" />
-              </motion.button>
-            </div>
-
-            {/* Presets */}
-            <div className="grid grid-cols-4 gap-2 mb-4">
-              {[30, 60, 90, 120, 180, 300, 420, 600].map(sec => (
-                <button key={sec} onClick={() => startTimer(sec)} className="py-2 rounded-lg bg-white/5 border border-white/10 text-white/60 hover:text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/20 text-[11px] font-bold transition-all">
-                  {sec >= 60 ? `${sec / 60}m` : `${sec}s`}
-                </button>
-              ))}
-            </div>
-
-            {/* Custom Timer */}
-            <div className="border-t border-white/10 pt-4 space-y-3">
-              <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest text-center">Custom</p>
-              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
-                {/* Minutes */}
-                <div className="min-w-0 bg-white/5 rounded-xl border border-white/10 p-2">
-                  <p className="text-white/60 text-[11px] uppercase tracking-widest text-center mb-2">min</p>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => setCustomMins(m => Math.max(0, m - 1))} aria-label="One minute less"
-                      className="w-8 h-8 shrink-0 bg-white/5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 text-lg font-bold flex items-center justify-center transition-all">−</button>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      value={customMins}
-                      aria-label="Minutes"
-                      onChange={(e) => {
-                        // Accept only digits, clamp to 0..99
-                        const digits = e.target.value.replace(/\D/g, '');
-                        const v = parseInt(digits || '0', 10);
-                        if (!isNaN(v)) setCustomMins(Math.max(0, Math.min(99, v)));
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      title="Click and type a value"
-                      className="flex-1 w-0 min-w-0 text-center bg-white/5 hover:bg-white/10 text-white text-3xl font-black tabular-nums border border-white/10 hover:border-gold-400/40 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/40 rounded-lg cursor-text transition-colors py-1"
-                    />
-                    <button onClick={() => setCustomMins(m => Math.min(99, m + 1))} aria-label="One minute more"
-                      className="w-8 h-8 shrink-0 bg-white/5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 text-lg font-bold flex items-center justify-center transition-all">+</button>
-                  </div>
-                </div>
-                {/* Seconds */}
-                <div className="min-w-0 bg-white/5 rounded-xl border border-white/10 p-2">
-                  <p className="text-white/60 text-[11px] uppercase tracking-widest text-center mb-2">sec</p>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => setCustomSecs(s => Math.max(0, s - 5))} aria-label="Five seconds less"
-                      className="w-8 h-8 shrink-0 bg-white/5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 text-[11px] font-bold flex items-center justify-center transition-all">−5</button>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      value={customSecs}
-                      aria-label="Seconds"
-                      onChange={(e) => {
-                        const digits = e.target.value.replace(/\D/g, '');
-                        const v = parseInt(digits || '0', 10);
-                        if (!isNaN(v)) setCustomSecs(Math.max(0, Math.min(59, v)));
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      title="Click and type a value"
-                      className="flex-1 w-0 min-w-0 text-center bg-white/5 hover:bg-white/10 text-white text-3xl font-black tabular-nums border border-white/10 hover:border-gold-400/40 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/40 rounded-lg cursor-text transition-colors py-1"
-                    />
-                    <button onClick={() => setCustomSecs(s => Math.min(59, s + 5))} aria-label="Five seconds more"
-                      className="w-8 h-8 shrink-0 bg-white/5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 text-[11px] font-bold flex items-center justify-center transition-all">+5</button>
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button onClick={handleCustomTimer}
-                  className="py-2.5 rounded-xl bg-gold-400/20 border border-gold-400/30 text-gold-400 text-xs font-black uppercase tracking-widest hover:bg-gold-400/30 transition-all">
-                  Set Timer
-                </button>
-                <button onClick={handleAddCustomTime}
-                  className="py-2.5 rounded-xl bg-emerald-400/10 border border-emerald-400/30 text-emerald-300 text-xs font-black uppercase tracking-widest hover:bg-emerald-400/20 transition-all"
-                  title="Extend the currently running timer by this amount">
-                  + Add Time
-                </button>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Speakers Panel */}
-        <motion.div variants={iv} className="lg:col-span-7 flex flex-col gap-5">
-          <div className="glass-card p-6 border border-white/15 flex flex-col flex-1">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em]">
-                Live Podium <span className="text-gold-400 ml-2">{waitingSpeakers.length} waiting</span>
-              </h3>
-              <div className="flex gap-2">
-                <button onClick={() => setShowAddSpeaker(s => !s)} className="flex items-center gap-1.5 px-3 py-1.5 bg-gold-400/20 border border-gold-400/30 text-gold-400 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:bg-gold-400/30 transition-all">
-                  <UserPlus className="h-3.5 w-3.5" /> Add
-                </button>
-                <button onClick={() => nextSpeaker()} disabled={waitingSpeakers.length === 0 && !currentSpeaker} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:bg-emerald-500/30 transition-all disabled:opacity-30">
-                  <SkipForward className="h-3.5 w-3.5" /> Next
-                </button>
-              </div>
-            </div>
-
-            {/* Add Speaker Slide-down */}
-            <AnimatePresence>
-              {showAddSpeaker && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  <div className="mb-5 bg-white/5 rounded-2xl border border-white/10 p-5 space-y-4">
-                    {/* Mode toggle */}
-                    <div className="flex gap-2">
-                      <button onClick={() => setAddMode('list')} className={`flex-1 py-2 rounded-lg text-[11px] font-bold uppercase tracking-widest transition-all ${addMode === 'list' ? 'bg-gold-400/20 text-gold-400 border border-gold-400/30' : 'text-white/60 hover:text-white/60 bg-white/5 border border-white/10'}`}>
-                        From Delegate List
-                      </button>
-                      <button onClick={() => setAddMode('manual')} className={`flex-1 py-2 rounded-lg text-[11px] font-bold uppercase tracking-widest transition-all ${addMode === 'manual' ? 'bg-gold-400/20 text-gold-400 border border-gold-400/30' : 'text-white/60 hover:text-white/60 bg-white/5 border border-white/10'}`}>
-                        Manual Entry
-                      </button>
-                    </div>
-
-                    {/* Speaking time */}
-                    <div className="flex items-center gap-3">
-                      <span className="text-white/60 text-[11px] font-bold uppercase tracking-widest">Speaking time:</span>
-                      {[30, 60, 90, 120].map(t => (
-                        <button key={t} onClick={() => setSpeakerTime(String(t))} className={`px-2 py-1 rounded text-[11px] font-bold transition-all ${parseInt(speakerTime) === t ? 'bg-gold-400 text-diplomatic-950' : 'bg-white/5 text-white/60 hover:bg-white/10'}`}>
-                          {t >= 60 ? `${t/60}m` : `${t}s`}
-                        </button>
-                      ))}
-                      <input type="number" min={10} max={600} value={speakerTime} onChange={e => setSpeakerTime(e.target.value)}
-                        className="w-16 bg-white/10 border border-white/10 rounded-lg px-2 py-1 text-white text-center text-xs font-bold focus:outline-none" />
-                      <span className="text-white/60 text-[11px]">sec</span>
-                    </div>
-
-                    {addMode === 'list' ? (
-                      <>
-                        <div className="relative">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/60" />
-                          <input
-                            type="text" placeholder="Search delegates..." value={speakerSearch}
-                            onChange={e => setSpeakerSearch(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2.5 bg-white/10 border border-white/10 rounded-xl text-white text-sm placeholder-white/20 focus:outline-none focus:border-gold-400/30"
-                          />
-                        </div>
-                        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                          {filteredDelegates.length === 0 ? (
-                            <p className="text-white/60 text-xs text-center py-6">
-                              {applications.length === 0 ? 'No delegates assigned to this committee.' : 'All delegates are already in queue.'}
-                            </p>
-                          ) : (
-                            filteredDelegates.map(app => (
-                              <button key={app.id} onClick={() => handleAddFromList(app)}
-                                className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5 hover:bg-gold-400/10 hover:border-gold-400/20 transition-all text-left group"
-                              >
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-white font-bold text-sm truncate">{getAssignedCountry(app) || app.full_name}</p>
-                                  <p className="text-white/60 text-[11px] uppercase tracking-wider truncate">{app.full_name}</p>
-                                </div>
-                                <ChevronRight className="h-4 w-4 text-white/60 group-hover:text-gold-400 transition-colors" />
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-2 gap-3">
-                          <input type="text" placeholder="Delegate name" value={manualName} onChange={e => setManualName(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && handleAddManual()}
-                            className="bg-white/10 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder-white/20 focus:outline-none focus:border-gold-400/30" />
-                          <input type="text" placeholder="Country (optional)" value={manualCountry} onChange={e => setManualCountry(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && handleAddManual()}
-                            className="bg-white/10 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder-white/20 focus:outline-none focus:border-gold-400/30" />
-                        </div>
-                        <button onClick={handleAddManual} disabled={!manualName.trim()}
-                          className="w-full py-2.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-emerald-500/30 transition-all disabled:opacity-30">
-                          Add to Queue
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Current Speaker */}
-            {currentSpeaker ? (
-              <div className="glass-panel p-5 rounded-2xl border-emerald-500/20 bg-emerald-500/5 mb-5 relative overflow-hidden">
-                {/* Large flag background */}
-                {currentSpeaker.delegate_country && (
-                  <img
-                    src={`https://flagcdn.com/w320/${getCountryCode(currentSpeaker.delegate_country).toLowerCase()}.png`}
-                    alt=""
-                    aria-hidden
-                    onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                    className="absolute right-0 top-0 h-full w-auto object-cover opacity-25 pointer-events-none select-none"
-                    style={{ maskImage: 'linear-gradient(to left, black 10%, transparent 75%)', WebkitMaskImage: 'linear-gradient(to left, black 10%, transparent 75%)' }}
-                  />
-                )}
-                <div className="relative z-10 mb-5">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Mic className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
-                    <p className="text-emerald-400 text-[11px] font-bold uppercase tracking-[0.2em]">Floor is Open</p>
-                  </div>
-                  <h4 className="text-white text-3xl font-black leading-none mb-1">{currentSpeaker.delegate_country || currentSpeaker.delegate_name}</h4>
-                  {currentSpeaker.delegate_country && (
-                    <p className="text-white/60 text-sm">{currentSpeaker.delegate_name}</p>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2 relative z-10">
-                  {/* Yield to Chair — immediate, loses remaining time */}
-                  <button onClick={() => yieldTo('chair')}
-                    className="py-2 rounded-xl border text-[11px] font-black uppercase tracking-widest transition-all bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10">
-                    Yield to Chair
-                  </button>
-                  {/* Open to POI — stays, timer keeps running, highlighted when active */}
-                  <button onClick={() => yieldTo('questions')}
-                    className={`py-2 rounded-xl border text-[11px] font-black uppercase tracking-widest transition-all ${
-                      session.yield_type === 'questions'
-                        ? 'bg-gold-400 text-diplomatic-950 border-gold-400 shadow-[0_0_15px_rgba(247,163,28,0.3)]'
-                        : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10'
-                    }`}>
-                    Open to POI
-                  </button>
-                  {/* Yield to Delegate — next speaker gets time + remaining */}
-                  <button onClick={() => yieldTo('delegate')}
-                    className="py-2 rounded-xl border text-[11px] font-black uppercase tracking-widest transition-all bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10">
-                    Yield to Delegate
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-10 border-2 border-dashed border-white/5 rounded-2xl mb-5">
-                <MicOff className="h-10 w-10 text-white/10 mb-3" />
-                <p className="text-white/60 text-xs font-bold uppercase tracking-widest">Podium is Empty</p>
-              </div>
-            )}
-
-            {/* Speaker Queue — draggable */}
-            <div className="flex-1 overflow-y-auto pr-1 space-y-2 max-h-64">
-              {waitingSpeakers.length === 0 && (
-                <p className="text-white/60 text-[11px] text-center py-4 font-bold uppercase tracking-widest">No speakers in queue</p>
-              )}
-              {waitingSpeakers.map((s, idx) => (
-                <motion.div
-                  key={s.id}
-                  layout
-                  draggable
-                  onDragStart={() => handleDragStart(s.id)}
-                  onDragOver={e => handleDragOver(e, s.id)}
-                  onDrop={() => handleDrop(s.id)}
-                  onDragEnd={() => { setDraggedId(null); setDragOverId(null); }}
-                  className={`relative overflow-hidden flex items-center gap-3 p-3 rounded-xl border transition-all group cursor-grab active:cursor-grabbing ${
-                    dragOverId === s.id && draggedId !== s.id
-                      ? 'border-gold-400/40 bg-gold-400/10'
-                      : draggedId === s.id
-                        ? 'opacity-40 border-white/20 bg-white/5'
-                        : 'bg-white/5 border-white/5 hover:border-white/15'
-                  }`}
-                >
-                  {/* Country flag background */}
-                  {s.delegate_country && (
-                    <img
-                      src={`https://flagcdn.com/w160/${getCountryCode(s.delegate_country).toLowerCase()}.png`}
-                      alt=""
-                      aria-hidden
-                      onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                      className="absolute right-0 top-0 h-full w-auto object-cover opacity-20 pointer-events-none select-none"
-                      style={{ maskImage: 'linear-gradient(to left, black 40%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to left, black 40%, transparent 100%)' }}
-                    />
-                  )}
-                  <GripVertical className="h-4 w-4 text-white/15 group-hover:text-white/30 flex-shrink-0 relative z-10" />
-                  <div className="w-6 h-6 rounded-md bg-white/5 flex items-center justify-center text-[11px] font-black text-white/60 border border-white/10 relative z-10">{idx + 1}</div>
-                  <div className="flex-1 min-w-0 relative z-10">
-                    <p className="text-white font-bold text-sm truncate">{s.delegate_country || s.delegate_name}</p>
-                    {s.delegate_country && (
-                      <p className="text-white/60 text-[11px] uppercase tracking-wider truncate">{s.delegate_name}</p>
-                    )}
-                  </div>
-                  <button onClick={() => removeSpeaker(s.id)} aria-label={`Remove ${s.delegate_country || s.delegate_name} from the list`} title="Remove from the list" className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 p-2 text-red-400/80 hover:text-red-400 transition-all relative z-10">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </motion.div>
-              ))}
-            </div>
-
-            {doneSpeakers.length > 0 && (
-              <p className="mt-3 pt-3 border-t border-white/5 text-white/60 text-[11px] font-bold uppercase tracking-widest">
-                {doneSpeakers.length} delegate{doneSpeakers.length !== 1 ? 's' : ''} have spoken
-              </p>
-            )}
-          </div>
-        </motion.div>
-      </div>}
-
-      {/* ── Voting mode: Motions ──────────────────────────────────────────── */}
-      {session.current_mode === 'voting' && (
-        <motion.div variants={iv} className="space-y-4">
-
-          {/* Header bar */}
-          <div className="glass-card p-5 border border-white/15 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-diplomatic-400/20 border border-diplomatic-400/30 flex items-center justify-center flex-shrink-0">
-                <Vote className="h-4 w-4 text-diplomatic-400" />
-              </div>
-              <div>
-                <h3 className="text-white font-black text-base leading-none">Voting Procedure</h3>
-                <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest mt-0.5">
-                  {motions.filter(m => m.status === 'passed' || m.status === 'failed').length} resolved · {motions.length} total
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowNewMotion(s => !s)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-diplomatic-400/20 border border-diplomatic-400/30 text-diplomatic-400 rounded-xl text-[11px] font-bold uppercase tracking-widest hover:bg-diplomatic-400/30 transition-all"
-            >
-              <Gavel className="h-3.5 w-3.5" /> {showNewMotion ? 'Cancel' : 'New Motion'}
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-12">
+      <Panel className="lg:col-span-8" title="Roll call" id="roll-title" bodyClass=""
+        action={
+          <div className="flex gap-2">
+            <button className="desk-btn-quiet" onClick={() => set(rows.filter(d => !statusOf(d.id)).map(d => d.id), 'pv')} disabled={!counts.none}>
+              Mark the rest present and voting
             </button>
           </div>
-
-          {/* New Motion Form */}
-          <AnimatePresence>
-            {showNewMotion && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                <div className="glass-card p-6 border border-diplomatic-400/20 bg-diplomatic-400/5 space-y-4">
-                  <p className="text-diplomatic-300 text-[11px] font-black uppercase tracking-widest">Propose a Motion</p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Searchable country combobox */}
-                    <div className="relative">
-                      <input
-                        type="text"
-                        placeholder="Proposing country *"
-                        value={motionProposerCountry}
-                        onChange={e => { setMotionProposerCountry(e.target.value); setShowCountryDropdown(true); }}
-                        onFocus={() => setShowCountryDropdown(true)}
-                        onBlur={() => setTimeout(() => setShowCountryDropdown(false), 150)}
-                        className="w-full bg-white/10 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder-white/20 focus:outline-none focus:border-diplomatic-400/40"
-                      />
-                      {showCountryDropdown && (() => {
-                        const filtered = assignedCountryNames.filter(c =>
-                          c.toLowerCase().includes(motionProposerCountry.toLowerCase())
-                        );
-                        return filtered.length > 0 ? (
-                          <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-diplomatic-900 border border-white/15 rounded-xl shadow-2xl overflow-hidden max-h-52 overflow-y-auto">
-                            {filtered.map(c => (
-                              <button
-                                key={c}
-                                type="button"
-                                onMouseDown={() => { setMotionProposerCountry(c); setShowCountryDropdown(false); }}
-                                className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${
-                                  motionProposerCountry === c
-                                    ? 'bg-diplomatic-400/30 text-white font-bold'
-                                    : 'text-white/80 hover:bg-white/10'
-                                }`}
-                              >
-                                {c}
-                              </button>
-                            ))}
-                          </div>
-                        ) : null;
-                      })()}
-                    </div>
-                    <select
-                      value={motionType} onChange={e => setMotionType(e.target.value as MotionType)}
-                      className="bg-white/10 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-diplomatic-400/40"
-                    >
-                      {Object.entries(MOTION_TYPE_LABELS).map(([k, v]) => (
-                        <option key={k} value={k} className="bg-diplomatic-900">{v}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Description — hidden for unmoderated caucus (no topic needed) */}
-                  {motionType !== 'unmoderated_caucus' && (
-                    <input
-                      type="text" placeholder="Motion description / topic *"
-                      value={motionDesc} onChange={e => setMotionDesc(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && handleProposeMotion()}
-                      className="w-full bg-white/10 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder-white/20 focus:outline-none focus:border-diplomatic-400/40"
-                    />
-                  )}
-
-                  {/* Time fields — total for both mod & unmod, per-speaker only for mod */}
-                  {(motionType === 'moderated_caucus' || motionType === 'unmoderated_caucus') && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-white/60 text-[11px] font-bold uppercase tracking-widest block mb-1.5">Total Time (sec)</label>
-                        <input type="number" min={1} value={motionTotalTime}
-                          onChange={e => setMotionTotalTime(e.target.value)}
-                          className="w-full bg-white/10 border border-white/10 rounded-xl px-4 py-2 text-white text-sm focus:outline-none" />
-                      </div>
-                      {motionType === 'moderated_caucus' && (
-                        <div>
-                          <label className="text-white/60 text-[11px] font-bold uppercase tracking-widest block mb-1.5">Per Speaker (sec)</label>
-                          <input type="number" min={1} value={motionSpeakingTime}
-                            onChange={e => setMotionSpeakingTime(e.target.value)}
-                            className="w-full bg-white/10 border border-white/10 rounded-xl px-4 py-2 text-white text-sm focus:outline-none" />
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <button
-                    onClick={handleProposeMotion}
-                    disabled={!motionProposerCountry.trim() || (motionType !== 'unmoderated_caucus' && !motionDesc.trim())}
-                    className="w-full py-3 bg-diplomatic-400/30 text-diplomatic-300 border border-diplomatic-400/40 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-diplomatic-400/40 transition-all disabled:opacity-30"
-                  >
-                    Submit &amp; Open for Vote
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* ── Active Motion — Voting Decision ──────────────────────────────── */}
-          <AnimatePresence>
-            {activeMotion && (activeMotion.status === 'voting' || activeMotion.status === 'proposed') && (
-              <motion.div
-                key={activeMotion.id}
-                initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-                className="glass-card p-8 border-2 border-gold-400/30 bg-gold-400/5"
-              >
-                {/* Type badge + live indicator */}
-                <div className="flex flex-wrap items-center gap-2 mb-6">
-                  <span className="px-3 py-1 rounded-full bg-gold-400/20 border border-gold-400/30 text-gold-400 text-[11px] font-black uppercase tracking-widest">
-                    {MOTION_TYPE_LABELS[activeMotion.motion_type]}
+        }>
+        {rows.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-desk-muted">No delegates are seated in this committee yet.</p>
+        ) : (
+          <ul className="desk-rows" aria-labelledby="roll-title">
+            {rows.map(d => {
+              const st = statusOf(d.id);
+              const label = countryOf(d) || d.full_name;
+              return (
+                <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                  <Flag country={countryOf(d)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.9375rem] font-medium">{label}</span>
+                    {countryOf(d) && <span className="block truncate text-xs text-desk-muted">{d.full_name}</span>}
                   </span>
-                  <span className="flex items-center gap-1.5 text-gold-300 text-[11px] font-bold uppercase tracking-widest">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold-400 inline-block animate-pulse" />
-                    Vote in Progress
-                  </span>
-                </div>
-
-                {/* Description */}
-                <h2 className="text-white text-2xl font-black mb-2 leading-snug">{activeMotion.description}</h2>
-                <p className="text-white/60 text-sm mb-4">
-                  Proposed by <span className="text-white/70 font-bold">{activeMotion.proposer_country}</span>
-                </p>
-
-                {/* Time details */}
-                {(activeMotion.total_time || activeMotion.speaking_time) && (
-                  <div className="flex items-center gap-3 mb-8">
-                    {activeMotion.total_time && (
-                      <div className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-center">
-                        <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest mb-1">Total Time</p>
-                        <p className="text-white font-black text-lg font-mono">{formatTime(activeMotion.total_time)}</p>
-                      </div>
-                    )}
-                    {activeMotion.speaking_time && (
-                      <div className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-center">
-                        <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest mb-1">Per Speaker</p>
-                        <p className="text-white font-black text-lg font-mono">{formatTime(activeMotion.speaking_time)}</p>
-                      </div>
-                    )}
+                  <div className="desk-seg" role="radiogroup" aria-label={`${label}: attendance`}>
+                    {([['pv', 'Present and voting'], ['p', 'Present'], ['a', 'Absent']] as const).map(([v, text]) => (
+                      <button key={v} role="radio" aria-checked={st === v} onClick={() => set([d.id], v)}
+                        className={`!min-h-[2rem] !px-2.5 ${st === v && v === 'a' ? '!bg-desk-ink2' : ''}`}>
+                        {text}
+                      </button>
+                    ))}
                   </div>
-                )}
-                {!(activeMotion.total_time || activeMotion.speaking_time) && <div className="mb-8" />}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
 
-                {/* Pass / Fail decision */}
-                <div className="grid grid-cols-2 gap-4">
-                  <motion.button
-                    onClick={() => resolveMotion(activeMotion.id, true)}
-                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-                    className="flex flex-col items-center justify-center gap-2 py-6 rounded-2xl bg-emerald-500/20 border-2 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/30 hover:border-emerald-500/70 transition-all"
-                  >
-                    <Check className="h-7 w-7" />
-                    <span className="font-black uppercase tracking-widest text-sm">Passes</span>
-                  </motion.button>
-                  <motion.button
-                    onClick={() => resolveMotion(activeMotion.id, false)}
-                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-                    className="flex flex-col items-center justify-center gap-2 py-6 rounded-2xl bg-red-500/20 border-2 border-red-500/40 text-red-400 hover:bg-red-500/30 hover:border-red-500/70 transition-all"
-                  >
-                    <X className="h-7 w-7" />
-                    <span className="font-black uppercase tracking-widest text-sm">Fails</span>
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      <div className="space-y-5 lg:col-span-4">
+        <Panel title="Count">
+          <dl className="grid grid-cols-2 gap-y-3 text-sm">
+            <dt className="text-desk-muted">Present and voting</dt><dd className="text-right font-semibold tabular-nums">{counts.pv}</dd>
+            <dt className="text-desk-muted">Present</dt><dd className="text-right font-semibold tabular-nums">{counts.p}</dd>
+            <dt className="text-desk-muted">Absent</dt><dd className="text-right font-semibold tabular-nums">{counts.a}</dd>
+            <dt className="text-desk-muted">Not called yet</dt><dd className="text-right font-semibold tabular-nums">{counts.none}</dd>
+          </dl>
+          <p className={`mt-4 rounded-lg px-3 py-2 text-sm font-medium ${present >= quorum ? 'bg-desk-pass-wash text-desk-pass' : 'bg-desk-wash text-desk-ink2'}`}>
+            {present >= quorum ? `Quorum reached: ${present} of ${delegates.length} present.` : `Quorum needs ${quorum} present (now ${present}).`}
+          </p>
+          <button className="desk-btn-primary mt-4 w-full" onClick={() => cmd.setMode('gsl')}>Open the speakers list</button>
+        </Panel>
+      </div>
+    </div>
+  );
+}
 
-          {/* ── Motion History ───────────────────────────────────────────────── */}
-          <div className="glass-card p-6 border border-white/15">
-            <h3 className="text-white/60 text-[11px] font-bold uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-              <Gavel className="h-3 w-3" /> Motion History
-            </h3>
-            {motions.filter(m => m.status !== 'voting' && m.status !== 'proposed').length === 0 ? (
-              <div className="text-center py-10">
-                <Gavel className="h-10 w-10 text-white/5 mx-auto mb-3" />
-                <p className="text-white/60 text-[11px] uppercase tracking-widest font-bold">No resolved motions yet</p>
-                <p className="text-white/10 text-[11px] mt-1">Submit a motion and decide its outcome above</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {motions.filter(m => m.status !== 'voting' && m.status !== 'proposed').map(m => (
-                  <div key={m.id} className="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/5">
-                    <div className={`w-3 h-3 rounded-full flex-shrink-0 ${
-                      m.status === 'passed'
-                        ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.4)]'
-                        : 'bg-red-400'
-                    }`} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white font-semibold text-sm truncate">{m.description}</p>
-                      <p className="text-white/60 text-[11px] uppercase tracking-wider font-bold mt-0.5">
-                        {MOTION_TYPE_LABELS[m.motion_type]} · {m.proposer_country}
-                      </p>
-                    </div>
-                    <span className={`text-sm font-black uppercase flex-shrink-0 ${
-                      m.status === 'passed' ? 'text-emerald-400' : 'text-red-400'
-                    }`}>
-                      {m.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+// ─── Motions ───────────────────────────────────────────────────────────────────
+
+function MotionFloor({ cmd }: { cmd: Cmd }) {
+  const m = cmd.activeMotion;
+  const [counting, setCounting] = useState(false);
+  const [tally, setTally] = useState({ for: '', against: '', abstain: '' });
+  useEffect(() => { setCounting(false); setTally({ for: '', against: '', abstain: '' }); }, [m?.id]);
+
+  if (!m) {
+    return (
+      <section className="rounded-xl bg-desk-deep px-5 py-8 text-white sm:px-6" aria-label="The floor">
+        <p className="font-desk text-xl font-semibold">No motion on the floor</p>
+        <p className="mt-2 max-w-md text-sm text-white/75">Ask whether there are any motions, then record each one on the right. It comes here for the vote.</p>
+      </section>
+    );
+  }
+  const n = (v: string) => Math.max(0, parseInt(v, 10) || 0);
+  const counts = counting ? { for: n(tally.for), against: n(tally.against), abstain: n(tally.abstain) } : undefined;
+  return (
+    <section className="rounded-xl bg-desk-deep text-white" aria-label="Motion on the floor">
+      <div className="px-5 pt-5 text-sm text-white/80 sm:px-6"><span className="font-semibold">Motion on the floor</span></div>
+      <div className="px-5 pb-6 pt-4 sm:px-6">
+        <p className="text-sm text-white/70">{MOTION_TYPE_LABELS[m.motion_type]}</p>
+        <p className="mt-1 font-desk text-[1.375rem] font-semibold leading-snug sm:text-2xl">{m.description}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80">
+          {m.proposer_country && <span className="flex items-center gap-2">Raised by <Placard className="text-sm">{m.proposer_country}</Placard></span>}
+          {m.total_time ? <span>Total {formatDuration(m.total_time)}</span> : null}
+          {m.speaking_time && m.motion_type === 'moderated_caucus' ? <span>{formatDuration(m.speaking_time)} per speaker</span> : null}
+        </div>
+
+        {counting && (
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            {(['for', 'against', 'abstain'] as const).map(k => (
+              <label key={k} className="text-sm text-white/75">
+                {k === 'for' ? 'For' : k === 'against' ? 'Against' : 'Abstain'}
+                <input inputMode="numeric" value={tally[k]} onChange={e => setTally(t => ({ ...t, [k]: e.target.value.replace(/\D/g, '') }))}
+                  className="mt-1 w-full rounded-lg border border-white/25 bg-white/[0.06] px-3 py-2 text-lg font-semibold tabular-nums text-white focus:border-desk-gold focus:outline-none" />
+              </label>
+            ))}
           </div>
+        )}
 
-        </motion.div>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button className="desk-btn bg-[#2FA36B] text-white hover:bg-[#278C5B]" onClick={() => cmd.resolveMotion(m.id, true, counts)}><Check className="h-4 w-4" aria-hidden /> Passes</button>
+          <button className="desk-btn bg-[#D64550] text-white hover:bg-[#BC3742]" onClick={() => cmd.resolveMotion(m.id, false, counts)}><X className="h-4 w-4" aria-hidden /> Fails</button>
+          <button className="desk-btn border border-white/25 text-white hover:bg-white/10" onClick={() => setCounting(c => !c)} aria-expanded={counting}>
+            {counting ? 'No count' : 'Record the count'}
+          </button>
+          <button className="desk-btn ml-auto text-white/75 hover:bg-white/10 hover:text-white" onClick={() => cmd.withdrawMotion(m.id)}>Mark withdrawn</button>
+        </div>
+        {m.motion_type === 'moderated_caucus' || m.motion_type === 'unmoderated_caucus'
+          ? <p className="mt-3 text-xs text-white/60">If it passes, the session switches to the caucus with its time loaded.</p>
+          : null}
+      </div>
+    </section>
+  );
+}
+
+function MotionsPanel({ cmd, countries }: { cmd: Cmd; countries: string[] }) {
+  const [type, setType] = useState<MotionType>('moderated_caucus');
+  const [country, setCountry] = useState('');
+  const [desc, setDesc] = useState('');
+  const [total, setTotal] = useState('10');
+  const [per, setPer] = useState('60');
+  const caucus = type === 'moderated_caucus' || type === 'unmoderated_caucus';
+  const ready = country.trim() && (type === 'unmoderated_caucus' || desc.trim());
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    const description = desc.trim() || MOTION_TYPE_LABELS[type];
+    const created = await cmd.proposeMotion(country.trim(), type, description,
+      type === 'moderated_caucus' ? parseInt(per, 10) || 60 : undefined,
+      caucus ? Math.round((parseFloat(total) || 10) * 60) : undefined);
+    if (created) { setDesc(''); setCountry(''); }
+  };
+
+  const record = cmd.motions.filter(m => m.status !== 'voting' && m.status !== 'proposed' && m.status !== 'seconded');
+
+  return (
+    <div className="space-y-5">
+      <Panel title="Record a motion" id="motion-form-title">
+        <form onSubmit={submit} className="space-y-3">
+          <div>
+            <label className="desk-label" htmlFor="motion-type">Motion</label>
+            <select id="motion-type" className="desk-input mt-1" value={type} onChange={e => setType(e.target.value as MotionType)}>
+              {(Object.keys(MOTION_TYPE_LABELS) as MotionType[]).map(k => <option key={k} value={k}>{MOTION_TYPE_LABELS[k]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="desk-label" htmlFor="motion-country">Raised by</label>
+            <input id="motion-country" className="desk-input mt-1" list="motion-countries" value={country} onChange={e => setCountry(e.target.value)} placeholder="Delegation" autoComplete="off" />
+            <datalist id="motion-countries">{countries.map(c => <option key={c} value={c} />)}</datalist>
+          </div>
+          <div>
+            <label className="desk-label" htmlFor="motion-desc">{type === 'unmoderated_caucus' ? 'Purpose (optional)' : 'Topic'}</label>
+            <input id="motion-desc" className="desk-input mt-1" value={desc} onChange={e => setDesc(e.target.value)}
+              placeholder={type === 'moderated_caucus' ? 'e.g. Financing clean water projects' : ''} />
+          </div>
+          {caucus && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="desk-label" htmlFor="motion-total">Total, minutes</label>
+                <input id="motion-total" className="desk-input mt-1" inputMode="decimal" value={total} onChange={e => setTotal(e.target.value)} />
+              </div>
+              {type === 'moderated_caucus' && (
+                <div>
+                  <label className="desk-label" htmlFor="motion-per">Per speaker, seconds</label>
+                  <input id="motion-per" className="desk-input mt-1" inputMode="numeric" value={per} onChange={e => setPer(e.target.value)} />
+                </div>
+              )}
+            </div>
+          )}
+          <button className="desk-btn-primary w-full" disabled={!ready}>Put to the vote</button>
+          {cmd.activeMotion && <p className="text-xs text-desk-muted">A motion is already on the floor; this one queues after it.</p>}
+        </form>
+      </Panel>
+
+      <Panel title="Motions this session" id="motion-record-title" bodyClass="">
+        {record.length === 0 ? (
+          <p className="py-3 text-sm text-desk-muted">None decided yet.</p>
+        ) : (
+          <ul className="desk-rows" aria-labelledby="motion-record-title">
+            {record.map(m => <MotionRow key={m.id} m={m} />)}
+          </ul>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+export function MotionResult({ m }: { m: Motion }) {
+  const style = m.status === 'passed' ? 'bg-desk-pass-wash text-desk-pass' : m.status === 'failed' ? 'bg-desk-fail-wash text-desk-fail' : 'bg-desk-wash text-desk-ink2';
+  const text = m.status === 'passed' ? 'Passed' : m.status === 'failed' ? 'Failed' : m.status === 'withdrawn' ? 'Withdrawn' : 'On the floor';
+  const counted = (m.votes_for || m.votes_against || m.votes_abstain) ? ` ${m.votes_for}–${m.votes_against}–${m.votes_abstain}` : '';
+  return <span className={`desk-tag shrink-0 tabular-nums ${style}`}>{text}{counted && (m.status === 'passed' || m.status === 'failed') ? counted : ''}</span>;
+}
+
+function MotionRow({ m }: { m: Motion }) {
+  return (
+    <li className="flex items-start gap-3 py-3">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[0.9375rem] font-medium leading-snug">{m.description}</span>
+        <span className="block text-xs text-desk-muted">{MOTION_TYPE_LABELS[m.motion_type]}{m.proposer_country ? `, raised by ${m.proposer_country}` : ''}</span>
+      </span>
+      <MotionResult m={m} />
+    </li>
+  );
+}
+
+// ─── Projector view ────────────────────────────────────────────────────────────
+
+function ProjectorView({ cmd, committeeName, onClose }: { cmd: Cmd; committeeName?: string; onClose: () => void }) {
+  const s = cmd.liveSession!;
+  const ref = useRef<HTMLDivElement>(null);
+  const tone = timerTone(s.timer_remaining, s.timer_duration, s.timer_running);
+  useEffect(() => {
+    const el = ref.current;
+    el?.focus();
+    el?.requestFullscreen?.().catch(() => {});
+    const onFs = () => { if (!document.fullscreenElement) onClose(); };
+    document.addEventListener('fullscreenchange', onFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const sp = cmd.currentSpeaker;
+  const m = cmd.activeMotion;
+  const speakerModes = s.current_mode === 'gsl' || s.current_mode === 'moderated_caucus';
+
+  return (
+    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Projector view"
+      className="on-deep fixed inset-0 z-[70] flex flex-col bg-desk-deep px-[5vw] py-[4vh] text-white outline-none">
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <p className="text-[clamp(1rem,1.6vw,1.5rem)] text-white/70">{committeeName}</p>
+          <p className="font-desk text-[clamp(1.25rem,2.4vw,2.25rem)] font-semibold">{SESSION_MODE_LABELS[s.current_mode]}</p>
+          {s.current_topic && <p className="mt-1 max-w-[60vw] text-[clamp(1rem,1.8vw,1.75rem)] text-white/80">{s.current_topic}</p>}
+        </div>
+        <button onClick={onClose} className="desk-btn border border-white/25 text-white hover:bg-white/10">Exit <span className="text-white/60">(Esc)</span></button>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-center">
+        {s.current_mode === 'voting' ? (
+          m ? (
+            <div>
+              <p className="text-[clamp(1rem,2vw,2rem)] text-white/70">{MOTION_TYPE_LABELS[m.motion_type]}</p>
+              <p className="mt-2 max-w-[80vw] font-desk text-[clamp(2rem,5vw,4.5rem)] font-semibold leading-tight">{m.description}</p>
+              {m.proposer_country && <Placard className="mt-6 text-[clamp(1.25rem,2.6vw,2.5rem)]">{m.proposer_country}</Placard>}
+            </div>
+          ) : <p className="font-desk text-[clamp(2rem,5vw,4.5rem)] font-semibold">Are there any motions?</p>
+        ) : s.current_mode === 'suspension' ? (
+          <p className="font-desk text-[clamp(2.5rem,7vw,6rem)] font-semibold">Suspended</p>
+        ) : s.current_mode === 'roll_call' ? (
+          <p className="font-desk text-[clamp(2.5rem,7vw,6rem)] font-semibold">Roll call</p>
+        ) : (
+          <div>
+            {speakerModes && (sp
+              ? <Placard className="text-[clamp(2rem,5.5vw,5rem)]">{sp.delegate_country || sp.delegate_name}</Placard>
+              : <p className="text-[clamp(1.25rem,2.6vw,2.5rem)] text-white/70">Waiting for the next speaker</p>)}
+            <Clock seconds={s.timer_remaining}
+              className={`mt-[3vh] block text-[clamp(6rem,22vw,22rem)] ${tone === 'out' ? 'text-[#FF9B9B]' : tone === 'low' ? 'text-desk-gold' : 'text-white'}`} />
+            <div className="mt-4 max-w-[90vw]"><ClockBar remaining={s.timer_remaining} duration={s.timer_duration} tone={tone} /></div>
+          </div>
+        )}
+      </div>
+
+      {speakerModes && cmd.waitingSpeakers.length > 0 && (
+        <p className="text-[clamp(1rem,1.8vw,1.75rem)] text-white/75">
+          Next: {cmd.waitingSpeakers.slice(0, 3).map(w => w.delegate_country || w.delegate_name).join(', ')}
+          {cmd.waitingSpeakers.length > 3 ? ` and ${cmd.waitingSpeakers.length - 3} more` : ''}
+        </p>
       )}
+      <div className="mt-4 flex gap-2">
+        {s.current_mode !== 'voting' && s.current_mode !== 'roll_call' && (s.timer_running
+          ? <button className="desk-btn-gold" onClick={cmd.pauseTimer}><Pause className="h-4 w-4" aria-hidden /> Pause</button>
+          : <button className="desk-btn-gold" onClick={cmd.resumeTimer} disabled={!s.timer_remaining}><Play className="h-4 w-4" aria-hidden /> Start</button>)}
+        {speakerModes && <button className="desk-btn border border-white/25 text-white hover:bg-white/10" onClick={() => cmd.nextSpeaker()}><SkipForward className="h-4 w-4" aria-hidden /> Next speaker</button>}
+      </div>
+    </div>
+  );
+}
 
-      {/* ── Suspension banner ─────────────────────────────────────────────── */}
-      {session.current_mode === 'suspension' && (
-        <motion.div variants={iv} className="glass-card p-10 border border-white/10 text-center">
-          <p className="text-white/60 text-xs font-black uppercase tracking-widest mb-2">Session</p>
-          <h3 className="text-white text-3xl font-black mb-3">Suspended</h3>
-          <p className="text-white/60 text-sm">The session is currently suspended. Switch to another mode to resume proceedings.</p>
-        </motion.div>
+// ─── After the session ─────────────────────────────────────────────────────────
+
+function SessionSummary({ session, cmd, delegateCount, committeeName, onStart, onClose }: {
+  session: CommitteeSession; cmd: Cmd; delegateCount: number; committeeName?: string; onStart: () => void; onClose: () => void;
+}) {
+  // The hook clears its lists when the session ends, so read this session's record directly.
+  const [data, setData] = useState<{ speakers: SpeakerEntry[]; motions: Motion[]; present: number } | null>(null);
+  useEffect(() => {
+    Promise.all([
+      supabase.from('speakers_list').select('*').eq('session_id', session.id).order('spoke_at', { ascending: true }),
+      supabase.from('motions').select('*').eq('session_id', session.id).order('created_at', { ascending: true }),
+      supabase.from('attendance').select('status').eq('session_id', session.id),
+    ]).then(([sp, mo, at]) => setData({
+      speakers: ((sp.data || []) as SpeakerEntry[]).filter(x => x.status === 'done' || x.status === 'speaking'),
+      motions: (mo.data || []) as Motion[],
+      present: ((at.data || []) as any[]).filter(a => a.status === 'present').length,
+    }));
+  }, [session.id]);
+  void cmd;
+  const started = new Date(session.created_at);
+  const ended = new Date(session.updated_at);
+  const fmt = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const decided = useMemo(() => (data?.motions || []).filter(m => m.status === 'passed' || m.status === 'failed'), [data]);
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="desk-title">Session record</h1>
+      <p className="desk-lede">{committeeName}, {started.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, {fmt(started)} to {fmt(ended)}</p>
+      {!data ? <Loading /> : (
+        <div className="mt-6 space-y-5">
+          <dl className="grid grid-cols-3 overflow-hidden rounded-xl border border-desk-line bg-white">
+            {[
+              ['Present at roll call', `${data.present} of ${delegateCount}`],
+              ['Speeches', String(data.speakers.length)],
+              ['Motions passed', `${decided.filter(m => m.status === 'passed').length} of ${decided.length}`],
+            ].map(([k, v], i) => (
+              <div key={k} className={`p-4 sm:p-5 ${i ? 'border-l border-desk-line' : ''}`}>
+                <dt className="text-xs text-desk-muted sm:text-sm">{k}</dt>
+                <dd className="mt-1 font-desk text-xl font-semibold tabular-nums sm:text-2xl">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {data.motions.length > 0 && (
+            <Panel title="Motions" bodyClass="">
+              <ul className="desk-rows">{data.motions.map(m => <MotionRow key={m.id} m={m} />)}</ul>
+            </Panel>
+          )}
+          {data.speakers.length > 0 && (
+            <Panel title="Speakers, in order">
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-desk-ink2 marker:text-desk-muted">
+                {data.speakers.map(sp => <li key={sp.id}>{sp.delegate_country || sp.delegate_name}{sp.delegate_country ? <span className="text-desk-muted">, {sp.delegate_name}</span> : null}</li>)}
+              </ol>
+            </Panel>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button className="desk-btn-primary" onClick={onStart}>Start a new session</button>
+            <button className="desk-btn-ghost" onClick={onClose}>Close</button>
+          </div>
+        </div>
       )}
-
-    </motion.div>
+    </div>
   );
 }

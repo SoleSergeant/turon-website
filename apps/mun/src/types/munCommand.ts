@@ -101,19 +101,19 @@ export interface Vote {
 
 // UI helper constants
 export const SESSION_MODE_LABELS: Record<SessionMode, string> = {
-  gsl: 'General Speakers List',
-  moderated_caucus: 'Moderated Caucus',
-  unmoderated_caucus: 'Unmoderated Caucus',
-  voting: 'Voting Procedure',
-  roll_call: 'Roll Call',
-  suspension: 'Suspension of Meeting',
+  roll_call: 'Roll call',
+  gsl: "General speakers' list",
+  moderated_caucus: 'Moderated caucus',
+  unmoderated_caucus: 'Unmoderated caucus',
+  voting: 'Motions and voting',
+  suspension: 'Suspended',
 };
 
 export const MOTION_TYPE_LABELS: Record<MotionType, string> = {
-  moderated_caucus: 'Motion for Moderated Caucus',
-  unmoderated_caucus: 'Motion for Unmoderated Caucus',
-  closure_of_debate: 'Motion for Closure of Debate',
-  suspension: 'Motion for Suspension of Meeting',
-  adjournment: 'Motion for Adjournment',
-  other: 'Other Motion',
+  moderated_caucus: 'Moderated caucus',
+  unmoderated_caucus: 'Unmoderated caucus',
+  closure_of_debate: 'Closure of debate',
+  suspension: 'Suspension of the meeting',
+  adjournment: 'Adjournment',
+  other: 'Other motion',
 };

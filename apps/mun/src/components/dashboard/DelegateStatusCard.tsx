@@ -2,38 +2,37 @@ import React from 'react';
 import { Check, Send } from 'lucide-react';
 import type { DelegateStatus } from '@/lib/delegateStatus';
 
-const TONE = {
-  wait: 'bg-white/10 text-white/80',
-  action: 'bg-gold-400 text-diplomatic-950',
-  good: 'bg-emerald-400/20 text-emerald-300',
-  closed: 'bg-white/10 text-white/70',
-} as const;
-
-/** The delegate's current status, what (if anything) to do next, and progress. */
+/** Where the delegate is, what to do next, and the whole path as numbered steps. */
 export default function DelegateStatusCard({ status, telegramUrl, children }: { status: DelegateStatus; telegramUrl?: string; children?: React.ReactNode }) {
+  const now = status.steps.findIndex(s => s.state === 'current');
   return (
-    <section aria-labelledby="status-title" className="rounded-xl border border-white/10 bg-white/[0.04] p-5 sm:p-6">
-      <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[status.tone]}`}>{status.label}</span>
-      <h2 id="status-title" className="mt-3 text-xl font-semibold text-white sm:text-2xl">{status.title}</h2>
-      <p className="mt-1 max-w-2xl text-white/70">{status.text}</p>
+    <section aria-labelledby="status-title">
+      <h2 id="status-title" className="max-w-xl text-[1.25rem] font-semibold leading-snug sm:text-[1.375rem]">{status.title}</h2>
+      <p className="mt-2 max-w-xl leading-relaxed text-desk-ink2">{status.text}</p>
 
       {status.needsPayment && telegramUrl && (
-        <a href={telegramUrl} target="_blank" rel="noreferrer"
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gold-400 px-4 py-2.5 text-sm font-semibold text-diplomatic-950 hover:bg-gold-300">
+        <a href={telegramUrl} target="_blank" rel="noreferrer" className="desk-btn-gold mt-5">
           <Send className="h-4 w-4" aria-hidden /> Message us on Telegram
         </a>
       )}
 
       {status.steps.length > 0 && (
-        <ol className="mt-6 grid grid-cols-5 gap-1.5" aria-label="Progress">
-          {status.steps.map(step => (
-            <li key={step.name} aria-current={step.state === 'current' ? 'step' : undefined}>
-              <div className={`h-1.5 rounded-full ${step.state === 'done' ? 'bg-emerald-400' : step.state === 'current' ? 'bg-gold-400' : 'bg-white/10'}`} />
-              <p className={`mt-2 flex items-start gap-1 text-[11px] leading-tight sm:text-xs ${step.state === 'todo' ? 'text-white/40' : 'text-white/80'}`}>
-                {step.state === 'done' && <Check className="mt-px hidden h-3 w-3 shrink-0 text-emerald-400 sm:block" aria-hidden />}
-                <span>{step.name}</span>
-                <span className="sr-only">{step.state === 'done' ? '(done)' : step.state === 'current' ? '(next)' : ''}</span>
-              </p>
+        <ol className="mt-7 max-w-md" aria-label="Your path to the conference">
+          {status.steps.map((step, i) => (
+            <li key={step.name} aria-current={step.state === 'current' ? 'step' : undefined}
+              className="relative flex items-center gap-3.5 py-2 pl-0">
+              {i < status.steps.length - 1 && (
+                <span className={`absolute left-[13px] top-[2.1rem] h-[calc(100%-1.5rem)] w-px ${step.state === 'done' ? 'bg-desk-navy' : 'bg-desk-line-strong'}`} aria-hidden />
+              )}
+              <span className={`relative z-[1] flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+                step.state === 'done' ? 'bg-desk-navy text-white'
+                  : step.state === 'current' ? 'bg-desk-gold text-desk-deep'
+                    : 'border border-desk-line-strong bg-white text-desk-muted'}`}>
+                {step.state === 'done' ? <Check className="h-3.5 w-3.5" aria-hidden /> : i + 1}
+              </span>
+              <span className={step.state === 'todo' ? 'text-desk-muted' : 'font-medium'}>{step.name}</span>
+              {i === now && <span className="text-sm text-desk-gold-ink">next</span>}
+              <span className="sr-only">{step.state === 'done' ? '(done)' : ''}</span>
             </li>
           ))}
         </ol>
