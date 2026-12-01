@@ -2,9 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Instagram, Send, ArrowRight } from 'lucide-react';
 import { useContent, useFill, rich } from '@/content/store';
+import { usePublicPages } from '@/hooks/usePublicPages';
 
 export default function Footer() {
   const general = useContent('general');
+  const pages = usePublicPages();
   const currentYear = new Date().getFullYear();
   return <footer className="bg-[#00235c] text-white pt-16 pb-8">
     <div className="container mx-auto px-4">
@@ -52,11 +54,13 @@ export default function Footer() {
                 <ArrowRight size={14} className="mr-2 opacity-70" /> Apply
               </Link>
             </li>
-            <li>
-              <Link to="/schedule" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
-                <ArrowRight size={14} className="mr-2 opacity-70" /> Schedule
-              </Link>
-            </li>
+            {pages.schedule && (
+              <li>
+                <Link to="/schedule" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
+                  <ArrowRight size={14} className="mr-2 opacity-70" /> Schedule
+                </Link>
+              </li>
+            )}
             <li>
               <Link to="/resources" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
                 <ArrowRight size={14} className="mr-2 opacity-70" /> Resources
@@ -95,18 +99,20 @@ export default function Footer() {
                 <ArrowRight size={14} className="mr-2 opacity-70" /> About Us
               </Link>
             </li>
-            <li>
-              <Link to="/team" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
-                <ArrowRight size={14} className="mr-2 opacity-70" /> Our Team
-              </Link>
-            </li>
+            {pages.team && (
+              <li>
+                <Link to="/team" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
+                  <ArrowRight size={14} className="mr-2 opacity-70" /> Our Team
+                </Link>
+              </li>
+            )}
             <li>
               <Link to="/#faq" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
                 <ArrowRight size={14} className="mr-2 opacity-70" /> FAQ
               </Link>
             </li>
             <li>
-              <a href={general.sponsorship_url} target="_blank" rel="noopener noreferrer" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
+              <a href={general.sponsorship_url} {...(/^https?:/i.test(general.sponsorship_url) ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
                 <ArrowRight size={14} className="mr-2 opacity-70" /> Sponsorship
               </a>
             </li>

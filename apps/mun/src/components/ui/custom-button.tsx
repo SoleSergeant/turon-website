@@ -40,8 +40,8 @@ export interface CustomButtonProps
 
 const CustomButton = React.forwardRef<HTMLButtonElement, CustomButtonProps>(
   ({ className, variant, size, to, external, ...props }, ref) => {
-    // Handle anchor links (starts with #)
-    if (to && to.startsWith('#')) {
+    // Handle anchor links (starts with #) and mailto:/tel: links (React Router can't open those)
+    if (to && (to.startsWith('#') || /^(mailto|tel):/i.test(to))) {
       return (
         <a
           href={to}

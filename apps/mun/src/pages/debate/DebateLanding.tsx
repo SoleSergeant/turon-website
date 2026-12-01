@@ -17,7 +17,8 @@ import { useDebatePath } from './paths';
  */
 function VideoFacade({ id, title }: { id: string; title: string }) {
   const [playing, setPlaying] = useState(false);
-  const [thumb, setThumb] = useState(`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`);
+  // hqdefault exists for every video (maxresdefault doesn't, and a miss logs a 404).
+  const thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
   if (playing) {
     return (
@@ -43,10 +44,6 @@ function VideoFacade({ id, title }: { id: string; title: string }) {
         src={thumb}
         alt=""
         decoding="async"
-        // maxresdefault doesn't exist for every video (YouTube then serves a
-        // 120px placeholder); fall back to hqdefault, which always exists.
-        onLoad={e => { if (e.currentTarget.naturalWidth <= 120) setThumb(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`); }}
-        onError={() => setThumb(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`)}
         className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02] group-hover:brightness-90"
       />
       <span className="absolute inset-0 bg-gradient-to-t from-debate-blue-950/60 via-transparent to-transparent" />
@@ -151,7 +148,7 @@ export default function DebateLanding() {
                 {hasDeadline && (
                   <p className="inline-flex items-center gap-1.5 text-sm text-slate-600">
                     <CalendarClock className="h-4 w-4 text-debate-maroon" />
-                    Registration closes {deadline!.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })}
+                    Registration closes {deadline!.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Tashkent' })} (Tashkent time)
                   </p>
                 )}
               </>

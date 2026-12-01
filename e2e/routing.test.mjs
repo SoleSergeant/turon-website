@@ -15,7 +15,7 @@ const cases = [
   ['turon.one', '/', 200, '/hub/index.html', 'strict', false],
   ['www.turon.one', '/', 200, '/hub/index.html', 'strict', false],
   ['turon.one', '/assets/app.js', 200, '/hub/assets/app.js', 'strict', false],
-  ['turon.one', '/missing', 404, '/hub/404.html', 'strict', false],
+  ['turon.one', '/missing', 404, '/404.html', 'strict', false], // root 404.html = the hub's 404 page, real 404 status
   ['turon.one', '/go/mun', 307, 'https://mun.turon.one/', 'strict', false],
   ['turon.one', '/go/mun-apply', 307, 'https://mun.turon.one/register', 'strict', false],
   ['turon.one', '/go/debat', 307, 'https://debat.turon.one/', 'strict', false],
@@ -34,7 +34,8 @@ const cases = [
   ['research.turon.one', '/research/assets/research.css', 200, '/research/assets/research.css', 'strict', false],
   ['research.turon.one', '/apply', 200, '/research-app/index.html', 'app', false],
   ['research.turon.one', '/auth/callback', 200, '/research-app/index.html', 'app', false],
-  ['research.turon.one', '/missing', 404, '/research/404.html', 'strict', false],
+  // Vercel rewrites answer 200; the page carries <meta name="robots" content="noindex">
+  ['research.turon.one', '/missing', 200, '/research/404.html', 'strict', false],
   // Retired test addresses
   ['turon-website-roan.vercel.app', '/', 308, 'https://turon.one/', null, true],
   ['turon-website-roan.vercel.app', '/mun?subdomain=admin', 308, 'https://admin.turon.one/', null, true],
@@ -42,6 +43,16 @@ const cases = [
   ['turon-one-mun.vercel.app', '/debat/register', 308, 'https://debat.turon.one/register', null, true],
   ['turon-website-roan.vercel.app', '/vibe', 308, 'https://vibe.turon.one/', null, true],
   ['turon-website-roan.vercel.app', '/register', 308, 'https://mun.turon.one/register', null, true],
+  // turonmun.com, once its domains are on this project: same page on turon.one
+  ['turonmun.com', '/', 308, 'https://mun.turon.one/', null, false],
+  ['www.turonmun.com', '/register?ref=ig', 308, 'https://mun.turon.one/register?ref=ig', null, false],
+  ['www.turonmun.com', '/verify/ABC123', 308, 'https://mun.turon.one/verify/ABC123', null, false],
+  ['www.turonmun.com', '/debat', 308, 'https://debat.turon.one/', null, false],
+  ['www.turonmun.com', '/debat/register', 308, 'https://debat.turon.one/register', null, false],
+  ['debat.turonmun.com', '/', 308, 'https://debat.turon.one/', null, false],
+  ['debat.turonmun.com', '/login?redirect=%2Fregister', 308, 'https://debat.turon.one/login?redirect=%2Fregister', null, false],
+  ['admin.turonmun.com', '/today', 308, 'https://admin.turon.one/today', null, false],
+  ['chair.turonmun.com', '/dashboard', 308, 'https://chair.turon.one/dashboard', null, false],
   // Preview deployments keep same-host routing, noindex
   ['turon-website-git-x.vercel.app', '/', 200, '/hub/index.html', 'strict', true],
   ['turon-website-git-x.vercel.app', '/mun', 200, '/index.html', 'app', true],

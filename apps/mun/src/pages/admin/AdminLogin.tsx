@@ -126,7 +126,7 @@ const AdminLogin = () => {
             <Shield className="text-panel-700" size={24} />
           </div>
           <h1 className="text-2xl font-bold text-panel-900">Admin Login</h1>
-          <p className="text-neutral-600 mt-2">Sign in to access the TuronMUN admin dashboard</p>
+          <p className="text-neutral-600 mt-2">Sign in to manage the Turon projects</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">

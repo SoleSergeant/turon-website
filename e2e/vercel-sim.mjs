@@ -79,9 +79,13 @@ export async function resolve(host, rawUrl) {
       if (m && hostOk(r, host)) { file = fileFor(r.destination); path = r.destination; break; }
     }
   }
-  if (!file) return { status: 404, headers };
-  const is404 = /\/404\.html$/.test(file) && !/\/404\.html$/.test(url.pathname);
-  return { status: is404 ? 404 : 200, headers, file };
+  // Like Vercel: a rewrite always answers 200 (even to a 404 page); only a path with no file
+  // and no rewrite gets the root 404.html with status 404.
+  if (!file) {
+    const root404 = fileFor('/404.html');
+    return root404 ? { status: 404, headers, file: root404 } : { status: 404, headers };
+  }
+  return { status: 200, headers, file };
 }
 
 function proxySupabase(req, res) {

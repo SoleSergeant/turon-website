@@ -152,7 +152,7 @@ const Resources = () => {
             ) : activeCategories.length === 0 ? (
               <div className="text-center py-20 text-neutral-500">
                 <BookOpen size={48} className="mx-auto mb-4 opacity-30" />
-                <p className="text-lg">Resources will appear here once uploaded by the admin.</p>
+                <p className="text-lg">Guides for Season 8 are on their way. Until then, the links below are a good place to start.</p>
               </div>
             ) : (
               <div className="space-y-16">
