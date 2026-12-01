@@ -1,7 +1,7 @@
 /**
  * The team member's service record (team.turon.one/dashboard) and the public
  * letter check (team.turon.one/verify/CODE). Data comes from
- * my_service_record() / verify_team_letter() (migration 081). Dates are kept
+ * my_service_record() / verify_team_letter() (migration 082). Dates are kept
  * to the month: 'YYYY-MM-01'. Pure helpers (tested); the calls are in teamRecordApi.ts.
  */
 export interface ServiceEntry {

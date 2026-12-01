@@ -14,7 +14,7 @@ export type TeamMember = {
   photo_x: number;
   photo_y: number;
   photo_zoom: number;
-  /** Month precision ('YYYY-MM-01'), migration 081: the service record and letter. */
+  /** Month precision ('YYYY-MM-01'), migration 082: the service record and letter. */
   joined_on?: string | null;
   left_on?: string | null;
 };

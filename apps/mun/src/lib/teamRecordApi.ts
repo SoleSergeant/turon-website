@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { TeamRecord } from './teamRecord';
 
-// The generated Supabase types don't include migration 081 yet.
+// The generated Supabase types don't include migration 082 yet.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 

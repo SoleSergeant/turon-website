@@ -9,7 +9,7 @@ import { TEAM_GROUP_KEYS } from '@/components/team/teamGroups';
 import { TEAM_URL } from '@/lib/domains';
 import { dateToMonth, monthToDate, type ServiceEntry } from '@/lib/teamRecord';
 
-/** Owners-only details (migration 081): dashboard sign-in email and earlier roles. */
+/** Owners-only details (migration 082): dashboard sign-in email and earlier roles. */
 type Private = { email: string | null; verify_code: string };
 type HistoryDraft = { role: string; team: string; from: string; to: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -119,7 +119,7 @@ const AdminTeam = () => {
     const { data, error } = await supabase.from('team_members').select('*').order('team').order('sort_order').order('name');
     if (error) fail('Could not load the team (has migration 046 been run?)', error);
     setMembers(data || []);
-    // Owners-only details; missing before migration 081, so failures stay quiet.
+    // Owners-only details; missing before migration 082, so failures stay quiet.
     const [{ data: priv }, { data: svc }] = await Promise.all([
       db.from('team_member_private').select('member_id, email, verify_code'),
       db.from('team_service').select('member_id, role, team, started_on, ended_on').order('started_on', { ascending: true, nullsFirst: true }),
