@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Download, X } from 'lucide-react';
-import { Flag as FlagImg } from '@/components/desk/Desk';
+import { Empty, Flag as FlagImg, Loading } from '@/components/desk/Desk';
 import { useOutletContext } from 'react-router-dom';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 
@@ -59,10 +59,7 @@ export default function ChairDelegates() {
 
   if (loading) {
     return (
-      <div className="text-center py-12">
-        <div className="animate-spin w-8 h-8 border-4 border-desk-navy border-t-transparent rounded-full mx-auto mb-4"></div>
-        <p className="text-desk-muted">Loading delegates...</p>
-      </div>
+      <Loading label="Loading delegates…" />
     );
   }
 
@@ -154,7 +151,7 @@ export default function ChairDelegates() {
             >
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-desk-ink">Position Paper</h3>
+                  <h3 className="text-lg font-bold text-desk-ink">Position paper</h3>
                   <p className="text-xs text-desk-muted mt-0.5">
                     {assignedDelegates.find(d => d.id === viewingPaper.application_id)?.full_name || 'Delegate'}
                   </p>

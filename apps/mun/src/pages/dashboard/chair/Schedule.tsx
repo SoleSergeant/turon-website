@@ -1,3 +1,4 @@
+import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, MapPin, Filter } from 'lucide-react';
@@ -23,12 +24,7 @@ export default function ChairSchedule() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-desk-navy border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-desk-muted">Loading schedule…</p>
-        </div>
-      </div>
+      <Loading label="Loading the schedule…" />
     );
   }
 
@@ -76,11 +72,7 @@ export default function ChairSchedule() {
 
       {/* Timeline */}
       {!day ? (
-        <div className="desk-panel p-12 text-center">
-          <Calendar className="w-16 h-16 text-desk-line-strong mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-desk-ink mb-2">No Schedule Yet</h3>
-          <p className="text-desk-muted">The schedule will appear here once it's published.</p>
-        </div>
+        <Empty title="The schedule isn't published yet">It appears here as soon as the Secretariat publishes it.</Empty>
       ) : visibleEvents.length === 0 ? (
         <div className="desk-panel p-8 text-center">
           <p className="text-desk-muted">

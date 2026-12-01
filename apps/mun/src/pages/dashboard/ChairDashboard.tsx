@@ -102,13 +102,13 @@ export default function ChairDashboardLayout() {
     <DeskShell
       nav={nav}
       onSignOut={handleSignOut}
-      brand={<p className="font-desk text-[1.0625rem] font-semibold tracking-[-0.01em]">TuronMUN <span className="font-sans text-sm font-medium text-white/60">Chair</span></p>}
-      context={
-        <>
-          <p className="font-semibold text-white">{committees[0]?.name || (loading ? '…' : 'No committee yet')}</p>
-          {chairName && <p className="mt-0.5 text-white/65">{chairName}</p>}
-        </>
+      brand={
+        <p className="flex min-w-0 items-baseline gap-2.5">
+          <span className="font-desk text-lg font-semibold tracking-[-0.01em]">TuronMUN</span>
+          <span className="truncate text-sm text-white/75">{committees[0]?.name ? `Chair of ${committees[0].name}` : 'Chair'}</span>
+        </p>
       }
+      who={chairName}
     >
       <Seo title={`${active.label} · Chair`} />
       {error && (
@@ -121,7 +121,7 @@ export default function ChairDashboardLayout() {
           You haven't been assigned a committee yet. Ask the Secretariat to assign you, then reload this page.
         </p>
       )}
-      {active.id !== 'command' && <PageHeader title={active.label} lede={active.subtitle} />}
+      {active.id !== 'command' && active.id !== 'overview' && <PageHeader title={active.label} lede={active.subtitle} />}
       <Outlet context={{ committees, applications, positionPapers, setPositionPapers, loading, assignedDelegates, submittedPapers, noCommittee, pageSubtitle: active.subtitle }} />
     </DeskShell>
   );

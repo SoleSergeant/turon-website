@@ -258,13 +258,13 @@ function MyCommittee() {
               {topics.length ? (
                 <ol className="desk-rows">
                   {topics.map((t, i) => (
-                    <li key={i} className="flex gap-3 px-4 py-3 sm:px-5">
+                    <li key={i} className="flex gap-3 py-3">
                       <span className="w-5 shrink-0 text-right text-sm tabular-nums text-desk-muted">{i + 1}</span>
                       <span className="leading-snug">{t}</span>
                     </li>
                   ))}
                 </ol>
-              ) : <p className="px-4 py-6 text-sm text-desk-muted sm:px-5">The Secretariat hasn't published the agenda yet.</p>}
+              ) : <p className="py-3 text-sm text-desk-muted">The Secretariat hasn't published the agenda yet.</p>}
             </Panel>
           </div>
         )}
@@ -325,7 +325,7 @@ function MyCommittee() {
               {scheduleEvents.length ? (
                 <ul className="desk-rows">
                   {scheduleEvents.map(ev => (
-                    <li key={ev.id} className="grid grid-cols-[7.5rem_1fr] gap-3 px-4 py-3 sm:px-5">
+                    <li key={ev.id} className="grid grid-cols-[7.5rem_1fr] gap-3 py-3">
                       <span className="text-sm text-desk-muted">
                         <span className="block font-medium text-desk-ink2">{ev.event_date ? fmtDay(ev.event_date) : ''}</span>
                         <span className="tabular-nums">{String(ev.start_time || '').slice(0, 5)}{ev.end_time ? `–${String(ev.end_time).slice(0, 5)}` : ''}</span>
@@ -337,7 +337,7 @@ function MyCommittee() {
                     </li>
                   ))}
                 </ul>
-              ) : <p className="px-4 py-6 text-sm text-desk-muted sm:px-5">Your committee's sessions haven't been scheduled yet.</p>}
+              ) : <p className="py-3 text-sm text-desk-muted">Your committee's sessions haven't been scheduled yet.</p>}
             </div>
           </Panel>
         )}

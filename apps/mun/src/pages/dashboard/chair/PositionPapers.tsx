@@ -1,3 +1,4 @@
+import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Download, Eye, Search, X } from 'lucide-react';
@@ -167,14 +168,10 @@ export default function ChairPositionPapers() {
      
      
     >
-      <dl className="grid grid-cols-3 overflow-hidden rounded-xl border border-desk-line bg-white">
-        {([['Waiting for your review', waitingCount], ['Reviewed', reviewedCount], ['All papers', positionPapers.length]] as const).map(([k, v], i) => (
-          <div key={k} className={`p-4 sm:p-5 ${i ? 'border-l border-desk-line' : ''}`}>
-            <dt className="text-xs text-desk-muted sm:text-sm">{k}</dt>
-            <dd className={`mt-1 font-desk text-2xl font-semibold tabular-nums ${i === 0 && v ? 'text-desk-gold-ink' : ''}`}>{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <p className="text-desk-ink2">
+        {waitingCount ? <strong className="font-semibold text-desk-ink">{waitingCount} waiting for your review.</strong> : 'Nothing waiting for your review.'}{' '}
+        {reviewedCount} reviewed, {positionPapers.length} in total.
+      </p>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
@@ -195,7 +192,7 @@ export default function ChairPositionPapers() {
           onChange={(e) => setFilterStatus(e.target.value as any)}
           className="px-4 py-2 bg-white text-desk-ink border border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
         >
-          <option value="all" className="bg-white">All Status</option>
+          <option value="all" className="bg-white">Any status</option>
           <option value="waiting" className="bg-white">Waiting for review</option>
           <option value="reviewed" className="bg-white">Reviewed</option>
           <option value="draft" className="bg-white">Draft</option>
@@ -275,10 +272,9 @@ export default function ChairPositionPapers() {
         })}
 
         {filteredPapers.length === 0 && (
-          <div className="text-center py-12">
-            <FileText className="w-12 h-12 text-desk-line-strong mx-auto mb-4" />
-            <p className="text-desk-muted">No position papers found</p>
-          </div>
+          <Empty title={positionPapers.length ? 'No paper matches that search' : 'No position papers yet'}>
+            {positionPapers.length ? 'Try another name or status.' : 'Delegates upload their papers from their dashboard. They appear here as they arrive.'}
+          </Empty>
         )}
       </div>
 
@@ -300,7 +296,7 @@ export default function ChairPositionPapers() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold text-desk-ink">Review Position Paper</h3>
+                <h3 className="text-xl font-semibold text-desk-ink">Review the position paper</h3>
                 <button
                   onClick={() => setShowReviewModal(false)}
                   className="p-2 text-desk-muted hover:text-desk-ink transition-colors rounded-lg"
@@ -354,15 +350,15 @@ export default function ChairPositionPapers() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Review Status</label>
+                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Review status</label>
                     <select
                       value={reviewStatus}
                       onChange={(e) => setReviewStatus(e.target.value as any)}
                       className="w-full px-4 py-2 bg-white text-desk-ink border border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
                     >
-                      <option value="pending" className="bg-white text-desk-ink">Pending Review</option>
+                      <option value="pending" className="bg-white text-desk-ink">Waiting for review</option>
                       <option value="approved" className="bg-white text-desk-ink">Approved</option>
-                      <option value="needs_revision" className="bg-white text-desk-ink">Needs Revision</option>
+                      <option value="needs_revision" className="bg-white text-desk-ink">Needs revision</option>
                     </select>
                   </div>
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { Home, FileText, Users, Radio, MessageSquare, History, Settings, ArrowLeft } from 'lucide-react';
+import { Home, FileText, Users, Radio, MessageSquare, History, Settings } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DeskShell, type DeskNavItem } from '@/components/desk/Desk';
 import { useContent } from '@/content/store';
@@ -54,11 +54,11 @@ export default function Dashboard() {
   const name = (user.user_metadata as any)?.full_name || user.email || 'Delegate';
   const nav: DeskNavItem[] = [
     { label: 'Overview', to: '/dashboard', icon: Home, exact: true },
-    { label: 'My application', to: '/dashboard/application', icon: FileText },
-    { label: 'My committee', to: '/dashboard/committee', icon: Users },
+    { label: 'Application', to: '/dashboard/application', icon: FileText },
+    { label: 'Committee', to: '/dashboard/committee', icon: Users },
     { label: 'Live session', to: '/dashboard/live', icon: Radio },
     { label: 'Messages', to: '/dashboard/messages', icon: MessageSquare },
-    { label: 'My history', to: '/dashboard/history', icon: History },
+    { label: 'History', to: '/dashboard/history', icon: History },
     { label: 'Settings', to: '/dashboard/settings', icon: Settings },
   ];
 
@@ -67,17 +67,12 @@ export default function Dashboard() {
       nav={nav}
       onSignOut={async () => { await supabase.auth.signOut(); navigate('/login'); }}
       brand={
-        <Link to="/" className="block rounded-md">
-          <span className="block font-desk text-[1.0625rem] font-semibold tracking-[-0.01em]">{general.site_name}</span>
-          <span className="block text-sm text-white/60">{general.season_label}</span>
+        <Link to="/" className="inline-flex items-baseline gap-2.5 rounded-md" title="Back to the TuronMUN site">
+          <span className="font-desk text-lg font-semibold tracking-[-0.01em]">{general.site_name}</span>
+          <span className="text-sm text-white/70">{general.season_label}</span>
         </Link>
       }
-      context={<p className="truncate text-white/80" title={user.email || ''}>Signed in as <span className="font-semibold text-white">{name}</span></p>}
-      footer={
-        <Link to="/" className="desk-rail-link">
-          <ArrowLeft className="h-[18px] w-[18px] text-white/55" aria-hidden /> Back to the site
-        </Link>
-      }
+      who={name}
     >
       <Outlet />
     </DeskShell>

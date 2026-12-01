@@ -1,3 +1,4 @@
+import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useEffect, useState } from 'react';
 import { Award, Download, History, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -55,13 +56,9 @@ export default function MyHistory() {
       ) : error ? (
         <div className="desk-panel p-6 text-desk-fail">Could not load your history: {error}</div>
       ) : rows.length === 0 ? (
-        <div className="desk-panel p-8 text-center">
-          <History className="mx-auto mb-3 h-8 w-8 text-desk-line-strong" />
-          <p className="text-desk-ink2 font-medium">No past events yet</p>
-          <p className="mt-1 text-sm text-desk-muted">
-            Your record appears here after each conference ends. Took part in an earlier season with a different email? Contact the Secretariat to link it.
-          </p>
-        </div>
+        <Empty title="No past conferences yet">
+          Your record appears here after each conference ends. Took part in an earlier season with a different email? Ask the Secretariat to link it.
+        </Empty>
       ) : (
         <ol className="relative space-y-4 border-l border-desk-line pl-6">
           {rows.map(r => (

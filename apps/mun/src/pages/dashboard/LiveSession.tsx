@@ -110,11 +110,11 @@ function LiveSessionContent({ seat }: { seat: Seat }) {
         <div className="grid items-start gap-5 lg:grid-cols-12">
           {/* The floor */}
           <section className="on-deep overflow-hidden rounded-xl bg-desk-deep text-white lg:col-span-7" aria-label="The floor" aria-live="polite">
-            <div className="border-b border-white/10 px-5 py-3 text-sm sm:px-6">
+            <div className="px-5 pt-5 text-sm text-white/80 sm:px-6">
               <span className="font-semibold">{SESSION_MODE_LABELS[s.current_mode]}</span>
               {s.current_topic && <span className="text-white/75">: {s.current_topic}</span>}
             </div>
-            <div className="px-5 pb-6 pt-5 sm:px-6">
+            <div className="px-5 pb-6 pt-4 sm:px-6">
               {s.current_mode === 'roll_call' && (
                 <>
                   <p className="font-desk text-xl font-semibold">Roll call</p>
@@ -189,18 +189,18 @@ function LiveSessionContent({ seat }: { seat: Seat }) {
             {(speakerModes || waitingSpeakers.length > 0) && (
               <Panel title="Speakers list" id="queue-title" bodyClass="">
                 {waitingSpeakers.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-sm text-desk-muted sm:px-5">Nobody is waiting. Raise your placard when the chair asks for speakers.</p>
+                  <p className="py-3 text-sm text-desk-muted">Nobody is waiting. Raise your placard when the chair asks for speakers.</p>
                 ) : (
                   <ol className="desk-rows" aria-labelledby="queue-title">
                     {waitingSpeakers.slice(0, 8).map((w, i) => (
-                      <li key={w.id} className={`flex items-center gap-3 px-4 py-2.5 sm:px-5 ${mine(w.application_id) ? 'bg-desk-gold-wash' : ''}`}>
+                      <li key={w.id} className={`-mx-2 flex items-center gap-3 rounded px-2 py-2.5 ${mine(w.application_id) ? "bg-desk-gold-wash" : ""}`}>
                         <span className="w-5 text-right text-sm tabular-nums text-desk-muted">{i + 1}</span>
                         <Flag country={w.delegate_country} />
                         <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">{w.delegate_country || w.delegate_name}</span>
                         {mine(w.application_id) && <span className="desk-tag bg-desk-gold text-desk-deep">You</span>}
                       </li>
                     ))}
-                    {waitingSpeakers.length > 8 && <li className="px-4 py-2.5 text-sm text-desk-muted sm:px-5">and {waitingSpeakers.length - 8} more</li>}
+                    {waitingSpeakers.length > 8 && <li className="py-2.5 text-sm text-desk-muted">and {waitingSpeakers.length - 8} more</li>}
                   </ol>
                 )}
               </Panel>
@@ -208,7 +208,7 @@ function LiveSessionContent({ seat }: { seat: Seat }) {
 
             <Panel title="Motions this session" id="motions-title" bodyClass="">
               {resolvedMotions.length === 0 ? (
-                <p className="px-4 py-6 text-center text-sm text-desk-muted sm:px-5">No motions decided yet.</p>
+                <p className="py-3 text-sm text-desk-muted">No motions decided yet.</p>
               ) : (
                 <ul className="desk-rows" aria-labelledby="motions-title">
                   {resolvedMotions.map(m => <MotionLine key={m.id} m={m} />)}
@@ -226,7 +226,7 @@ function MotionLine({ m }: { m: Motion }) {
   const passed = m.status === 'passed';
   const counted = m.votes_for || m.votes_against || m.votes_abstain ? ` ${m.votes_for}–${m.votes_against}–${m.votes_abstain}` : '';
   return (
-    <li className="flex items-start gap-3 px-4 py-3 sm:px-5">
+    <li className="flex items-start gap-3 py-3">
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] font-medium leading-snug">{m.description}</span>
         <span className="block text-xs text-desk-muted">{MOTION_TYPE_LABELS[m.motion_type]}{m.proposer_country ? `, raised by ${m.proposer_country}` : ''}</span>

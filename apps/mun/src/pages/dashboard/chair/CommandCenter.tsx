@@ -289,12 +289,12 @@ function SpeakerFloor({ cmd }: { cmd: Cmd }) {
 
   return (
     <section className="on-deep overflow-hidden rounded-xl bg-desk-deep text-white" aria-label="The floor">
-      <div className="border-b border-white/10 px-5 py-3 text-sm sm:px-6">
+      <div className="px-5 pt-5 text-sm text-white/80 sm:px-6">
         <span className="font-semibold">{SESSION_MODE_LABELS[s.current_mode]}</span>
         {s.current_topic && !unmod && <span className="text-white/70">: {s.current_topic}</span>}
       </div>
 
-      <div className="px-5 pb-6 pt-5 sm:px-6">
+      <div className="px-5 pb-6 pt-4 sm:px-6">
         {unmod ? (
           <div className="mb-5">
             <label htmlFor="unmod-topic" className="text-sm text-white/70">Purpose of the caucus</label>
@@ -404,7 +404,7 @@ function SpeakersPanel({ cmd, delegates, countryOf }: { cmd: Cmd; delegates: Del
     <Panel title={`Speakers list${cmd.waitingSpeakers.length ? ` (${cmd.waitingSpeakers.length} waiting)` : ''}`} id="speakers-title" bodyClass=""
       action={<button className={adding ? 'desk-btn-ghost' : 'desk-btn-quiet'} onClick={() => setAdding(a => !a)} aria-expanded={adding}>{adding ? 'Done adding' : 'Add speakers'}</button>}>
       {adding && (
-        <div className="border-b border-desk-line bg-desk-paper/70 p-4 sm:px-5">
+        <div className="border-b border-desk-line bg-desk-paper/70 p-4">
           <form onSubmit={e => { e.preventDefault(); addTyped(); }} className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-desk-muted" aria-hidden />
             <label htmlFor="speaker-search" className="sr-only">Find a delegation</label>
@@ -440,7 +440,7 @@ function SpeakersPanel({ cmd, delegates, countryOf }: { cmd: Cmd; delegates: Del
       )}
 
       {cmd.waitingSpeakers.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-desk-muted sm:px-5">The list is empty. {adding ? 'Pick delegations above.' : 'Add the delegations that raise their placards.'}</p>
+        <p className="py-3 text-sm text-desk-muted">The list is empty. {adding ? 'Pick delegations above.' : 'Add the delegations that raise their placards.'}</p>
       ) : (
         <ol className="desk-rows" aria-labelledby="speakers-title">
           {cmd.waitingSpeakers.map((sp, i) => (
@@ -451,7 +451,7 @@ function SpeakersPanel({ cmd, delegates, countryOf }: { cmd: Cmd; delegates: Del
       )}
 
       {cmd.doneSpeakers.length > 0 && (
-        <div className="border-t border-desk-line px-4 py-3 sm:px-5">
+        <div className="border-t border-desk-line py-3">
           <button className="text-sm font-medium text-desk-navy hover:underline" aria-expanded={showDone} onClick={() => setShowDone(v => !v)}>
             {showDone ? 'Hide' : 'Show'} who has spoken ({cmd.doneSpeakers.length})
           </button>
@@ -469,7 +469,7 @@ function SpeakersPanel({ cmd, delegates, countryOf }: { cmd: Cmd; delegates: Del
 function QueueRow({ sp, index, count, onMove, onRemove }: { sp: SpeakerEntry; index: number; count: number; onMove: (to: number) => void; onRemove: () => void }) {
   const name = sp.delegate_country || sp.delegate_name;
   return (
-    <li className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+    <li className="flex items-center gap-3 py-2.5">
       <span className="w-5 text-right text-sm tabular-nums text-desk-muted">{index + 1}</span>
       <Flag country={sp.delegate_country} />
       <span className="min-w-0 flex-1">
@@ -519,7 +519,7 @@ function RollCall({ cmd, delegates, countryOf, quorum }: { cmd: Cmd; delegates: 
               const st = statusOf(d.id);
               const label = countryOf(d) || d.full_name;
               return (
-                <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
+                <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
                   <Flag country={countryOf(d)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.9375rem] font-medium">{label}</span>
@@ -578,8 +578,8 @@ function MotionFloor({ cmd }: { cmd: Cmd }) {
   const counts = counting ? { for: n(tally.for), against: n(tally.against), abstain: n(tally.abstain) } : undefined;
   return (
     <section className="rounded-xl bg-desk-deep text-white" aria-label="Motion on the floor">
-      <div className="border-b border-white/10 px-5 py-3 text-sm sm:px-6"><span className="font-semibold">Motion on the floor</span></div>
-      <div className="px-5 pb-6 pt-5 sm:px-6">
+      <div className="px-5 pt-5 text-sm text-white/80 sm:px-6"><span className="font-semibold">Motion on the floor</span></div>
+      <div className="px-5 pb-6 pt-4 sm:px-6">
         <p className="text-sm text-white/70">{MOTION_TYPE_LABELS[m.motion_type]}</p>
         <p className="mt-1 font-desk text-[1.375rem] font-semibold leading-snug sm:text-2xl">{m.description}</p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80">
@@ -678,7 +678,7 @@ function MotionsPanel({ cmd, countries }: { cmd: Cmd; countries: string[] }) {
 
       <Panel title="Motions this session" id="motion-record-title" bodyClass="">
         {record.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-desk-muted sm:px-5">None decided yet.</p>
+          <p className="py-3 text-sm text-desk-muted">None decided yet.</p>
         ) : (
           <ul className="desk-rows" aria-labelledby="motion-record-title">
             {record.map(m => <MotionRow key={m.id} m={m} />)}
@@ -698,7 +698,7 @@ export function MotionResult({ m }: { m: Motion }) {
 
 function MotionRow({ m }: { m: Motion }) {
   return (
-    <li className="flex items-start gap-3 px-4 py-3 sm:px-5">
+    <li className="flex items-start gap-3 py-3">
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] font-medium leading-snug">{m.description}</span>
         <span className="block text-xs text-desk-muted">{MOTION_TYPE_LABELS[m.motion_type]}{m.proposer_country ? `, raised by ${m.proposer_country}` : ''}</span>

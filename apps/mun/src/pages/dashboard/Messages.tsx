@@ -46,9 +46,9 @@ export default function Messages() {
         {announcements.length === 0 ? (
           <Empty title="No messages yet">Your chair's announcements appear here. Most arrive in the weeks before the conference.</Empty>
         ) : (
-          <ul className="desk-panel desk-rows">
+          <ul className="desk-rows border-t border-desk-line-strong">
             {announcements.map(ann => (
-              <li key={ann.id} className="px-4 py-4 sm:px-5">
+              <li key={ann.id} className="py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h2 className="font-semibold">{ann.title}</h2>
                   <time className="text-sm text-desk-muted" dateTime={ann.created_at}>

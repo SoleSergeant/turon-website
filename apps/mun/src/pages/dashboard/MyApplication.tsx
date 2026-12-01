@@ -9,7 +9,7 @@ import { useContent } from '@/content/store';
 import DelegateStatusCard from '@/components/dashboard/DelegateStatusCard';
 import { delegateStatus } from '@/lib/delegateStatus';
 
-const card = 'rounded-xl border border-desk-line bg-white p-5 sm:p-6';
+const card = 'desk-section';
 
 export default function MyApplication() {
   const general = useContent('general');
@@ -121,7 +121,7 @@ export default function MyApplication() {
         <div className="space-y-6 lg:col-span-12">
           {/* Personal Information */}
           <section className={card}>
-            <h2 className="mb-5 text-base font-semibold text-desk-ink">Your details</h2>
+            <h2 className="desk-h2 mb-4">Your details</h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8">
               {[
@@ -167,7 +167,7 @@ export default function MyApplication() {
                     </div>
                   ) : (
                     <div className="flex items-center space-x-2">
-                      <span className={`text-sm font-semibold text-desk-ink2 ${f.capitalize && field.value ? 'capitalize' : ''}`}>
+                      <span className={`text-[0.9375rem] text-desk-ink ${f.capitalize && field.value ? 'capitalize' : ''}`}>
                         {field.value || 'Not provided'}
                       </span>
                       {f.editable && (
@@ -189,7 +189,7 @@ export default function MyApplication() {
           </section>
 
           <section className={card}>
-            <h2 className="mb-5 text-base font-semibold text-desk-ink">Committee preferences</h2>
+            <h2 className="desk-h2 mb-4">Committee preferences</h2>
 
             <div className="space-y-4">
               {[

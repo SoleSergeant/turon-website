@@ -1,6 +1,7 @@
+import { Empty } from '@/components/desk/Desk';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, X, Clock, Users, CheckCircle, Bell, Search, Trash2 } from 'lucide-react';
+import { Send, X, Clock, Users, CheckCircle, Search, Trash2 } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -134,38 +135,21 @@ export default function ChairAnnouncements() {
           className="flex items-center gap-2 bg-desk-gold hover:bg-[#FFB733] px-4 py-2 text-desk-deep transition-colors rounded-lg font-semibold"
         >
           <Send className="w-4 h-4" />
-          New Announcement
+          New announcement
         </button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {[
-          { label: 'Total Sent', value: announcements.length, icon: Bell, color: 'text-desk-navy' },
-          { label: 'Delegates in Committee', value: assignedDelegates?.length || 0, icon: Users, color: 'text-desk-gold-ink' },
-          { label: 'This Week', value: announcements.filter(a => new Date(a.created_at) > new Date(Date.now() - 7 * 86400000)).length, icon: Clock, color: 'text-desk-pass' },
-        ].map((stat) => (
-          <div key={stat.label} className="desk-panel p-4 flex items-center gap-3">
-            <stat.icon className={`w-6 h-6 ${stat.color}`} />
-            <div>
-              <p className="text-2xl font-bold text-desk-ink">{stat.value}</p>
-              <p className="text-xs text-desk-ink2">{stat.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      <p className="text-desk-ink2">
+        {announcements.length ? `${announcements.length} sent so far` : 'Nothing sent yet'}, to {assignedDelegates?.length || 0} delegate{(assignedDelegates?.length || 0) === 1 ? '' : 's'} in your committee.
+      </p>
 
       {/* List */}
       <div className="space-y-4">
         {filtered.length === 0 ? (
-          <motion.div className="desk-panel p-12 text-center border border-desk-line">
-            <Bell className="w-12 h-12 text-desk-muted mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-desk-ink mb-2">No announcements yet</h3>
-            <p className="text-desk-ink2 text-sm">Click "New Announcement" to send a message to your delegates.</p>
-          </motion.div>
+          <Empty title="No announcements yet">Write one with “New announcement”. Your delegates see it under Messages on their dashboard.</Empty>
         ) : (
           filtered.map((ann) => (
-            <motion.div key={ann.id} className="desk-panel p-6">
+            <motion.div key={ann.id} className="border-t border-desk-line-strong pt-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
@@ -202,7 +186,7 @@ export default function ChairAnnouncements() {
         )}
       </div>
 
-      {/* New Announcement Modal */}
+      {/* New announcement Modal */}
       <AnimatePresence>
         {showNewModal && (
           <motion.div
@@ -220,7 +204,7 @@ export default function ChairAnnouncements() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-5">
-                <h3 className="text-xl font-bold text-desk-ink">New Announcement</h3>
+                <h3 className="text-xl font-bold text-desk-ink">New announcement</h3>
                 <button onClick={() => setShowNewModal(false)} className="text-desk-ink2 hover:text-desk-ink transition-colors">
                   <X className="w-5 h-5" />
                 </button>
