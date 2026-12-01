@@ -1,6 +1,6 @@
 # Turon website — project brief for Claude Code
 
-> Ecosystem domain: **turon.one** — live since 2026-11-27 (bought in Vercel, DNS managed by Vercel). turonmun.com stays as is.
+> Ecosystem domain: **turon.one** — live since 2026-11-27 (bought in Vercel, DNS managed by Vercel). turonmun.com, www. and debat. redirect to turon.one since 2026-12-01.
 
 ## What this is
 The website for **Turon**, a student-led ecosystem in Fergana, Uzbekistan.
@@ -61,7 +61,7 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
   - Debate: deadline shown in Tashkent time; YouTube thumbnail uses `hqdefault` (no 404). Live `site_content` edited: Debate info strip (Format "Five rounds", Date "20 December 2026") and Vibe `date_text` "March 2027" (matches the hub).
   - **Not changed (user decisions):** no turon. back-link on the project sites (removed on purpose 2026-11-29); each project keeps its own look.
 
-- **turonmun.com → turon.one redirect (prepared 2026-12-01, not active yet):** `middleware.js` (`TURONMUN_HOST`, `fromTuronmun`) sends turonmun.com / www. → mun.turon.one, debat./debate. → debat.turon.one, admin. → admin., chair. → chair., same path and query (308); turonmun.com/debat/… → debat.turon.one/…. It only takes effect once those domains are attached to the `turon-website` Vercel project. They are currently on a Vercel project in **another Vercel account** (not the `turonmun` project in this team, which only has turonmun-weld.vercel.app); DNS is at Namecheap (registrar-servers.com). Before switching: re-run the account copy (sign-ups after 2026-11-28), and note turon-one has no `participations`/certificate codes, so old `turonmun.com/verify/CODE` links won't verify.
+- **turonmun.com → turon.one redirect (LIVE since 2026-12-01 for turonmun.com, www. and debat.; admin./chair./delegate. still on the old site):** `middleware.js` (`TURONMUN_HOST`, `fromTuronmun`) sends turonmun.com / www. → mun.turon.one, debat./debate. → debat.turon.one, admin. → admin., chair. → chair., same path and query (308); turonmun.com/debat/… → debat.turon.one/…. turonmun.com, www.turonmun.com and debat.turonmun.com were moved onto the `turon-website` project on 2026-12-01 (TXT `_vercel` verification at Namecheap, registrar-servers.com; the old account's `_vercel` records were deleted). admin./chair./delegate.turonmun.com are still on the old site in **another Vercel account**; to move them, add them to `turon-website` and verify the same way (the middleware handles admin., chair. and delegate. → mun.). Before switching: re-run the account copy (sign-ups after 2026-11-28), and note turon-one has no `participations`/certificate codes, so old `turonmun.com/verify/CODE` links won't verify.
 
 ## Going live on turon.one (checklist)
 1. ✅ Bought turon.one in Vercel (DNS automatic).
@@ -73,7 +73,7 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
 7. ✅ `X-Robots-Tag` removed for turon.one; hub canonical/sitemap say https://turon.one/. The MUN app's `og:url`, `robots.txt` and `sitemap.xml` are rewritten to `VITE_SITE_URL` at build time (`scripts/site-meta.mjs`), so live says mun.turon.one.
 
 ## Projects (as of now)
-- **TuronMUN**: live at https://www.turonmun.com (apply: `/register`). Season 8 is "coming soon" there.
+- **TuronMUN**: live at https://mun.turon.one (apply: `/register`; www.turonmun.com redirects there). Season 8 is "coming soon".
 - **Turon Debate**: running since Nov 2026.
 - **Vibe Turon**: an AI-aided hackathon ("hackathon" first, AI-aided second; don't call it a vibeathon on the site). Warm-up Feb 2027, the 2-day event planned for March 2027 (Day 1 build + workshops, Day 2 fair + finals). Landing page: `apps/mun/src/pages/vibe/VibeLanding.tsx`, all text in Admin → Website → Content → **Vibe Turon** (`vibe` section in `sections.ts`). The **Status** dropdown switches Coming soon (Telegram button) / Registration open (Register button → the Registration link) / Finished. Logo files: `apps/mun/public/vibe/` (V mark only, no wordmark on the page); link preview `og-image.png` + `scripts/vibe-meta.mjs`. Prize pool, 150 places, coins and track names stay off the page until announced. Registration itself is an external link for now. No "part of turon." / "A turon. project" mentions on the page (removed 2026-11-29, like Debate). Copy says "two days", not "weekend" (dates not set).
 - **Turon Research is NOT running.** Its logo is chosen (2026-11-28): the **T-funnel** (Turon "T" narrowing to a teal dot = teach many → compete → 5–6 write a paper), accent teal `#0B7285` on light / `#3BC9DB` on navy (#013399). Files in `designs/logo/research/final/`; other concepts and `designs/research-benchmark.md` are planning notes. It was removed from the site (projects, milestones, numbers, copy). Don't add it back unless the user says so.

@@ -21,9 +21,9 @@ const TEST_HOST = /^turon-website(-[a-z0-9-]+)?\.vercel\.app$/i;
 // Retired addresses: send visitors (and old shared links) to the same page on turon.one.
 const OLD_HOST = /^(turon-website-roan|turon-one-mun)\.vercel\.app$/i;
 // The old turonmun.com addresses, once their domains are on this project: same page on turon.one.
-// apex/www -> mun., debat./debate. -> debat., admin. -> admin., chair. -> chair.
-const TURONMUN_HOST = /^(?:(www|debat|debate|admin|chair)\.)?turonmun\.com$/i;
-const TURONMUN_TO = { '': 'mun', www: 'mun', debat: 'debat', debate: 'debat', admin: 'admin', chair: 'chair' };
+// apex/www/delegate. -> mun., debat./debate. -> debat., admin. -> admin., chair. -> chair.
+const TURONMUN_HOST = /^(?:(www|delegate|debat|debate|admin|chair)\.)?turonmun\.com$/i;
+const TURONMUN_TO = { '': 'mun', www: 'mun', delegate: 'mun', debat: 'debat', debate: 'debat', admin: 'admin', chair: 'chair' };
 const DEBATE_HOST = /^(debat|debate)\.turon\.one$/i;
 const VIBE_HOST = /^vibe\.turon\.one$/i;
 const RESEARCH_HOST = /^research\.turon\.one$/i;
