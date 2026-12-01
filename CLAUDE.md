@@ -7,6 +7,14 @@ The website for **Turon**, a student-led ecosystem in Fergana, Uzbekistan.
 Tagline / page title: **"Turon — ecosystem for you(th)"** (style "(th)" in the gold accent).
 Mission: bring quality opportunities to regional youth so they don't have to leave the region to find them.
 
+## Team structure (from the user, 2026-12-01)
+- **President**: leads the whole ecosystem.
+- **Directors** (ecosystem-wide): **Media**, **Academics**, **Operations**.
+- **Project Lead**: one per project (TuronMUN, Turon Debate, Vibe Turon, Turon Research).
+- **Team members**: per project, under its Project Lead.
+- **Volunteers**: one pool for the whole ecosystem, not tied to a project.
+- Not yet decided: how these map onto the admin levels (Owner / Lead / Reviewer / Desk / Academics / Logistics / Judge). Obvious fits: President = Owner, Project Lead = Lead, team members = Reviewer or Desk. Open: the Directors (Media would need website text + Telegram, which are Owner-only today; Academics and Operations are MUN-only levels today) and whether volunteers get any admin access. Ask before building it.
+
 ## Rules from the user
 - **Never change the `SoleSergeant/turonmun` repo** (or its Vercel project / Supabase). Copy code from it into this repo when needed.
 - **One Vercel project** (`turon-website`) for all of turon.one. Don't create separate projects per app.
