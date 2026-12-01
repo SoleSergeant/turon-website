@@ -16,6 +16,9 @@ export interface CertificateDesign {
   signature_url: string;
   logo_url: string;
   site_url: string;
+  /** Turon Debate certificates use the debate logo and open on the debate site. */
+  debate_logo_url: string;
+  debate_site_url: string;
 }
 
 const W = 2480;
@@ -52,10 +55,10 @@ export async function renderCertificate(row: CertificateRow, design: Certificate
 
   await Promise.all([700, 600, 400].map(w => document.fonts.load(`${w} 64px Inter`).catch(() => null)));
   const QRCode = (await import('qrcode')).default;
-  const url = verifyUrl(design.site_url, row.certificate_code);
+  const url = verifyUrl(t.isDebate ? design.debate_site_url : design.site_url, row.certificate_code);
   const [background, logo, signature, qr] = await Promise.all([
     loadImage(t.isDebate ? design.debate_background_url : design.background_url),
-    loadImage(design.logo_url),
+    loadImage(t.isDebate ? design.debate_logo_url : design.logo_url),
     loadImage(design.signature_url),
     loadImage(await QRCode.toDataURL(url, { margin: 0, width: 300, errorCorrectionLevel: 'M', color: { dark: ink, light: '#ffffff00' } })),
   ]);
@@ -84,7 +87,7 @@ export async function renderCertificate(row: CertificateRow, design: Certificate
       ctx.beginPath();
       ctx.arc(W / 2, 285, 125, 0, Math.PI * 2);
       ctx.fill();
-      const h = 170;
+      const h = t.isDebate ? 150 : 170;
       const w = (logo.width / logo.height) * h;
       ctx.drawImage(logo, (W - w) / 2, 285 - h / 2, w, h);
     }
