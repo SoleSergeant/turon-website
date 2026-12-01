@@ -1,6 +1,6 @@
 # Turon website — project brief for Claude Code
 
-> Ecosystem domain: **turon.one** — live since 2026-11-27 (bought in Vercel, DNS managed by Vercel). turonmun.com, www. and debat. redirect to turon.one since 2026-12-01.
+> Ecosystem domain: **turon.one** — live since 2026-11-27 (bought in Vercel, DNS managed by Vercel). all turonmun.com addresses redirect to turon.one since 2026-12-01.
 
 ## What this is
 The website for **Turon**, a student-led ecosystem in Fergana, Uzbekistan.
@@ -61,7 +61,7 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
   - Debate: deadline shown in Tashkent time; YouTube thumbnail uses `hqdefault` (no 404). Live `site_content` edited: Debate info strip (Format "Five rounds", Date "20 December 2026") and Vibe `date_text` "March 2027" (matches the hub).
   - **Not changed (user decisions):** no turon. back-link on the project sites (removed on purpose 2026-11-29); each project keeps its own look.
 
-- **turonmun.com → turon.one redirect (LIVE since 2026-12-01 for turonmun.com, www. and debat.; admin./chair./delegate. still on the old site):** `middleware.js` (`TURONMUN_HOST`, `fromTuronmun`) sends turonmun.com / www. → mun.turon.one, debat./debate. → debat.turon.one, admin. → admin., chair. → chair., same path and query (308); turonmun.com/debat/… → debat.turon.one/…. turonmun.com, www.turonmun.com and debat.turonmun.com were moved onto the `turon-website` project on 2026-12-01 (TXT `_vercel` verification at Namecheap, registrar-servers.com; the old account's `_vercel` records were deleted). admin./chair./delegate.turonmun.com are still on the old site in **another Vercel account**; to move them, add them to `turon-website` and verify the same way (the middleware handles admin., chair. and delegate. → mun.). Before switching: re-run the account copy (sign-ups after 2026-11-28), and note turon-one has no `participations`/certificate codes, so old `turonmun.com/verify/CODE` links won't verify.
+- **turonmun.com → turon.one redirect (LIVE since 2026-12-01 for every turonmun.com address):** `middleware.js` (`TURONMUN_HOST`, `fromTuronmun`) sends turonmun.com / www. → mun.turon.one, debat./debate. → debat.turon.one, admin. → admin., chair. → chair., delegate. → mun., same path and query (308); turonmun.com/debat/… → debat.turon.one/…. turonmun.com, www.turonmun.com and debat.turonmun.com were moved onto the `turon-website` project on 2026-12-01 (TXT `_vercel` verification at Namecheap, registrar-servers.com; the old account's `_vercel` records were deleted). admin., chair. and delegate.turonmun.com followed the same day, so the old site (in another Vercel account) is no longer reachable on any turonmun.com address. Still open: re-run the account copy (sign-ups after 2026-11-28), and turon-one has no `participations`/certificate codes, so old `turonmun.com/verify/CODE` links show "not found".
 
 ## Going live on turon.one (checklist)
 1. ✅ Bought turon.one in Vercel (DNS automatic).
