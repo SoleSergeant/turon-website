@@ -43,6 +43,16 @@ const cases = [
   ['turon-one-mun.vercel.app', '/debat/register', 308, 'https://debat.turon.one/register', null, true],
   ['turon-website-roan.vercel.app', '/vibe', 308, 'https://vibe.turon.one/', null, true],
   ['turon-website-roan.vercel.app', '/register', 308, 'https://mun.turon.one/register', null, true],
+  // turonmun.com, once its domains are on this project: same page on turon.one
+  ['turonmun.com', '/', 308, 'https://mun.turon.one/', null, false],
+  ['www.turonmun.com', '/register?ref=ig', 308, 'https://mun.turon.one/register?ref=ig', null, false],
+  ['www.turonmun.com', '/verify/ABC123', 308, 'https://mun.turon.one/verify/ABC123', null, false],
+  ['www.turonmun.com', '/debat', 308, 'https://debat.turon.one/', null, false],
+  ['www.turonmun.com', '/debat/register', 308, 'https://debat.turon.one/register', null, false],
+  ['debat.turonmun.com', '/', 308, 'https://debat.turon.one/', null, false],
+  ['debat.turonmun.com', '/login?redirect=%2Fregister', 308, 'https://debat.turon.one/login?redirect=%2Fregister', null, false],
+  ['admin.turonmun.com', '/today', 308, 'https://admin.turon.one/today', null, false],
+  ['chair.turonmun.com', '/dashboard', 308, 'https://chair.turon.one/dashboard', null, false],
   // Preview deployments keep same-host routing, noindex
   ['turon-website-git-x.vercel.app', '/', 200, '/hub/index.html', 'strict', true],
   ['turon-website-git-x.vercel.app', '/mun', 200, '/index.html', 'app', true],

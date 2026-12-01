@@ -13,13 +13,18 @@
 //                                                   Its apply form (/apply + the sign-in return pages)
 //                                                   is the React app (RESEARCH_APP, dist/research-app/)
 //   everything else (mun., admin., chair.)       -> TuronMUN app (dist/)
+//   turonmun.com and its subdomains              -> 308 to the same page on turon.one (TURONMUN_HOST)
 export const config = { matcher: '/:path*' };
 
 const HUB_HOST = /^((www\.)?turon\.one|turon-website(-[a-z0-9-]+)?\.vercel\.app)$/i;
 const TEST_HOST = /^turon-website(-[a-z0-9-]+)?\.vercel\.app$/i;
 // Retired addresses: send visitors (and old shared links) to the same page on turon.one.
 const OLD_HOST = /^(turon-website-roan|turon-one-mun)\.vercel\.app$/i;
-const DEBATE_HOST = /^(debat|debate)\.(turonmun\.com|turon\.one)$/i;
+// The old turonmun.com addresses, once their domains are on this project: same page on turon.one.
+// apex/www -> mun., debat./debate. -> debat., admin. -> admin., chair. -> chair.
+const TURONMUN_HOST = /^(?:(www|debat|debate|admin|chair)\.)?turonmun\.com$/i;
+const TURONMUN_TO = { '': 'mun', www: 'mun', debat: 'debat', debate: 'debat', admin: 'admin', chair: 'chair' };
+const DEBATE_HOST = /^(debat|debate)\.turon\.one$/i;
 const VIBE_HOST = /^vibe\.turon\.one$/i;
 const RESEARCH_HOST = /^research\.turon\.one$/i;
 // research.turon.one paths served by the React app (with the MUN app's headers, see vercel.json):
@@ -44,6 +49,17 @@ const GO = {
   '/go/vibe': ['/vibe', 'https://vibe.turon.one/'],
   '/go/research': ['/research/', 'https://research.turon.one/'],
 };
+
+// Where a page on turonmun.com lives now. turonmun.com/debat (the old Debate page) -> debat.turon.one.
+function fromTuronmun(url, sub) {
+  let target = TURONMUN_TO[(sub || '').toLowerCase()];
+  let path = url.pathname;
+  if (target === 'mun' && (path === '/debat' || path.startsWith('/debat/'))) {
+    target = 'debat';
+    path = path.slice('/debat'.length) || '/';
+  }
+  return `https://${target}.turon.one${path}${url.search}`;
+}
 
 // Where a page on an old test address lives now.
 function newHome(url) {
@@ -70,6 +86,8 @@ export default function middleware(request) {
   const host = (request.headers.get('host') || '').split(':')[0];
 
   if (OLD_HOST.test(host)) return Response.redirect(newHome(url), 308);
+  const tm = TURONMUN_HOST.exec(host);
+  if (tm) return Response.redirect(fromTuronmun(url, tm[1]), 308);
 
   // Turon Research: a static site in dist/research/. Its pages link to /research/... paths,
   // which pass straight through; everything else on the host is mapped into that folder.

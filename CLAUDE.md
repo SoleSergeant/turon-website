@@ -61,6 +61,8 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
   - Debate: deadline shown in Tashkent time; YouTube thumbnail uses `hqdefault` (no 404). Live `site_content` edited: Debate info strip (Format "Five rounds", Date "20 December 2026") and Vibe `date_text` "March 2027" (matches the hub).
   - **Not changed (user decisions):** no turon. back-link on the project sites (removed on purpose 2026-11-29); each project keeps its own look.
 
+- **turonmun.com → turon.one redirect (prepared 2026-12-01, not active yet):** `middleware.js` (`TURONMUN_HOST`, `fromTuronmun`) sends turonmun.com / www. → mun.turon.one, debat./debate. → debat.turon.one, admin. → admin., chair. → chair., same path and query (308); turonmun.com/debat/… → debat.turon.one/…. It only takes effect once those domains are attached to the `turon-website` Vercel project. They are currently on a Vercel project in **another Vercel account** (not the `turonmun` project in this team, which only has turonmun-weld.vercel.app); DNS is at Namecheap (registrar-servers.com). Before switching: re-run the account copy (sign-ups after 2026-11-28), and note turon-one has no `participations`/certificate codes, so old `turonmun.com/verify/CODE` links won't verify.
+
 ## Going live on turon.one (checklist)
 1. ✅ Bought turon.one in Vercel (DNS automatic).
 2. ✅ All domains on `turon-website`: `turon.one`, `www.` (→ apex), `mun.`, `debat.`, `vibe.`, `admin.`, `chair.turon.one`.

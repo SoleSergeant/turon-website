@@ -10,7 +10,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(debat|debate)\\.(turonmun\\.com|turon\\.one)"
+          "value": "(debat|debate)\\.turon\\.one"
         }
       ],
       "destination": "/debat/index.html"
