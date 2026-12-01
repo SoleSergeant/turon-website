@@ -13,7 +13,7 @@ Mission: bring quality opportunities to regional youth so they don't have to lea
 - **Project Lead**: one per project (TuronMUN, Turon Debate, Vibe Turon, Turon Research).
 - **Team members**: per project, under its Project Lead.
 - **Volunteers**: one pool for the whole ecosystem, not tied to a project.
-- Not yet decided: how these map onto the admin levels (Owner / Lead / Reviewer / Desk / Academics / Logistics / Judge). Obvious fits: President = Owner, Project Lead = Lead, team members = Reviewer or Desk. Open: the Directors (Media would need website text + Telegram, which are Owner-only today; Academics and Operations are MUN-only levels today) and whether volunteers get any admin access. Ask before building it.
+- This is the people structure for a new public page, **team.turon.one** (planned 2026-12-01). It is not an admin-panel structure; don't map it onto the admin levels.
 
 ## Rules from the user
 - **Never change the `SoleSergeant/turonmun` repo** (or its Vercel project / Supabase). Copy code from it into this repo when needed.
