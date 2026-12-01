@@ -52,6 +52,7 @@ const cases = [
   ['debat.turonmun.com', '/', 308, 'https://debat.turon.one/', null, false],
   ['debat.turonmun.com', '/login?redirect=%2Fregister', 308, 'https://debat.turon.one/login?redirect=%2Fregister', null, false],
   ['admin.turonmun.com', '/today', 308, 'https://admin.turon.one/today', null, false],
+  ['delegate.turonmun.com', '/dashboard', 308, 'https://mun.turon.one/dashboard', null, false],
   ['chair.turonmun.com', '/dashboard', 308, 'https://chair.turon.one/dashboard', null, false],
   // Preview deployments keep same-host routing, noindex
   ['turon-website-git-x.vercel.app', '/', 200, '/hub/index.html', 'strict', true],
