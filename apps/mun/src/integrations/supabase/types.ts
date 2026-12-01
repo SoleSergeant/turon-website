@@ -2453,6 +2453,7 @@ export type Database = {
           award: string
           committee: string
           country: string
+          created_at: string
           event: string
           full_name: string
           role: string

@@ -39,6 +39,9 @@ const load = () => {
   return inflight;
 };
 
+/** Resolves once site_content has loaded (or failed, leaving the defaults). */
+export const contentReady = () => load();
+
 /** Re-fetch after the admin saves, so the editor's preview links show fresh content. */
 export const reloadContent = () => {
   inflight = null;

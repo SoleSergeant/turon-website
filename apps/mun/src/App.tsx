@@ -100,6 +100,8 @@ const DebateLanding = lazy(() => import("./pages/debate/DebateLanding"));
 const SiteNotFound = lazy(() => import("./components/SiteNotFound"));
 const DebateLogin = lazy(() => import("./pages/debate/DebateLogin"));
 const DebateRegister = lazy(() => import("./pages/debate/DebateRegister"));
+const DebateCertificate = lazy(() => import("./pages/debate/DebateCertificate"));
+const DebateCertificates = lazy(() => import("./pages/debate/DebateCertificates"));
 // Vibe Turon (vibe.turon.one)
 const VibeLanding = lazy(() => import("./pages/vibe/VibeLanding"));
 const VibeApply = lazy(() => import("./pages/vibe/VibeApply"));
@@ -169,7 +171,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/register/chair': 'Chair application', '/register/volunteer': 'Volunteer application',
   '/login': 'Sign in', '/signup': 'Create an account', '/reset-password': 'Reset password',
   '/schedule': 'Schedule', '/resources': 'Resources', '/contact': 'Contact',
-  '/past-conferences': 'Past Conferences', '/awards': 'Awards', '/verify': 'Verify a certificate',
+  '/past-conferences': 'Past Conferences', '/awards': 'Awards', '/verify': 'Certificate',
   '/dashboard': 'My dashboard', '/chair-login': 'Chair sign in', '/chair-dashboard': 'Chair dashboard',
   '/dashboard/application': 'My application', '/dashboard/committee': 'My committee', '/dashboard/live': 'Live session',
   '/dashboard/messages': 'Messages', '/dashboard/history': 'My history', '/dashboard/settings': 'Settings',
@@ -316,6 +318,9 @@ const App = () => {
           <Route path="/login" element={<DebateLogin />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/register" element={<DebateRegister />} />
+          <Route path="/certificates" element={<DebateCertificates />} />
+          <Route path="/verify" element={<DebateCertificate />} />
+          <Route path="/verify/:code" element={<DebateCertificate />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
           <Route path="*" element={<SiteNotFound name="Turon Debate" buttonClass="bg-debate-maroon hover:opacity-90 focus-visible:outline-debate-maroon" />} />
         </Routes>
@@ -401,6 +406,8 @@ const App = () => {
         <Route path="/debat" element={<DebateLanding />} />
         <Route path="/debat/login" element={<DebateLogin />} />
         <Route path="/debat/register" element={<DebateRegister />} />
+        <Route path="/debat/certificates" element={<DebateCertificates />} />
+        <Route path="/debat/verify/:code" element={<DebateCertificate />} />
 
         {/* Vibe Turon at /vibe (same page as vibe.turon.one) */}
         <Route path="/vibe" element={<VibeLanding />} />
