@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Instagram, Send, ArrowRight } from 'lucide-react';
 import { useContent, useFill, rich } from '@/content/store';
 import { usePublicPages } from '@/hooks/usePublicPages';
+import { TEAM_URL } from '@/lib/domains';
 
 export default function Footer() {
   const general = useContent('general');
@@ -98,6 +99,11 @@ export default function Footer() {
               <Link to="/about" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
                 <ArrowRight size={14} className="mr-2 opacity-70" /> About Us
               </Link>
+            </li>
+            <li>
+              <a href={TEAM_URL} className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
+                <ArrowRight size={14} className="mr-2 opacity-70" /> Our team
+              </a>
             </li>
             <li>
               <Link to="/#faq" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
