@@ -82,7 +82,8 @@ export default function TeamHome() {
   const past = useMemo(() => members.filter(m => m.is_past), [members]);
   const everyone = groups.flatMap(g => g.people.map(m => ({ m, group: g.group })));
   const volunteers = groups.find(g => g.group.key === 'Volunteers')?.people.length ?? 0;
-  const projects = groups.filter(g => ['TuronMUN', 'Turon Debate', 'Vibe Turon'].includes(g.group.key)).length;
+  // The projects the team runs (the headline says three), not how many have members listed yet.
+  const projects = 3;
 
   const sections = [...groups, ...(past.length ? [{ group: PAST, people: past }] : [])];
   const tabs = ['Everyone', ...sections.map(s => s.group.key)];
@@ -90,7 +91,7 @@ export default function TeamHome() {
 
   const counts = [
     { n: everyone.length, label: everyone.length === 1 ? 'person' : 'people' },
-    ...(projects ? [{ n: projects, label: projects === 1 ? 'project' : 'projects' }] : []),
+    { n: projects, label: 'projects' },
     ...(volunteers ? [{ n: volunteers, label: volunteers === 1 ? 'volunteer' : 'volunteers' }] : []),
   ];
 
