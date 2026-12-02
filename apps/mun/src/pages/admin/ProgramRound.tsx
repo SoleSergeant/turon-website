@@ -139,7 +139,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
     e.preventDefault();
     if (!newName.trim()) return;
     if (!(await confirmAction(
-      `Start "${newName.trim()}"? It becomes the current round with the same questions and no dates, so the form stays closed until you set them. Earlier applications stay in their round.`,
+      `Start "${newName.trim()}"? It becomes the current round with the same questions (or the basic ones) and no dates, so the form stays closed until you set them. Earlier applications stay in their round.`,
       { title: 'Start a new round', confirmLabel: 'Start round' },
     ))) return;
     setStarting(true);
@@ -188,7 +188,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
         ) : loadError ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Could not load the round: {loadError}</div>
         ) : !round ? (
-          <div className="rounded-lg border bg-white p-6 text-sm text-gray-600">No round yet. {isOwner ? 'Start the first one below.' : 'An owner starts the first round.'}</div>
+          <div className="rounded-lg border bg-white p-6 text-sm text-gray-600">No round yet. {isOwner ? 'Start one below: it comes with the basic questions, ready to edit.' : 'An owner starts the first round.'}</div>
         ) : (
           <form onSubmit={save} className="space-y-6">
             <section className="rounded-lg border bg-white p-5 shadow-sm">
@@ -323,7 +323,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
         {isOwner && (
           <form onSubmit={start} className="rounded-lg border bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Start a new round</h2>
-            <p className="mt-1 text-sm text-gray-500">For the next edition. The current round and its applications are kept; the new one starts with the same questions and no dates.</p>
+            <p className="mt-1 text-sm text-gray-500">For the next edition. The current round and its applications are kept; the new one starts with the same questions (the basic questions if there are none) and no dates.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-gray-700">Name</span>
