@@ -6,7 +6,7 @@ import {
   type MyApplication, type Profile, type ProgramMember, type ProgramProject, type ProgramRound, type ProgramStatus, type Question,
   errorMessage,
 } from '@/lib/program';
-import { APPLICANT_STATUS, formatWhen, missingAnswers, normaliseCode, roundState } from '@/lib/programRules';
+import { APPLICANT_STATUS, formatWhen, missingAnswers, normaliseCode, roundState, visibleAnswers, visibleQuestions } from '@/lib/programRules';
 import ProgramSignIn from './ProgramSignIn';
 import type { ApplyTheme } from './theme';
 
@@ -169,11 +169,43 @@ function ProfileFields({ t, value, onChange, schoolLabel }: { t: ApplyTheme; val
   );
 }
 
+/**
+ * The questions this applicant is asked: the ones for everyone first, then
+ * each group asked only after a certain answer (on team.turon.one: a role's
+ * own questions), under "For <answer>". Groups appear as soon as the answer
+ * is picked and disappear when it changes.
+ */
 function AnswerFields({ t, questions, value, onChange }: { t: ApplyTheme; questions: Question[]; value: Record<string, string>; onChange: (a: Record<string, string>) => void }) {
-  if (!questions.length) return null;
-  const set = (id: string, v: string) => onChange({ ...value, [id]: v });
+  const shown = visibleQuestions(questions, value);
+  if (!shown.length) return null;
+  const everyone = shown.filter(q => !q.show_if);
+  const groups: { answer: string; qs: Question[] }[] = [];
+  for (const q of shown) {
+    if (!q.show_if) continue;
+    const answer = (value[q.show_if.question] ?? '').trim();
+    const g = groups.find(x => x.answer === answer);
+    if (g) g.qs.push(q); else groups.push({ answer, qs: [q] });
+  }
   return (
     <div className="space-y-5">
+      <QuestionList t={t} questions={everyone} value={value} onChange={onChange} />
+      {groups.map(g => (
+        <section key={g.answer} aria-label={`For ${g.answer}`} className="space-y-5 border-t border-black/10 pt-5">
+          <div>
+            <h3 className={`${t.label} text-base`}>For {g.answer}</h3>
+            <p className={`text-xs ${t.muted}`}>Because you chose {g.answer}.</p>
+          </div>
+          <QuestionList t={t} questions={g.qs} value={value} onChange={onChange} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function QuestionList({ t, questions, value, onChange }: { t: ApplyTheme; questions: Question[]; value: Record<string, string>; onChange: (a: Record<string, string>) => void }) {
+  const set = (id: string, v: string) => onChange({ ...value, [id]: v });
+  return (
+    <>
       {questions.map(q => {
         const id = `q-${q.id}`;
         const label = <>{q.label}{q.required && <span className={t.accentText}> *</span>}</>;
@@ -204,7 +236,7 @@ function AnswerFields({ t, questions, value, onChange }: { t: ApplyTheme; questi
           </label>
         );
       })}
-    </div>
+    </>
   );
 }
 
@@ -253,7 +285,7 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
       if (missing.length) { setError(`Please answer: ${missing.join('; ')}`); return; }
     }
     const ok = await run(() => mode === 'apply'
-      ? applyToRound(round.id, teams ? teamName.trim() : null, answers, trimProfile(profile))
+      ? applyToRound(round.id, teams ? teamName.trim() : null, visibleAnswers(round.questions, answers), trimProfile(profile))
       : joinTeam(normaliseCode(code), trimProfile(profile)));
     if (ok) await reload();
   };
@@ -356,7 +388,7 @@ function StatusView({ t, app, round, teams, open, userEmail, schoolLabel, reload
       if (teams && !teamName.trim()) { setError('Please give your team a name.'); return; }
       const missing = missingAnswers(round.questions, answers);
       if (missing.length) { setError(`Please answer: ${missing.join('; ')}`); return; }
-      if (await run(() => updateMyApplication(app.id, teams ? teamName.trim() : null, answers))) { setEditing(null); await reload(); }
+      if (await run(() => updateMyApplication(app.id, teams ? teamName.trim() : null, visibleAnswers(round.questions, answers)))) { setEditing(null); await reload(); }
     }
   };
 
@@ -486,7 +518,7 @@ function StatusView({ t, app, round, teams, open, userEmail, schoolLabel, reload
             )}
           </div>
           <dl className="mt-3 space-y-4 text-sm">
-            {round.questions.map(q => (
+            {visibleQuestions(round.questions, app.answers ?? {}).map(q => (
               <div key={q.id}>
                 <dt className={t.muted}>{q.label}</dt>
                 <dd className={`mt-0.5 whitespace-pre-line break-words ${t.body}`}>{app.answers?.[q.id] || '—'}</dd>

@@ -396,7 +396,7 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
   const choiceQ = round.questions.find(q => q.type === 'choice' && (q.options?.length ?? 0) > 0);
   const choice = choiceQ ? app.answers?.[choiceQ.id] : '';
   // The choice (role) is shown as a tag in the header, so it isn't repeated here.
-  const answers = matchAnswers(round.questions.filter(q => !(choice && q.id === choiceQ?.id)), app.answers ?? {});
+  const answers = matchAnswers(round.questions.filter(q => !(choice && q.id === choiceQ?.id)), app.answers ?? {}, round.questions);
   const kbd = 'ml-1.5 rounded border px-1 font-mono text-[10px] leading-4 opacity-70';
   // Each application opens at the top, with focus on its name (screen readers hear it).
   const titleRef = useRef<HTMLHeadingElement>(null);

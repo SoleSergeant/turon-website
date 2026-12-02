@@ -2,8 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applicationsCsvRows, cleanQuestions, fromLocalInput, matchAnswers, missingAnswers, normaliseCode, questionProblem, roundState, toLocalInput,
+  applicationsCsvRows, choiceQuestionsBefore, cleanQuestions, followRenamedOptions, fromLocalInput, matchAnswers, missingAnswers, normaliseCode,
+  questionProblem, roundState, toLocalInput, visibleAnswers, visibleQuestions,
 } from '../src/lib/programRules.ts';
+import type { Question } from '../src/lib/program.ts';
 
 const H = 3600_000;
 
@@ -62,4 +64,67 @@ test('CSV: one row per person, team columns only for teams', () => {
   assert.equal(rows[0].at(-2), 'Laptop?');
   assert.equal(rows[1].at(-1), 'good');
   assert.equal(applicationsCsvRows([app], [], false)[0][0], 'Name');
+});
+
+// Role questions (085): asked only after an answer to an earlier one-choice question.
+const role: Question = { id: 'role', label: 'Role', type: 'choice', options: ['Media', 'Academics', 'Volunteer'], required: true };
+const why: Question = { id: 'why', label: 'Why?', type: 'long', required: true };
+const folio: Question = { id: 'folio', label: 'Portfolio', type: 'short', required: true, show_if: { question: 'role', values: ['Media'] } };
+const kind: Question = { id: 'kind', label: 'Photo or video?', type: 'choice', options: ['Photo', 'Video'], required: false, show_if: { question: 'role', values: ['Media'] } };
+const camera: Question = { id: 'camera', label: 'Own camera?', type: 'short', required: true, show_if: { question: 'kind', values: ['Video'] } };
+const days: Question = { id: 'days', label: 'Days', type: 'short', required: true, show_if: { question: 'role', values: ['Volunteer', 'Academics'] } };
+const form = [role, why, folio, kind, camera, days];
+
+test('visibleQuestions: everyone, then only the picked role, chains follow their parent', () => {
+  const ids = (a: Record<string, string>) => visibleQuestions(form, a).map(q => q.id);
+  assert.deepEqual(ids({}), ['role', 'why']);
+  assert.deepEqual(ids({ role: 'Media' }), ['role', 'why', 'folio', 'kind']);
+  assert.deepEqual(ids({ role: 'Media', kind: 'Video' }), ['role', 'why', 'folio', 'kind', 'camera']);
+  // camera depends on kind, which is hidden for Volunteer: hidden too, even with a stale answer
+  assert.deepEqual(ids({ role: 'Volunteer', kind: 'Video' }), ['role', 'why', 'days']);
+  assert.deepEqual(ids({ role: ' Academics ' }), ['role', 'why', 'days']);
+});
+
+test('missingAnswers / visibleAnswers ignore questions the applicant is not asked', () => {
+  assert.deepEqual(missingAnswers(form, { role: 'Volunteer', why: 'x' }), ['Days']);
+  assert.deepEqual(missingAnswers(form, { role: 'Media', why: 'x' }), ['Portfolio']);
+  assert.deepEqual(
+    visibleAnswers(form, { role: 'Volunteer', why: 'x', folio: 'old', days: 'Sat' }),
+    { role: 'Volunteer', why: 'x', days: 'Sat' },
+  );
+});
+
+test('questionProblem: show_if must point at a one-choice question above with real options', () => {
+  assert.equal(questionProblem(form), null);
+  assert.match(questionProblem([folio, role]) ?? '', /isn't above it/);
+  assert.match(questionProblem([why, { ...folio, show_if: { question: 'why', values: ['x'] } }]) ?? '', /isn't above it/);
+  assert.match(questionProblem([role, { ...folio, show_if: { question: 'role', values: [] } }]) ?? '', /pick at least one/);
+  assert.match(questionProblem([role, { ...folio, show_if: { question: 'role', values: ['Design'] } }]) ?? '', /"Design", which isn't a choice in question 1/);
+  assert.match(questionProblem(Array.from({ length: 61 }, (_, i) => ({ ...why, id: `q${i}` }))) ?? '', /At most 60/);
+});
+
+test('cleanQuestions keeps show_if (trimmed, no duplicates); Everyone has none', () => {
+  const [, a, b] = cleanQuestions([role, { ...folio, show_if: { question: 'role', values: [' Media', 'Media', ''] } }, why]);
+  assert.deepEqual(a.show_if, { question: 'role', values: ['Media'] });
+  assert.equal('show_if' in b, false);
+});
+
+test('followRenamedOptions: renaming an option keeps it ticked; adding or removing lines does not guess', () => {
+  const renamed = followRenamedOptions(form, 'role', ['Media', 'Academics', 'Volunteer'], ['Media team', 'Academics', 'Volunteer']);
+  assert.deepEqual(renamed.find(q => q.id === 'folio')!.show_if!.values, ['Media team']);
+  assert.deepEqual(renamed.find(q => q.id === 'days')!.show_if!.values, ['Volunteer', 'Academics']);
+  assert.equal(followRenamedOptions(form, 'role', ['Media', 'Academics', 'Volunteer'], ['Media', 'Academics']), form);
+});
+
+test('choiceQuestionsBefore lists one-choice questions above a position', () => {
+  assert.deepEqual(choiceQuestionsBefore(form, 0), []);
+  assert.deepEqual(choiceQuestionsBefore(form, 4).map(q => q.id), ['role', 'kind']);
+});
+
+test('matchAnswers leaves out other roles\' questions but keeps any saved answer', () => {
+  const labels = (a: Record<string, string>) => matchAnswers(form, a).map(x => x.label);
+  assert.deepEqual(labels({ role: 'Volunteer', why: 'x', days: 'Sat' }), ['Role', 'Why?', 'Days']);
+  assert.deepEqual(labels({ role: 'Volunteer', folio: 'kept' }), ['Role', 'Why?', 'Portfolio', 'Days']);
+  // a subset (the role shown elsewhere) still decides visibility from the full list
+  assert.deepEqual(matchAnswers([why, folio], { role: 'Media', why: 'x' }, form).map(x => x.label), ['Why?', 'Portfolio']);
 });
