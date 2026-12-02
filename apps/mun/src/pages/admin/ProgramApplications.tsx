@@ -249,7 +249,7 @@ export default function ProgramApplications({ project }: { project: ProgramProje
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium text-gray-900">{titleOf(a, teams)}</span>
                             <span className="block truncate text-xs text-gray-500">
-                              {teams ? `${c?.full_name ?? ''} · ${a.program_members?.length ?? 0} ${(a.program_members?.length ?? 0) === 1 ? 'person' : 'people'}` : [c?.school, c?.grade, c?.city].filter(Boolean).join(' · ') || c?.email}
+                              {teams ? `${c?.full_name ?? ''} · ${a.program_members?.length ?? 0} ${(a.program_members?.length ?? 0) === 1 ? 'person' : 'people'}` : [project === 'team' ? a.answers?.role : null, c?.school, c?.grade, c?.city].filter(Boolean).join(' · ') || c?.email}
                             </span>
                           </span>
                           <span className="hidden shrink-0 text-xs text-gray-500 sm:block">{new Date(a.created_at).toLocaleDateString('en-GB')}</span>

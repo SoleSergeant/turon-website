@@ -48,7 +48,6 @@ const ChairApplication = lazy(() => import("./pages/ChairApplication"));
 const VolunteerApplication = lazy(() => import("./pages/VolunteerApplication"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Awards = lazy(() => import("./pages/Awards"));
-const Team = lazy(() => import("./pages/Team"));
 const Verify = lazy(() => import("./pages/Verify"));
 
 // Admin pages — only ever loaded for the admin subdomain
@@ -105,6 +104,13 @@ const DebateCertificates = lazy(() => import("./pages/debate/DebateCertificates"
 // Vibe Turon (vibe.turon.one)
 const VibeLanding = lazy(() => import("./pages/vibe/VibeLanding"));
 const VibeApply = lazy(() => import("./pages/vibe/VibeApply"));
+// Turon team (team.turon.one) and its admin (team.turon.one/admin)
+const TeamHome = lazy(() => import("./pages/team/TeamHome"));
+const TeamApply = lazy(() => import("./pages/team/TeamApply"));
+const TeamAdminGate = lazy(() => import("./components/team/TeamAdminGate"));
+const TeamDashboard = lazy(() => import("./pages/team/TeamDashboard"));
+const TeamLetter = lazy(() => import("./pages/team/TeamLetter"));
+const TeamVerify = lazy(() => import("./pages/team/TeamVerify"));
 // Turon Research apply form (research.turon.one/apply)
 const ResearchApply = lazy(() => import("./pages/research/ResearchApply"));
 
@@ -223,6 +229,9 @@ const CertificatesRoute = ({ children }: { children: ReactNode }) => {
     : <AdminRoute project="mun" roles={['lead', 'academics']}>{children}</AdminRoute>;
 };
 
+// The team page moved to team.turon.one (2026-12): old links go there.
+const TEAM_HOME = (import.meta.env.VITE_TEAM_URL as string | undefined)?.replace(/\/+$/, '') || 'https://team.turon.one';
+
 // A path this app doesn't serve on this host (research.turon.one): load the static site.
 const LeaveApp = ({ to }: { to: string }) => {
   useEffect(() => { window.location.replace(to); }, [to]);
@@ -291,7 +300,7 @@ const App = () => {
           <Route path="/certificates" element={<CertificatesRoute><AdminCertificates /></CertificatesRoute>} />
           <Route path="/content" element={owner(<SiteContent />)} />
           <Route path="/homepage" element={<Navigate to="/content" replace />} />
-          <Route path="/team" element={owner(<AdminTeam />)} />
+          <Route path="/team" element={<LeaveApp to={`${TEAM_HOME}/admin/people`} />} />
           <Route path="/check-in" element={gate('mun', ['lead', 'academics', 'logistics', 'desk'], <CheckIn />)} />
           <Route path="/debate-check-in" element={gate('debate', ['lead', 'desk'], <DebateCheckIn />)} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
@@ -335,6 +344,29 @@ const App = () => {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
           <Route path="*" element={<SiteNotFound name="Vibe Turon" buttonClass="bg-vibe-navy hover:bg-vibe-navy-800 focus-visible:outline-vibe-navy" />} />
+        </Routes>
+      );
+    }
+
+    // team.turon.one: the team page, "Join the team", and its admin (Owners only).
+    if (subdomain === 'team') {
+      const teamAdmin = (path: string, page: ReactNode) => <TeamAdminGate returnTo={path}>{page}</TeamAdminGate>;
+      return (
+        <Routes>
+          <Route path="/" element={<TeamHome />} />
+          {/* Preview addresses serve the hub at "/": the team page is also at /team there (with ?subdomain=team). */}
+          <Route path="/team" element={<TeamHome />} />
+          <Route path="/apply" element={<TeamApply />} />
+          <Route path="/dashboard" element={<TeamDashboard />} />
+          <Route path="/dashboard/letter" element={<TeamLetter />} />
+          <Route path="/verify" element={<TeamVerify />} />
+          <Route path="/verify/:code" element={<TeamVerify />} />
+          <Route path="/admin" element={teamAdmin('/admin', <ProgramApplications project="team" />)} />
+          <Route path="/admin/form" element={teamAdmin('/admin/form', <ProgramRoundSettings project="team" />)} />
+          <Route path="/admin/people" element={teamAdmin('/admin/people', <AdminTeam />)} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/reset-password-change" element={<ResetPasswordChange />} />
+          <Route path="*" element={<SiteNotFound name="Turon team" buttonClass="bg-[#013399] hover:bg-[#001644] focus-visible:outline-[#013399]" />} />
         </Routes>
       );
     }
@@ -395,7 +427,7 @@ const App = () => {
         <Route path="/contact" element={<Contact />} />
         <Route path="/past-conferences" element={<PastConferences />} />
         <Route path="/awards" element={<Awards />} />
-        <Route path="/team" element={<Team />} />
+        <Route path="/team" element={<LeaveApp to={TEAM_HOME} />} />
         <Route path="/verify" element={<Verify />} />
         <Route path="/verify/:code" element={<Verify />} />
         <Route path="/seasons/Season5" element={<Navigate to="/seasons/5" replace />} />

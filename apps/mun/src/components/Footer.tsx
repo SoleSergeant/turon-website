@@ -99,13 +99,6 @@ export default function Footer() {
                 <ArrowRight size={14} className="mr-2 opacity-70" /> About Us
               </Link>
             </li>
-            {pages.team && (
-              <li>
-                <Link to="/team" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
-                  <ArrowRight size={14} className="mr-2 opacity-70" /> Our Team
-                </Link>
-              </li>
-            )}
             <li>
               <Link to="/#faq" className="text-blue-200 hover:text-white transition-colors inline-flex items-center">
                 <ArrowRight size={14} className="mr-2 opacity-70" /> FAQ

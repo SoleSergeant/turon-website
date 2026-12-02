@@ -34,6 +34,10 @@ const cases = [
   ['research.turon.one', '/research/assets/research.css', 200, '/research/assets/research.css', 'strict', false],
   ['research.turon.one', '/apply', 200, '/research-app/index.html', 'app', false],
   ['research.turon.one', '/auth/callback', 200, '/research-app/index.html', 'app', false],
+  // team.turon.one: the React app (team page, /apply, /admin)
+  ['team.turon.one', '/', 200, '/index.html', 'app', false],
+  ['team.turon.one', '/admin', 200, '/index.html', 'app', false],
+  ['team.turon.one', '/hub/assets/favicon.svg', 200, '/hub/assets/favicon.svg', null, false],
   // Vercel rewrites answer 200; the page carries <meta name="robots" content="noindex">
   ['research.turon.one', '/missing', 200, '/research/404.html', 'strict', false],
   // Retired test addresses

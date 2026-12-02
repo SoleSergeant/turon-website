@@ -69,3 +69,27 @@ export const RESEARCH_THEME: ApplyTheme = {
   tabOff: 'bg-white text-[#013399] hover:bg-[#E3F4F6]',
   code: 'font-vibe text-2xl font-bold tracking-[0.2em] text-[#013399]',
 };
+
+const teamFocus = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#F6A81C] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
+
+/** team.turon.one: the turon.one hub look (Turon blue, gold accent). */
+export const TEAM_THEME: ApplyTheme = {
+  card: 'rounded-[20px] bg-white p-5 shadow-sm ring-1 ring-[#D5DEEE] sm:p-7',
+  panel: 'rounded-xl bg-[#FFF4DF] p-4',
+  heading: 'font-vibe font-bold tracking-[-0.03em] text-[#013399]',
+  body: 'text-[#0D1E4A]',
+  muted: 'text-[#42557E]',
+  label: 'mb-1 block font-medium text-[#0D1E4A]',
+  input: 'w-full rounded-xl border border-[#D5DEEE] bg-white px-3 py-2.5 text-base text-[#0D1E4A] placeholder:text-[#42557E]/60 focus:border-[#013399] focus:outline-none focus:ring-2 focus:ring-[#013399]/20',
+  primary: `inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#013399] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#001644] disabled:opacity-60 ${teamFocus}`,
+  secondary: `inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#D5DEEE] bg-white px-5 py-2.5 text-base font-semibold text-[#013399] transition-colors hover:border-[#013399] disabled:opacity-60 ${teamFocus}`,
+  link: `rounded text-[#013399] underline-offset-2 hover:underline ${teamFocus}`,
+  danger: `rounded text-sm font-medium text-red-700 hover:underline ${teamFocus}`,
+  focus: teamFocus,
+  accentText: 'text-[#8A5A00]',
+  rule: 'bg-[#D5DEEE]',
+  error: 'rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700',
+  tabOn: 'bg-[#013399] text-white',
+  tabOff: 'bg-white text-[#013399] hover:bg-[#F3F6FB]',
+  code: 'font-vibe text-2xl font-bold tracking-[0.2em] text-[#013399]',
+};

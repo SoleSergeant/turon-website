@@ -4,7 +4,6 @@ import { usePublicPages } from '@/hooks/usePublicPages';
 export const navLinks = [
   { name: 'Home', path: '/' },
   { name: 'About', path: '/about' },
-  { name: 'Team', path: '/team' },
   {
     name: 'Event Updates',
     path: '/event-updates',
@@ -28,7 +27,6 @@ export function useNavLinks() {
   const pages = usePublicPages();
   // Pages that have nothing public yet stay out of the menu.
   const hidden = new Set<string>([
-    ...(pages.team ? [] : ['/team']),
     ...(pages.schedule ? [] : ['/schedule']),
     ...(pages.awards ? [] : ['/awards']),
   ]);
