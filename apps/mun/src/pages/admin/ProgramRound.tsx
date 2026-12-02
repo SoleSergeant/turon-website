@@ -12,7 +12,9 @@ import {
   errorMessage,
 } from '@/lib/program';
 import { PROGRAMS } from '@/lib/program';
-import { cleanQuestions, formatWhen, fromLocalInput, newQuestionId, questionProblem, roundState, toLocalInput } from '@/lib/programRules';
+import {
+  MAX_QUESTIONS, choiceQuestionsBefore, cleanQuestions, followRenamedOptions, formatWhen, fromLocalInput, newQuestionId, questionProblem, roundState, toLocalInput,
+} from '@/lib/programRules';
 
 const TYPES: { value: QuestionType; label: string }[] = [
   { value: 'short', label: 'Short answer' },
@@ -27,6 +29,82 @@ const VIBE_STATUSES = [
 ] as const;
 
 const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm';
+
+const tag = 'rounded-full px-2 py-0.5 text-xs font-medium';
+
+/** "Everyone" or the answers a question is asked for. */
+function WhoTags({ q }: { q: Question }) {
+  const values = q.show_if?.values.filter(v => v.trim()) ?? [];
+  return (
+    <p className="mt-1.5 flex flex-wrap gap-1.5">
+      {values.length
+        ? values.map(v => <span key={v} className={`${tag} bg-blue-50 text-[#013399]`}>{v}</span>)
+        : <span className={`${tag} bg-gray-100 text-gray-700`}>Everyone</span>}
+    </p>
+  );
+}
+
+/** "Who sees this": everyone, or only applicants who pick some answers of a one-choice question above. */
+function WhoSees({ q, index, questions, onChange }: {
+  q: Question; index: number; questions: Question[]; onChange: (v: Question['show_if']) => void;
+}) {
+  const sources = choiceQuestionsBefore(questions, index);
+  if (!sources.length && !q.show_if) return null;
+  const source = q.show_if ? sources.find(s => s.id === q.show_if!.question) : undefined;
+  const values = q.show_if?.values ?? [];
+  const name = `who-${q.id}`;
+  const toggle = (v: string, on: boolean) => q.show_if && onChange({ ...q.show_if, values: on ? [...values, v] : values.filter(x => x !== v) });
+  return (
+    <fieldset className="border-t border-gray-100 pt-3 sm:ml-6">
+      <legend className="sr-only">Who sees question {index + 1}</legend>
+      <p aria-hidden className="mb-2 text-sm font-medium text-gray-800">Who sees this</p>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-700">
+        <label className="inline-flex min-h-[32px] items-center gap-2">
+          <input type="radio" name={name} checked={!q.show_if} onChange={() => onChange(undefined)} /> Everyone
+        </label>
+        <label className={`inline-flex min-h-[32px] items-center gap-2 ${sources.length ? '' : 'opacity-50'}`}>
+          <input type="radio" name={name} checked={!!q.show_if} disabled={!sources.length}
+            onChange={() => sources.length && onChange({ question: sources[0].id, values: [] })} /> Only people who choose:
+        </label>
+      </div>
+      {q.show_if && (
+        <div className="mt-2 space-y-2 pl-6">
+          {!source ? (
+            <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">
+              The question this depended on moved below it or was removed. {sources.length ? 'Pick the answers again, or choose Everyone.' : 'Choose Everyone, or move a one-choice question above it.'}
+            </p>
+          ) : null}
+          {sources.length > 1 && (
+            <label className="block text-xs text-gray-500">
+              <span className="mb-1 block">In the question</span>
+              <select value={source?.id ?? ''} onChange={e => onChange({ question: e.target.value, values: [] })} className={`${input} sm:w-auto`}>
+                {!source && <option value="">Pick a question</option>}
+                {sources.map(s => <option key={s.id} value={s.id}>{questions.indexOf(s) + 1}. {s.label || 'Untitled question'}</option>)}
+              </select>
+            </label>
+          )}
+          {source && (
+            <div className="flex flex-wrap gap-2">
+              {(source.options ?? []).map(o => o.trim()).filter(Boolean).map(o => {
+                const on = values.includes(o);
+                return (
+                  <label key={o} className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm ${on ? 'border-[#013399] bg-blue-50 text-[#013399]' : 'border-gray-300 bg-white text-gray-700'}`}>
+                    <input type="checkbox" checked={on} onChange={e => toggle(o, e.target.checked)} /> {o}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          {values.filter(v => source && !(source.options ?? []).map(o => o.trim()).includes(v)).map(v => (
+            <p key={v} className="text-sm text-amber-800">"{v}" isn't a choice in that question any more. Untick it or add it back.
+              <button type="button" onClick={() => toggle(v, false)} className="ml-2 underline">Untick</button>
+            </p>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
 
 /**
  * Admin → Vibe Turon / Turon Research → Round. Owner and lead: dates, the
@@ -90,6 +168,11 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
       [next[i], next[j]] = [next[j], next[i]];
       return next;
     });
+    setDirty(true);
+  };
+  // Editing a one-choice question's options: a renamed option stays ticked in the questions that depend on it.
+  const setOptions = (i: number, options: string[]) => {
+    setQuestions(qs => followRenamedOptions(qs.map((q, j) => (j === i ? { ...q, options } : q)), qs[i].id, qs[i].options ?? [], options));
     setDirty(true);
   };
   const addQ = () => { setQuestions(qs => [...qs, { id: newQuestionId(), label: '', type: 'long', required: true }]); setDirty(true); };
@@ -225,10 +308,11 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
             <section className="rounded-lg border bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold text-gray-900">Questions</h2>
-                {!locked && <button type="button" onClick={addQ} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50"><Plus className="h-4 w-4" /> Add question</button>}
+                {!locked && questions.length < MAX_QUESTIONS && <button type="button" onClick={addQ} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50"><Plus className="h-4 w-4" /> Add question</button>}
               </div>
               <p className="mt-1 text-sm text-gray-500">
                 Name, email, phone, Telegram, school, grade and city are always asked{project === 'vibe' ? ', and so is the team name' : ''}.
+                {' '}Every question is asked of everyone unless you pick answers under "Who sees this": then it appears only after an applicant picks one of them{project === 'team' ? ' (for example a role in question 1)' : ''}.
               </p>
               {locked && (
                 <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -244,6 +328,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
                         <p className="font-medium text-gray-900">{i + 1}. {q.label}{q.required && <span className="text-red-600"> *</span>}</p>
                         {q.help && <p className="text-xs text-gray-500">{q.help}</p>}
                         <p className="mt-1 text-xs text-gray-500">{TYPES.find(x => x.value === q.type)?.label}{q.type === 'choice' && q.options?.length ? `: ${q.options.join(' / ')}` : ''}</p>
+                        <WhoTags q={q} />
                       </div>
                     ) : (
                       <div className="space-y-3">
@@ -271,9 +356,10 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
                         {q.type === 'choice' && (
                           <label className="block text-sm sm:pl-6">
                             <span className="mb-1 block text-xs text-gray-500">Choices, one per line</span>
-                            <textarea rows={3} value={(q.options ?? []).join('\n')} onChange={e => setQ(i, { options: e.target.value.split('\n') })} className={input} />
+                            <textarea rows={3} value={(q.options ?? []).join('\n')} onChange={e => setOptions(i, e.target.value.split('\n'))} className={input} />
                           </label>
                         )}
+                        <WhoSees q={q} index={i} questions={questions} onChange={show_if => setQ(i, { show_if })} />
                       </div>
                     )}
                   </li>

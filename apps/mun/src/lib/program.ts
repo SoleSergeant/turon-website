@@ -15,6 +15,12 @@ export type ProgramProject = 'vibe' | 'research' | 'team';
 export type ProgramStatus = 'pending' | 'accepted' | 'waitlisted' | 'rejected';
 export type QuestionType = 'short' | 'long' | 'choice';
 
+/** Ask a question only when an earlier one-choice question was answered with one of `values`. */
+export interface ShowIf {
+  question: string;
+  values: string[];
+}
+
 export interface Question {
   id: string;
   label: string;
@@ -22,6 +28,8 @@ export interface Question {
   type: QuestionType;
   options?: string[];
   required: boolean;
+  /** No show_if = asked of everyone. */
+  show_if?: ShowIf;
 }
 
 export interface ProgramRound {
