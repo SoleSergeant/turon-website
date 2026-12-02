@@ -68,10 +68,7 @@ function Letter({ r }: { r: TeamRecord }) {
 
       <footer className="mt-12 flex items-center gap-4 border-t border-[#D5DEEE] pt-4 text-xs leading-5 text-[#42557E] print:break-inside-avoid">
         <RecordQr code={r.verify_code} className="h-20 w-20" />
-        <p>
-          Check that this letter is genuine: scan the code, or open <span className="font-medium text-[#0D1E4A]">{host}{verifyPath(r.verify_code)}</span>.
-          It shows {r.name}'s service record as Turon holds it. Code {r.verify_code}.
-        </p>
+        <p>Verify: <span className="font-medium text-[#0D1E4A]">{host}{verifyPath(r.verify_code)}</span></p>
       </footer>
     </article>
   );

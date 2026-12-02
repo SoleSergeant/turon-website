@@ -195,6 +195,9 @@ export const updateRound = (roundId: string, p: { opens_at: string | null; close
 export const startRound = (project: ProgramProject, name: string, teamMax: number) =>
   rpc('start_program_round', { p_project: project, p_name: name.trim(), p_team_max: teamMax });
 
+/** Owners only: deletes the round and its applications; the newest earlier round becomes current. */
+export const deleteRound = (roundId: string) => rpc('delete_program_round', { p_round_id: roundId });
+
 export const setVibeStatus = (status: 'coming_soon' | 'open' | 'finished') => rpc('set_vibe_status', { p_status: status });
 /** Turon Debate registration switch (owner or Debate lead); deadline null = none. */
 export const setDebateRegistration = (open: boolean, deadline: string | null) =>
