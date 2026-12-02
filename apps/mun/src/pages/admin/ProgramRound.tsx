@@ -7,7 +7,7 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { reloadContent, useContent } from '@/content/store';
 import {
-  countRoundApplications, fetchCurrentRound, setVibeStatus, startRound, updateRound,
+  countRoundApplications, deleteRound, fetchCurrentRound, setVibeStatus, startRound, updateRound,
   type ProgramProject, type ProgramRound, type Question, type QuestionType,
   errorMessage,
 } from '@/lib/program';
@@ -52,6 +52,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
   const [newName, setNewName] = useState('');
   const [newTeamMax, setNewTeamMax] = useState(4);
   const [starting, setStarting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   useUnsavedChanges(dirty);
 
   const load = useCallback(async () => {
@@ -151,6 +152,26 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
       toast({ title: 'Could not start the round', description: errorMessage(err), variant: 'destructive' });
     } finally {
       setStarting(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!round) return;
+    const apps = applied ? ` and its ${applied} ${applied === 1 ? 'application' : 'applications'}` : '';
+    if (!(await confirmAction(
+      `Delete "${round.name}"${apps}? This can't be undone.`,
+      { title: 'Delete this round', confirmLabel: 'Delete round', danger: true },
+    ))) return;
+    setDeleting(true);
+    try {
+      await deleteRound(round.id);
+      toast({ title: 'Round deleted' });
+      setDirty(false);
+      await load();
+    } catch (err) {
+      toast({ title: 'Could not delete the round', description: errorMessage(err), variant: 'destructive' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -321,6 +342,19 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
               </button>
             </div>
           </form>
+        )}
+
+        {isOwner && round && (
+          <section className="rounded-lg border border-red-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-gray-900">Delete this round</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Removes "{round.name}" with its questions, dates and {applied === null ? 'applications' : applied === 1 ? 'its 1 application' : `its ${applied} applications`}, for good.
+              Use it for a test round or one started by mistake. An earlier round, if there is one, becomes current again.
+            </p>
+            <button type="button" onClick={remove} disabled={deleting} className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete round
+            </button>
+          </section>
         )}
       </div>
     </AdminLayout>
