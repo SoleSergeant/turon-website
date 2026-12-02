@@ -133,7 +133,12 @@ export default function TeamHome() {
                 ))}
               </dl>
             )}
-            {!me && <Link to="/apply" className={`${joinButton} mt-8 ${teamFocusDark}`}>Join the team</Link>}
+            {!me && (
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link to="/apply" className={`${joinButton} ${teamFocusDark}`}>Join the team</Link>
+                <Link to="/roles" className={`inline-flex min-h-[44px] items-center rounded-md font-semibold text-white underline decoration-[#F6A81C] decoration-2 underline-offset-4 hover:text-[#F6A81C] ${teamFocusDark}`}>See the open roles</Link>
+              </div>
+            )}
           </div>
           {everyone.length > 0 && (
             <div className="min-w-0 flex-[1_1_400px]">

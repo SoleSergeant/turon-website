@@ -107,6 +107,7 @@ const VibeApply = lazy(() => import("./pages/vibe/VibeApply"));
 // Turon team (team.turon.one) and its admin (team.turon.one/admin)
 const TeamHome = lazy(() => import("./pages/team/TeamHome"));
 const TeamApply = lazy(() => import("./pages/team/TeamApply"));
+const TeamRoles = lazy(() => import("./pages/team/TeamRoles"));
 const TeamAdminGate = lazy(() => import("./components/team/TeamAdminGate"));
 const TeamDashboard = lazy(() => import("./pages/team/TeamDashboard"));
 const TeamLetter = lazy(() => import("./pages/team/TeamLetter"));
@@ -358,6 +359,7 @@ const App = () => {
           {/* Preview addresses serve the hub at "/": the team page is also at /team there (with ?subdomain=team). */}
           <Route path="/team" element={<TeamHome />} />
           <Route path="/apply" element={<TeamApply />} />
+          <Route path="/roles" element={<TeamRoles />} />
           <Route path="/dashboard" element={<TeamDashboard />} />
           <Route path="/dashboard/letter" element={<TeamLetter />} />
           <Route path="/verify" element={<TeamVerify />} />

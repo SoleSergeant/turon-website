@@ -66,6 +66,7 @@ const GO = {
   '/go/team': ['/mun?subdomain=team', 'https://team.turon.one/'],
   '/go/team-dashboard': ['/dashboard?subdomain=team', 'https://team.turon.one/dashboard'],
   '/go/team-apply': ['/apply?subdomain=team', 'https://team.turon.one/apply'],
+  '/go/team-roles': ['/roles?subdomain=team', 'https://team.turon.one/roles'],
 };
 
 // Where a page on turonmun.com lives now. turonmun.com/debat (the old Debate page) -> debat.turon.one.
