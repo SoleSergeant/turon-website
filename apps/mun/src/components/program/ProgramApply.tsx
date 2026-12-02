@@ -26,6 +26,8 @@ interface Props {
   /** This page's path, for the sign-in return (e.g. /apply or /vibe/apply). */
   returnTo: string;
   copy: ApplyCopy;
+  /** Answers a new application starts with (team.turon.one: the role from /apply?role=…). */
+  prefill?: (questions: Question[]) => Record<string, string>;
 }
 
 const STATUS_ICON: Record<ProgramStatus, typeof Clock> = { pending: Clock, accepted: CheckCircle2, waitlisted: Hourglass, rejected: XCircle };
@@ -49,7 +51,7 @@ const profileProblem = (p: Profile) =>
         : !p.school.trim() ? 'Please enter your school.' : null;
 
 /** Sign in → apply (or join a team) → status. Shared by vibe.turon.one/apply and research.turon.one/apply. */
-export default function ProgramApply({ project, name, t, returnTo, copy }: Props) {
+export default function ProgramApply({ project, name, t, returnTo, copy, prefill }: Props) {
   const { user, loading: authLoading, logout } = useAuth();
   const [round, setRound] = useState<ProgramRound | null>(null);
   const [apps, setApps] = useState<MyApplication[] | null>(null);
@@ -99,7 +101,7 @@ export default function ProgramApply({ project, name, t, returnTo, copy }: Props
       ) : mine ? (
         <StatusView t={t} app={mine} round={round!} teams={teams} open={state === 'open'} userEmail={user.email ?? ''} schoolLabel={copy.schoolLabel} reload={load} />
       ) : state === 'open' ? (
-        <NewApplication t={t} round={round!} teams={teams} userName={user.user_metadata?.full_name ?? ''} userEmail={user.email ?? ''} schoolLabel={copy.schoolLabel} reload={load} />
+        <NewApplication t={t} round={round!} teams={teams} prefill={prefill} userName={user.user_metadata?.full_name ?? ''} userEmail={user.email ?? ''} schoolLabel={copy.schoolLabel} reload={load} />
       ) : (
         <ClosedCard t={t} round={round} state={state} updatesUrl={copy.updatesUrl} />
       )}
@@ -264,13 +266,14 @@ function useAction(t: ApplyTheme) {
 
 // ── New application / join a team ───────────────────────────────────────
 
-function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, reload }: {
+function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, reload, prefill }: {
   t: ApplyTheme; round: ProgramRound; teams: boolean; userName: string; userEmail: string; schoolLabel: string; reload: () => Promise<void>;
+  prefill?: (questions: Question[]) => Record<string, string>;
 }) {
   const [mode, setMode] = useState<'apply' | 'join'>('apply');
   const [profile, setProfile] = useState<Profile>(emptyProfile(userName, userEmail));
   const [teamName, setTeamName] = useState('');
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(() => prefill?.(round.questions) ?? {});
   const [code, setCode] = useState('');
   const { busy, run, setError, errorBox } = useAction(t);
 
