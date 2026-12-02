@@ -7,6 +7,7 @@ import { useContent } from '@/content/store';
 import { fetchCurrentRound } from '@/lib/program';
 import { roundState } from '@/lib/programRules';
 import { useVibePath } from './paths';
+import { TEAM_URL } from '@/lib/domains';
 
 /**
  * Vibe Turon landing (vibe.turon.one, and /vibe on the app host).
@@ -324,6 +325,7 @@ export default function VibeLanding() {
               </div>
             </div>
             <div className="flex items-center gap-1">
+              <a href={TEAM_URL} className="mr-1 inline-flex min-h-[44px] items-center rounded-lg px-2.5 font-medium text-white/85 underline-offset-4 transition hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Our team</a>
               {telegram && (
                 <a href={telegram} target="_blank" rel="noopener noreferrer" aria-label="Telegram" className="rounded-lg p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Send className="h-5 w-5" /></a>
               )}

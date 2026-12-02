@@ -6,6 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import { useContent } from '@/content/store';
 import { useAuth } from '@/hooks/useAuth';
 import { useDebatePath } from './paths';
+import { TEAM_URL } from '@/lib/domains';
 
 /** Registration is open when switched on and the deadline (if any) hasn't passed. */
 export function useDebateRegistrationOpen() {
@@ -121,6 +122,7 @@ export default function DebateLayout({ title, children, nav }: {
               <p>© {new Date().getFullYear()} {d.name}</p>
             </div>
             <div className="flex items-center gap-1">
+              <a href={TEAM_URL} className="mr-1 inline-flex min-h-[44px] items-center rounded-lg px-2.5 font-medium text-white/85 underline-offset-4 transition hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Our team</a>
               {general.telegram_url && (
                 <a href={general.telegram_url} target="_blank" rel="noreferrer" aria-label="Telegram" className={iconLink}><Send className="h-5 w-5" /></a>
               )}

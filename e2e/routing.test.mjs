@@ -21,6 +21,8 @@ const cases = [
   ['turon.one', '/go/debat', 307, 'https://debat.turon.one/', 'strict', false],
   ['turon.one', '/go/vibe', 307, 'https://vibe.turon.one/', 'strict', false],
   ['turon.one', '/go/research', 307, 'https://research.turon.one/', 'strict', false],
+  ['turon.one', '/go/team', 307, 'https://team.turon.one/', 'strict', false],
+  ['turon.one', '/go/team-dashboard', 307, 'https://team.turon.one/dashboard', 'strict', false],
   ['mun.turon.one', '/', 200, '/index.html', 'app', false],
   ['mun.turon.one', '/register', 200, '/index.html', 'app', false],
   ['admin.turon.one', '/research/applications', 200, '/admin-app/index.html', 'app', false],

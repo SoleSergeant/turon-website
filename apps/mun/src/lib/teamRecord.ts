@@ -52,10 +52,24 @@ export const monthToDate = (v: string) => (/^\d{4}-\d{2}$/.test(v) ? `${v}-01` :
 export const dateToMonth = (d: string | null | undefined) => (d && /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : '');
 
 const later = (a: string | null, b: string | null) => (!a ? b : !b ? a : a > b ? a : b);
+const earlier = (a: string | null, b: string | null) => (!a ? b : !b ? a : a < b ? a : b);
+
+/**
+ * Earlier roles in the order they were held: by start month, then end month.
+ * A role with only an end month sorts by that; roles with no dates go last.
+ */
+export function sortEntries<T extends Pick<ServiceEntry, 'started_on' | 'ended_on'>>(entries: T[]): T[] {
+  const key = (e: T) => e.started_on || e.ended_on || '';
+  return [...entries].sort((a, b) => {
+    const ka = key(a), kb = key(b);
+    if (!ka || !kb) return ka ? -1 : kb ? 1 : 0;
+    return ka.localeCompare(kb) || (a.ended_on || '9999').localeCompare(b.ended_on || '9999');
+  });
+}
 
 /** Earlier roles first, then the role held now (or last, for former members). */
 export function serviceLines(r: Pick<TeamRecord, 'role' | 'team' | 'is_past' | 'joined_on' | 'left_on' | 'history'>): ServiceLine[] {
-  const history = [...(r.history || [])].sort((a, b) => (a.started_on ?? '').localeCompare(b.started_on ?? ''));
+  const history = sortEntries(r.history || []);
   const lastEnd = history.reduce<string | null>((acc, h) => later(acc, h.ended_on), null);
   const current: ServiceLine = {
     role: r.role?.trim() || (r.team === 'Volunteers' ? 'Volunteer' : 'Team member'),
@@ -67,9 +81,27 @@ export function serviceLines(r: Pick<TeamRecord, 'role' | 'team' | 'is_past' | '
   return [...history.map(h => ({ ...h, current: false })), current];
 }
 
-/** When they joined: the start date set for them, else their earliest role. */
-export const memberSince = (r: Pick<TeamRecord, 'joined_on' | 'history'>) =>
-  r.joined_on ?? (r.history || []).map(h => h.started_on).filter((d): d is string => !!d).sort()[0] ?? null;
+/**
+ * The whole time on the team: from the earliest month on the record (the join
+ * date or any earlier role's start, whichever is first) to now, or for former
+ * members to the latest month on the record (leave date or a role's end).
+ */
+export function serviceSpan(r: Pick<TeamRecord, 'is_past' | 'joined_on' | 'left_on' | 'history'>): { from: string | null; to: string | null; current: boolean } {
+  const history = r.history || [];
+  const from = history.reduce<string | null>((acc, h) => earlier(acc, h.started_on ?? h.ended_on), r.joined_on);
+  const to = r.is_past ? history.reduce<string | null>((acc, h) => later(acc, h.ended_on), r.left_on) : null;
+  return { from, to, current: !r.is_past };
+}
+
+/** When they joined: the earliest month on the record. */
+export const memberSince = (r: Pick<TeamRecord, 'is_past' | 'joined_on' | 'left_on' | 'history'>) => serviceSpan(r).from;
+
+/** Length of the whole span, e.g. '1 year 3 months' ('' when there are no dates). */
+export function serviceLength(r: Pick<TeamRecord, 'is_past' | 'joined_on' | 'left_on' | 'history'>, today = new Date()): string {
+  const s = serviceSpan(r);
+  if (!s.from || (!s.current && !s.to)) return '';
+  return formatLength(monthsBetween(s.from, s.to, today));
+}
 
 /** 'March 2025 – now', 'March 2025 – June 2026', 'Until June 2026', or '' (no dates). */
 export function period(l: Pick<ServiceLine, 'started_on' | 'ended_on' | 'current'>): string {

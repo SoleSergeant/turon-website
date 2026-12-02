@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { photoStyle, type TeamMember } from '@/lib/teamPhoto';
 import { TeamBrand, TeamFooter, TeamHead, teamFocus, teamFocusDark } from '@/components/team/TeamShell';
 import { groupMembers, groupOf, initials, type TeamGroup } from '@/components/team/teamGroups';
+import { TeamAccountLink, useMyTeamRecord } from '@/components/team/TeamAccountLink';
 
 const joinButton = 'inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#F6A81C] px-6 font-semibold text-[#001644] transition-colors hover:bg-[#FFC04D]';
 
@@ -77,6 +78,8 @@ export default function TeamHome() {
     },
   });
   const [tab, setTab] = useState('Everyone');
+  // Members on the list get "My record" instead of the Join buttons at the top.
+  const me = useMyTeamRecord();
 
   const groups = useMemo(() => groupMembers(members), [members]);
   const past = useMemo(() => members.filter(m => m.is_past), [members]);
@@ -99,7 +102,10 @@ export default function TeamHome() {
       <header className="overflow-hidden bg-gradient-to-br from-[#0E41A5] via-[#013399] to-[#001644] text-white">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 sm:px-6">
           <TeamBrand dark />
-          <Link to="/apply" className={`${joinButton} hidden min-h-[44px] px-5 text-[15px] sm:inline-flex ${teamFocusDark}`}>Join the team</Link>
+          <nav aria-label="Team site" className="flex items-center gap-5">
+            <TeamAccountLink record={me} />
+            {!me && <Link to="/apply" className={`${joinButton} hidden min-h-[44px] px-5 text-[15px] sm:inline-flex ${teamFocusDark}`}>Join the team</Link>}
+          </nav>
         </div>
 
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-10 px-4 pb-14 pt-8 sm:px-6 sm:pb-16 sm:pt-10">
@@ -120,7 +126,7 @@ export default function TeamHome() {
                 ))}
               </dl>
             )}
-            <Link to="/apply" className={`${joinButton} mt-8 ${teamFocusDark}`}>Join the team</Link>
+            {!me && <Link to="/apply" className={`${joinButton} mt-8 ${teamFocusDark}`}>Join the team</Link>}
           </div>
           {everyone.length > 0 && (
             <div className="min-w-0 flex-[1_1_400px]">
