@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { TEAM_URL } from '@/lib/domains';
-import { formatLength, formatMonth, memberSince, monthsBetween, period, rolePhrase, serviceLines, verifyPath, type TeamRecord } from '@/lib/teamRecord';
+import { formatMonth, period, rolePhrase, serviceLength, serviceLines, serviceSpan, verifyPath, type TeamRecord } from '@/lib/teamRecord';
+import { RecordQr } from '@/components/team/RecordQr';
 import { fetchMyRecord } from '@/lib/teamRecordApi';
 import { TeamHead, TeamMark, teamFocus } from '@/components/team/TeamShell';
 import { MemberSignIn, MemberSpinner } from '@/components/team/TeamMemberFrame';
@@ -15,12 +16,13 @@ const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', mon
 /** The letter itself: one A4 page, plain text, no pronouns (we don't know them). */
 function Letter({ r }: { r: TeamRecord }) {
   const lines = serviceLines(r);
-  const since = memberSince(r);
-  const length = formatLength(monthsBetween(since, r.is_past ? r.left_on : null));
+  const span = serviceSpan(r);
+  const since = span.from;
+  const length = serviceLength(r);
   const dated = lines.filter(l => period(l));
 
   const tenure = r.is_past
-    ? since && r.left_on ? `${r.name} was on the team from ${formatMonth(since)} to ${formatMonth(r.left_on)}${length ? ` (${length})` : ''}.` : null
+    ? since && span.to ? `${r.name} was on the team from ${formatMonth(since)} to ${formatMonth(span.to)}${length ? ` (${length})` : ''}.` : null
     : since ? `${r.name} joined the team in ${formatMonth(since)}${length && length !== 'less than a month' ? ` and has served for ${length}` : ''}.` : null;
 
   return (
@@ -64,8 +66,12 @@ function Letter({ r }: { r: TeamRecord }) {
         {r.president && <p className="text-[#42557E]">President, Turon</p>}
       </div>
 
-      <footer className="mt-12 border-t border-[#D5DEEE] pt-4 text-xs text-[#42557E]">
-        Check that this letter is genuine at <span className="font-medium text-[#0D1E4A]">{host}{verifyPath(r.verify_code)}</span> (code {r.verify_code}).
+      <footer className="mt-12 flex items-center gap-4 border-t border-[#D5DEEE] pt-4 text-xs leading-5 text-[#42557E] print:break-inside-avoid">
+        <RecordQr code={r.verify_code} className="h-20 w-20" />
+        <p>
+          Check that this letter is genuine: scan the code, or open <span className="font-medium text-[#0D1E4A]">{host}{verifyPath(r.verify_code)}</span>.
+          It shows {r.name}'s service record as Turon holds it. Code {r.verify_code}.
+        </p>
       </footer>
     </article>
   );

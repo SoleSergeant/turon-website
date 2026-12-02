@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText } from 'lucide-react';
+import { Check, Copy, FileText } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { photoStyle } from '@/lib/teamPhoto';
 import { TEAM_URL } from '@/lib/domains';
-import { formatLength, formatMonth, memberSince, monthsBetween, period, rolePhrase, serviceLines, verifyPath, type TeamRecord } from '@/lib/teamRecord';
+import { formatMonth, period, rolePhrase, serviceLength, serviceLines, serviceSpan, verifyPath, type TeamRecord } from '@/lib/teamRecord';
+import { RecordQr, recordUrl } from '@/components/team/RecordQr';
 import { fetchMyRecord } from '@/lib/teamRecordApi';
 import { groupOf, initials } from '@/components/team/teamGroups';
 import { teamFocus } from '@/components/team/TeamShell';
@@ -28,8 +29,13 @@ const Note = ({ children }: { children: React.ReactNode }) => (
 
 function Record({ r }: { r: TeamRecord }) {
   const lines = serviceLines(r);
-  const since = memberSince(r);
-  const length = formatLength(monthsBetween(since, r.is_past ? r.left_on : null));
+  const span = serviceSpan(r);
+  const since = span.from;
+  const length = serviceLength(r);
+  const [copied, setCopied] = useState(false);
+  const copyLink = () => {
+    navigator.clipboard?.writeText(recordUrl(r.verify_code)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }).catch(() => {});
+  };
   const group = groupOf(r.team);
   const anyDates = lines.some(l => l.started_on || l.ended_on);
   const pageStatus = !r.is_visible ? 'Hidden from the team page.' : r.is_past ? 'Listed under "Contributed" on the team page.' : `Shown on ${host} under ${r.team}.`;
@@ -43,7 +49,7 @@ function Record({ r }: { r: TeamRecord }) {
           <p className="mt-2 text-lg text-[#E4EBFB]">{rolePhrase(lines[lines.length - 1])}</p>
           {since && (
             <p className="mt-1 text-[15px] text-[#C9D6F5]">
-              {r.is_past ? `On the team ${formatMonth(since)} – ${formatMonth(r.left_on) || 'unknown'}` : `Member since ${formatMonth(since)}`}
+              {r.is_past ? `On the team ${formatMonth(since)} – ${formatMonth(span.to) || 'unknown'}` : `Member since ${formatMonth(since)}`}
               {length && ` · ${length}`}
             </p>
           )}
@@ -63,6 +69,24 @@ function Record({ r }: { r: TeamRecord }) {
           </ol>
         </Section>
 
+        <Section title="Share your record">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <RecordQr code={r.verify_code} className="h-32 w-32 rounded-lg p-2 ring-1 ring-[#D5DEEE]" />
+            <div className="min-w-0">
+              <p className="max-w-[34em] leading-relaxed text-[#42557E]">
+                Your service record has a public page. Anyone with the link or the QR code can see your name, your roles and your dates on the team, checked by Turon. Put it in an application or a CV.
+              </p>
+              <p className="mt-2 break-all font-medium">
+                <Link to={verifyPath(r.verify_code)} className={`rounded text-[#013399] underline underline-offset-2 ${teamFocus}`}>{host}{verifyPath(r.verify_code)}</Link>
+              </p>
+              <button type="button" onClick={copyLink} className={`mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#013399] px-5 font-semibold text-[#013399] hover:bg-[#013399]/5 ${teamFocus}`}>
+                {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+                <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
+              </button>
+            </div>
+          </div>
+        </Section>
+
         <Section title="Letter of service">
           <p className="mb-4 max-w-[36em] leading-relaxed text-[#42557E]">
             A one-page letter confirming your time on the team and the roles you've held, signed for the team{r.president ? ` by ${r.president}, President` : ''}. Print it or save it as a PDF for applications.
@@ -71,10 +95,7 @@ function Record({ r }: { r: TeamRecord }) {
             <Link to="/dashboard/letter" className={`inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#013399] px-6 font-semibold text-white hover:bg-[#001644] ${teamFocus}`}>
               <FileText className="h-5 w-5" aria-hidden /> Open the letter
             </Link>
-            <p className="text-sm text-[#42557E]">
-              Anyone can check it at{' '}
-              <Link to={verifyPath(r.verify_code)} className={`rounded font-medium text-[#013399] underline underline-offset-2 ${teamFocus}`}>{host}{verifyPath(r.verify_code)}</Link>
-            </p>
+            <p className="text-sm text-[#42557E]">Its QR code opens your public record, so anyone can check it.</p>
           </div>
         </Section>
 
