@@ -94,7 +94,7 @@ export default function TeamHome() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
-      <TeamHead title="Turon team" description="The students behind TuronMUN, Turon Debate and Vibe Turon, and how to join them." />
+      <TeamHead title="Turon Team" description="The students behind TuronMUN, Turon Debate and Vibe Turon, and how to join them." />
 
       <header className="overflow-hidden bg-gradient-to-br from-[#0E41A5] via-[#013399] to-[#001644] text-white">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 sm:px-6">

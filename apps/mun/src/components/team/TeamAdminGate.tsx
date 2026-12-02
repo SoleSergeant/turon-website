@@ -14,7 +14,7 @@ const Spinner = () => (
 
 const Frame = ({ children }: { children: React.ReactNode }) => (
   <div className="min-h-screen bg-[#F3F6FB] font-sans text-[#0D1E4A]">
-    <TeamHead title="Admin · Turon team" description="Turon team admin." />
+    <TeamHead title="Admin · Turon Team" description="Turon Team admin." />
     <header className="bg-[#013399]">
       <div className="mx-auto flex h-16 max-w-xl items-center px-4"><TeamBrand dark /></div>
     </header>

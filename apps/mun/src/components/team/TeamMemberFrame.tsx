@@ -35,10 +35,10 @@ export const MemberSpinner = () => (
 /** Signed in → the page; not signed in → the sign-in form, coming back to `returnTo`. */
 export function MemberSignIn({ returnTo, children }: { returnTo: string; children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return <MemberFrame title="Team dashboard · Turon"><MemberSpinner /></MemberFrame>;
+  if (loading) return <MemberFrame title="Dashboard · Turon Team"><MemberSpinner /></MemberFrame>;
   if (user) return <>{children}</>;
   return (
-    <MemberFrame title="Team dashboard · Turon">
+    <MemberFrame title="Dashboard · Turon Team">
       <div className="mx-auto max-w-xl px-4 py-10">
         <h1 className={`${TEAM_THEME.heading} mb-2 text-3xl`}>Team dashboard</h1>
         <p className="mb-6 text-[#42557E]">For people on the Turon team: your service record and a letter confirming your time on the team.</p>

@@ -26,6 +26,36 @@
       "destination": "/vibe/index.html"
     },
     {
+      "source": "/((?!assets/|hub/|research/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "team\\.turon\\.one"
+        }
+      ],
+      "destination": "/team-app/index.html"
+    },
+    {
+      "source": "/((?!assets/|hub/|research/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin\\.turon\\.one"
+        }
+      ],
+      "destination": "/admin-app/index.html"
+    },
+    {
+      "source": "/((?!assets/|hub/|research/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "chair\\.turon\\.one"
+        }
+      ],
+      "destination": "/chair-app/index.html"
+    },
+    {
       "source": "/research/(.*)",
       "destination": "/research/404.html"
     },

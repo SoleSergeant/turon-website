@@ -103,7 +103,7 @@ const ChairLogin = () => {
 
     return (
         <main className="min-h-screen flex items-center justify-center bg-diplomatic-50">
-            <Helmet><title>Chair sign in | TuronMUN</title><meta name="robots" content="noindex" /></Helmet>
+            <Helmet><title>Chair sign in · TuronMUN</title><meta name="robots" content="noindex" /></Helmet>
             <div className="max-w-md w-full p-8 bg-white rounded-lg shadow-lg">
                 <div className="text-center mb-8">
                     <div className="w-16 h-16 bg-diplomatic-100 rounded-full flex items-center justify-center mx-auto mb-4">

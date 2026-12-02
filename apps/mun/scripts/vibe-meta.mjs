@@ -5,11 +5,11 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const clean = (v, d) => (v && /^https:\/\//.test(v) ? v.replace(/\/+$/, '') : d);
-const SITE = clean(process.env.VITE_SITE_URL, 'https://www.turonmun.com');
 const VIBE = clean(process.env.VITE_VIBE_URL, 'https://vibe.turon.one');
 const TITLE = 'Vibe Turon';
 const DESCRIPTION = 'A hackathon in Fergana where AI helps you build. Bring an idea and build a working app in two days. No coding needed.';
-const IMAGE = `${SITE}/vibe/og-image.png`;
+// On the project's own address, so the preview never names another site.
+const IMAGE = `${VIBE}/vibe/og-image.png`;
 
 let html = readFileSync('dist/index.html', 'utf8');
 const set = (pattern, replacement) => {
@@ -19,6 +19,7 @@ const set = (pattern, replacement) => {
 
 set(/<title>[\s\S]*?<\/title>/, `<title>${TITLE}</title>`);
 set(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${DESCRIPTION}"`);
+set(/<meta property="og:site_name" content="[^"]*"/, '<meta property="og:site_name" content="Vibe Turon"');
 set(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${TITLE}"`);
 set(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${DESCRIPTION}"`);
 set(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content="${VIBE}/"`);

@@ -15,7 +15,7 @@ export default function TeamApply() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
-      <TeamHead title="Join the team · Turon" description="Apply to join the Turon team: a project team, media, academics, operations or volunteering." />
+      <TeamHead title="Join the team · Turon Team" description="Apply to join the Turon team: a project team, media, academics, operations or volunteering." />
 
       <header className="bg-[#013399]">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">

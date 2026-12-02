@@ -172,12 +172,12 @@ const CrashScreen = () => (
 // Page titles for the public site. Pages that set their own <Seo> (home,
 // team, seasons) override this, since theirs mounts later.
 const PAGE_TITLES: Record<string, string> = {
-  '/about': 'About', '/event-updates': 'Event Updates', '/committees': 'Committees',
+  '/about': 'About', '/event-updates': 'Event updates', '/committees': 'Committees',
   '/register': 'Register', '/register/delegate': 'Delegate application',
   '/register/chair': 'Chair application', '/register/volunteer': 'Volunteer application',
   '/login': 'Sign in', '/signup': 'Create an account', '/reset-password': 'Reset password',
   '/schedule': 'Schedule', '/resources': 'Resources', '/contact': 'Contact',
-  '/past-conferences': 'Past Conferences', '/awards': 'Awards', '/verify': 'Certificate',
+  '/past-conferences': 'Past conferences', '/awards': 'Awards', '/verify': 'Certificate',
   '/dashboard': 'My dashboard', '/chair-login': 'Chair sign in', '/chair-dashboard': 'Chair dashboard',
   '/dashboard/application': 'My application', '/dashboard/committee': 'My committee', '/dashboard/live': 'Live session',
   '/dashboard/messages': 'Messages', '/dashboard/history': 'My history', '/dashboard/settings': 'Settings',

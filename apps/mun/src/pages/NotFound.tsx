@@ -12,7 +12,7 @@ const NotFound = () => {
     <div className="page-transition-container min-h-screen flex flex-col bg-white">
       {/* A single-page app can't send a real 404 status, so tell search engines not to index this page */}
       <Helmet>
-        <title>Page not found | TuronMUN</title>
+        <title>Page not found · TuronMUN</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />

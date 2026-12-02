@@ -9,7 +9,7 @@ export default function SiteNotFound({ name, buttonClass }: { name: string; butt
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-white px-4 text-center">
       <Helmet>
-        <title>{`Page not found | ${name}`}</title>
+        <title>{`Page not found · ${name}`}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <p className="text-sm font-semibold text-neutral-500">{name}</p>
