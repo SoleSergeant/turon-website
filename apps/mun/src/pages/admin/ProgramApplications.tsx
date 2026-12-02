@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, ChevronUp, Copy, Download, ExternalLink, Loader2, Mail, Phone, Search, Send, Users, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, Copy, Download, ExternalLink, Loader2, Mail, Phone, Search, Send, Users, X } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import StatTiles from '@/components/admin/StatTiles';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
@@ -117,6 +117,7 @@ export default function ProgramApplications({ project }: { project: ProgramProje
     return list.sort((x, y) => (sort === 'newest' ? -1 : 1) * x.created_at.localeCompare(y.created_at));
   }, [apps, search, statusFilter, choice, choiceQ, sort]);
   const openIndex = shown.findIndex(a => a.id === openId);
+  const firstPending = shown.find(a => a.status === 'pending') ?? null;
 
   const open = apps.find(a => a.id === openId) ?? null;
   const patch = (id: string, fields: Partial<ProgramApplication>) => setApps(prev => prev.map(a => (a.id === id ? { ...a, ...fields } : a)));
@@ -248,6 +249,11 @@ export default function ProgramApplications({ project }: { project: ProgramProje
             )}
 
             <div className="space-y-3">
+              {firstPending && (
+                <button onClick={() => setOpenId(firstPending.id)} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-panel-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-panel-700 sm:w-auto">
+                  Review pending applications <span className="rounded-full bg-white/20 px-2 tabular-nums">{shown.filter(x => x.status === 'pending').length}</span>
+                </button>
+              )}
               <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
                 {(['all', ...STATUSES] as const).map(s => (
                   <button key={s} onClick={() => setStatusFilter(s)} aria-pressed={statusFilter === s}
@@ -352,12 +358,12 @@ function ContactLine({ icon: Icon, label, value, href }: { icon: typeof Mail; la
     try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ }
   };
   return (
-    <div className="flex min-w-0 items-center gap-2 py-1.5">
+    <div className="flex min-w-0 items-center gap-2">
       <Icon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
       <span className="sr-only">{label}: </span>
       {href
-        ? <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="min-w-0 truncate text-sm text-panel-700 hover:underline">{value}</a>
-        : <span className="min-w-0 truncate text-sm text-gray-800">{value}</span>}
+        ? <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="flex min-h-[44px] min-w-0 items-center text-sm text-panel-700 hover:underline"><span className="truncate">{value}</span></a>
+        : <span className="block min-w-0 truncate text-sm leading-5 text-gray-800">{value}</span>}
       <button type="button" onClick={copy} aria-label={`Copy ${label.toLowerCase()}`} className="ml-auto shrink-0 rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
         {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
       </button>
@@ -392,41 +398,50 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
   // The choice (role) is shown as a tag in the header, so it isn't repeated here.
   const answers = matchAnswers(round.questions.filter(q => !(choice && q.id === choiceQ?.id)), app.answers ?? {});
   const kbd = 'ml-1.5 rounded border px-1 font-mono text-[10px] leading-4 opacity-70';
+  // Each application opens at the top, with focus on its name (screen readers hear it).
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); titleRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }); }, [app.id]);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/30" />
-      <aside role="dialog" aria-modal="true" aria-labelledby="app-title" className="admin-chrome relative flex h-full w-full max-w-xl flex-col bg-white shadow-xl">
-        <header className="border-b border-gray-200 px-5 pb-4 pt-3">
-          <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
-            <div className="flex items-center gap-1">
-              <button onClick={onPrev} disabled={!onPrev} aria-label="Previous application (K)" className="rounded-md p-1.5 hover:bg-gray-100 disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
-              <button onClick={onNext} disabled={!onNext} aria-label="Next application (J)" className="rounded-md p-1.5 hover:bg-gray-100 disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
-              {position && <span className="tabular-nums">{position.index + 1} of {position.total}</span>}
-            </div>
-            <button onClick={onClose} aria-label="Close (Esc)" className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><X className="h-5 w-5" /></button>
+    <div role="dialog" aria-modal="true" aria-labelledby="app-title" className="admin-canvas fixed inset-0 z-40 flex flex-col">
+      {/* Top bar: back, position, previous / next */}
+      <div className="admin-chrome border-b border-gray-200 bg-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <button onClick={onClose} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
+            <ChevronLeft className="h-4 w-4" aria-hidden /> All applications <kbd className={`${kbd} hidden sm:inline`}>Esc</kbd>
+          </button>
+          <div className="flex items-center gap-1 text-sm text-gray-600">
+            <button onClick={onPrev} disabled={!onPrev} aria-label="Previous application (K)" className="rounded-md p-2 hover:bg-gray-100 disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
+            {position && <span className="min-w-[4.5rem] text-center tabular-nums">{position.index + 1} of {position.total}</span>}
+            <button onClick={onNext} disabled={!onNext} aria-label="Next application (J)" className="rounded-md p-2 hover:bg-gray-100 disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
           </div>
-          <h2 id="app-title" className="mt-1 truncate text-xl font-semibold text-gray-900">{titleOf(app, teams)}</h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            {choice && <span className="rounded-md bg-panel-50 px-2 py-0.5 font-medium text-panel-800">{choice}</span>}
-            <span className="inline-flex items-center gap-1.5 text-gray-700"><span aria-hidden className={`h-2 w-2 rounded-full ${DOT[app.status]}`} />{STATUS_LABELS[app.status]}</span>
-            <span className="text-gray-500">Applied {when(app.created_at)}</span>
-          </div>
-        </header>
+        </div>
+      </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-          <section>
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-gray-900"><Users className="h-4 w-4 text-gray-400" aria-hidden /> {teams ? `Team (${members.length}/${round.team_max})` : 'Contact'}</h3>
-            <ul className="space-y-3">
+      {/* The application, in one centred column */}
+      <div className="flex-1 overflow-y-auto">
+        <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
+          <header>
+            <h2 id="app-title" ref={titleRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-gray-900 focus:outline-none sm:text-3xl">{titleOf(app, teams)}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+              {choice && <span className="rounded-md bg-panel-50 px-2.5 py-1 font-medium text-panel-800">{choice}</span>}
+              <span className="inline-flex items-center gap-1.5 text-gray-700"><span aria-hidden className={`h-2 w-2 rounded-full ${DOT[app.status]}`} />{STATUS_LABELS[app.status]}</span>
+              <span className="text-gray-500">Applied {when(app.created_at)}</span>
+            </div>
+          </header>
+
+          <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-gray-900"><Users className="h-4 w-4 text-gray-400" aria-hidden /> {teams ? `Team (${members.length}/${round.team_max})` : 'About the applicant'}</h3>
+            <ul className="space-y-4">
               {members.map(m => (
-                <li key={m.id} className="rounded-lg border border-gray-200 px-3 py-2">
-                  {(teams || members.length > 1) && <p className="mb-1 text-sm font-medium text-gray-900">{m.full_name}{teams && m.is_captain && <span className="ml-2 rounded bg-panel-50 px-1.5 py-0.5 text-xs font-semibold text-panel-700">Captain</span>}</p>}
-                  <div className="grid gap-x-4 sm:grid-cols-2">
+                <li key={m.id} className={members.length > 1 ? 'border-t border-gray-100 pt-4 first:border-0 first:pt-0' : ''}>
+                  {(teams || members.length > 1) && <p className="mb-1 font-medium text-gray-900">{m.full_name}{teams && m.is_captain && <span className="ml-2 rounded bg-panel-50 px-1.5 py-0.5 text-xs font-semibold text-panel-700">Captain</span>}</p>}
+                  <div className="grid gap-x-6 sm:grid-cols-3">
                     {m.email && <ContactLine icon={Mail} label="Email" value={m.email} href={`mailto:${m.email}`} />}
                     {m.phone && <ContactLine icon={Phone} label="Phone" value={m.phone} href={`tel:${m.phone.replace(/[^\d+]/g, '')}`} />}
                     {m.telegram && <ContactLine icon={Send} label="Telegram" value={m.telegram} href={telegramUrl(m.telegram)} />}
                   </div>
-                  <dl className="mt-1 grid gap-x-4 gap-y-1 border-t border-gray-100 pt-2 text-sm sm:grid-cols-3">
+                  <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                     {([['School', m.school], ['Grade', m.grade], ['City', m.city]] as [string, string | undefined][])
                       .filter(([, v]) => v).map(([k, v]) => (
                         <div key={k} className="min-w-0"><dt className="text-xs text-gray-500">{k}</dt><dd className="break-words text-gray-800">{v}</dd></div>
@@ -438,52 +453,54 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
           </section>
 
           {answers.length > 0 && (
-            <section>
-              <h3 className="mb-1 text-sm font-semibold text-gray-900">Answers</h3>
-              <dl className="divide-y divide-gray-100">
+            <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+              <h3 className="text-sm font-semibold text-gray-900">Answers</h3>
+              <dl className="mt-1 divide-y divide-gray-100">
                 {answers.map(x => (
-                  <div key={x.label} className="py-3">
-                    <dt className="text-xs font-medium text-gray-500">{x.label}</dt>
-                    <dd className="mt-1 whitespace-pre-line break-words text-[15px] leading-relaxed text-gray-900">{x.value || <span className="text-gray-400">No answer</span>}</dd>
+                  <div key={x.label} className="py-4 last:pb-0">
+                    <dt className="text-sm font-medium text-gray-500">{x.label}</dt>
+                    <dd className="mt-1.5 whitespace-pre-line break-words text-base leading-relaxed text-gray-900">{x.value || <span className="text-gray-400">No answer</span>}</dd>
                   </div>
                 ))}
               </dl>
             </section>
           )}
 
-          <label className="block">
+          <label className="mt-6 block">
             <span className="text-sm font-semibold text-gray-900">Internal note</span>
             <span className="ml-2 text-xs text-gray-500">Only admins see it. Saved when you click away.</span>
-            <textarea defaultValue={app.admin_notes ?? ''} onBlur={e => onNote(e.target.value)} rows={3} placeholder="e.g. Strong writing, ask about availability in March" className="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            <textarea defaultValue={app.admin_notes ?? ''} onBlur={e => onNote(e.target.value)} rows={3} placeholder="e.g. Strong writing, ask about availability in March" className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm" />
           </label>
-        </div>
+        </article>
+      </div>
 
-        <footer className="border-t border-gray-200 px-5 py-4">
+      {/* Decision bar: always in reach */}
+      <div className="admin-chrome border-t border-gray-200 bg-white">
+        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
-            <div role="group" aria-label="Decision" className="inline-flex overflow-hidden rounded-lg border border-gray-300">
+            <div role="group" aria-label="Decision" className="grid w-full grid-cols-3 overflow-hidden rounded-lg border border-gray-300 sm:w-auto">
               {DECISIONS.map(({ s, label, key, on }, i) => (
                 <button key={s} onClick={() => onDecide(s)} disabled={busy !== null} aria-pressed={app.status === s} aria-keyshortcuts={key.toUpperCase()}
-                  className={`inline-flex items-center px-4 py-2 text-sm font-medium transition-colors disabled:cursor-wait ${i > 0 ? 'border-l border-gray-300' : ''} ${app.status === s ? on : 'bg-white text-gray-800 hover:bg-gray-50'}`}>
-                  {busy === s && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{label}<kbd className={kbd}>{key.toUpperCase()}</kbd>
+                  className={`inline-flex min-h-[44px] items-center justify-center px-5 text-sm font-semibold transition-colors disabled:cursor-wait ${i > 0 ? 'border-l border-gray-300' : ''} ${app.status === s ? on : 'bg-white text-gray-800 hover:bg-gray-50'}`}>
+                  {busy === s && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{label}<kbd className={`${kbd} hidden sm:inline`}>{key.toUpperCase()}</kbd>
                 </button>
               ))}
             </div>
             {app.status !== 'pending' && (
-              <button onClick={() => onDecide('pending')} disabled={busy !== null} className="text-sm text-gray-500 hover:text-gray-800 hover:underline">Undo, back to pending</button>
+              <button onClick={() => onDecide('pending')} disabled={busy !== null} className="text-sm text-gray-500 hover:text-gray-800 hover:underline">Undo</button>
             )}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
-            <span>
-              {app.status === 'pending' ? 'Not decided yet' : `${STATUS_LABELS[app.status]}${app.decided_at ? ` ${day(app.decided_at)}` : ''}${app.decided_by ? ` by ${app.decided_by}` : ''}`}
-              {app.decision_emailed_at ? ' · result emailed' : app.status !== 'pending' ? ' · result not emailed yet' : ''}
-            </span>
-            <label className="inline-flex items-center gap-1.5">
+            <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-gray-600">
               <input type="checkbox" checked={autoNext} onChange={e => onAutoNext(e.target.checked)} className="accent-panel-600" />
-              Go to the next pending after deciding
+              Next pending after deciding
             </label>
           </div>
-        </footer>
-      </aside>
+          <p className="mt-2 text-xs text-gray-500">
+            {app.status === 'pending' ? 'Not decided yet' : `${STATUS_LABELS[app.status]}${app.decided_at ? ` ${day(app.decided_at)}` : ''}${app.decided_by ? ` by ${app.decided_by}` : ''}`}
+            {app.decision_emailed_at ? ' · result emailed' : app.status !== 'pending' ? ' · result not emailed yet' : ''}
+            <span className="hidden sm:inline"> · J / K next and previous</span>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
