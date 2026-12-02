@@ -54,7 +54,7 @@ export default function Season3() {
   return (
     <>
       <Seo
-        title={`TuronMUN ${seasonData.year} | ${seasonData.theme}`}
+        title={`${seasonData.year}: ${seasonData.theme}`}
         description={seasonData.description}
       />
       <PageLayout>

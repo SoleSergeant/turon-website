@@ -57,7 +57,7 @@ export default function DebateLayout({ title, children, nav }: {
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen flex-col bg-white text-slate-900 antialiased">
         <Helmet>
-          <title>{title ? `${title} | ${d.name}` : d.name}</title>
+          <title>{title ? `${title} · ${d.name}` : d.name}</title>
           <meta name="description" content={d.intro} />
           <meta name="theme-color" content="#013399" />
           <link rel="icon" type="image/svg+xml" href="/debate/favicon.svg" />

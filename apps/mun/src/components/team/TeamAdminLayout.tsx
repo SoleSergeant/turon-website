@@ -1,5 +1,6 @@
 import React, { useLayoutEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { ExternalLink, LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
@@ -28,6 +29,7 @@ const TeamAdminLayout: React.FC<{ children: React.ReactNode; title: string }> = 
 
   return (
     <div className="admin-canvas min-h-screen font-sans text-gray-900">
+      <Helmet><title>{`${title} · Turon Team admin`}</title><meta name="robots" content="noindex" /></Helmet>
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/admin" className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-md text-[#013399] ${teamFocus}`}>

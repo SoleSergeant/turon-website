@@ -22,7 +22,7 @@ export default function TeamVerify() {
   const since = r ? memberSince(r) : null;
 
   return (
-    <MemberFrame title="Check a letter of service · Turon">
+    <MemberFrame title="Letter of service · Turon Team">
       <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
         <h1 className={`${TEAM_THEME.heading} text-3xl`}>Check a letter of service</h1>
         <p className="mt-2 text-[#42557E]">Enter the code printed at the bottom of a Turon letter of service.</p>

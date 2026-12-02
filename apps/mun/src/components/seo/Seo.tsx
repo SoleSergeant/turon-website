@@ -43,7 +43,7 @@ export const Seo: React.FC<SeoProps> = ({
   const image = imageProp || seo.share_image;
   const { pathname } = useLocation();
   const url = `${SITE_URL}${pathname}`;
-  const pageTitle = title ? `${title} | ${general.site_name}` : seo.default_title;
+  const pageTitle = title ? `${title} · ${general.site_name}` : seo.default_title;
 
   // Default breadcrumb includes home
   const allBreadcrumbs = [

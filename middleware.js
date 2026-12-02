@@ -12,7 +12,9 @@
 //                                                   on preview addresses it lives at /research/.
 //                                                   Its apply form (/apply + the sign-in return pages)
 //                                                   is the React app (RESEARCH_APP, dist/research-app/)
-//   everything else (mun., admin., chair.)       -> TuronMUN app (dist/)
+//   team., admin., chair.turon.one               -> TuronMUN app with that site's own head
+//                                                   (dist/team-app/, admin-app/, chair-app/ index.html)
+//   everything else (mun.)                       -> TuronMUN app (dist/)
 //   turonmun.com and its subdomains              -> 308 to the same page on turon.one (TURONMUN_HOST)
 export const config = { matcher: '/:path*' };
 
@@ -27,6 +29,11 @@ const TURONMUN_TO = { '': 'mun', www: 'mun', delegate: 'mun', debat: 'debat', de
 const DEBATE_HOST = /^(debat|debate)\.turon\.one$/i;
 const VIBE_HOST = /^vibe\.turon\.one$/i;
 const RESEARCH_HOST = /^research\.turon\.one$/i;
+// Subdomains of the React app with their own title, link preview and favicon (scripts/host-meta.mjs).
+// vercel.json serves these pages for every other app path on the host; "/" is handled here,
+// because Vercel would serve dist/index.html (TuronMUN's) for it before any rewrite.
+const APP_PAGE = { team: '/team-app/index.html', admin: '/admin-app/index.html', chair: '/chair-app/index.html' };
+const APP_HOST = /^(team|admin|chair)\.turon\.one$/i;
 // research.turon.one paths served by the React app (with the MUN app's headers, see vercel.json):
 // the apply form and the pages a sign-in link comes back to. /assets/ holds the app's hashed
 // files (the static site's own files are under /research/assets/).
@@ -103,7 +110,8 @@ export default function middleware(request) {
   // App pages under /research/ (not on turon.one itself: the hub's strict headers cover it).
   const m = RESEARCH_APP_PATH.exec(url.pathname);
   if (m && (TEST_HOST.test(host) || !HUB_HOST.test(host))) {
-    return rewrite(m[1] === 'apply' ? RESEARCH_APP_PAGE : '/index.html', request);
+    const app = APP_HOST.exec(host);
+    return rewrite(m[1] === 'apply' ? RESEARCH_APP_PAGE : app ? APP_PAGE[app[1].toLowerCase()] : '/index.html', request);
   }
 
   if (HUB_HOST.test(host)) {
@@ -125,5 +133,10 @@ export default function middleware(request) {
 
   if (VIBE_HOST.test(host) && (url.pathname === '/' || url.pathname === '/index.html')) {
     return rewrite('/vibe/index.html', request);
+  }
+
+  const app = APP_HOST.exec(host);
+  if (app && (url.pathname === '/' || url.pathname === '/index.html')) {
+    return rewrite(APP_PAGE[app[1].toLowerCase()], request);
   }
 }

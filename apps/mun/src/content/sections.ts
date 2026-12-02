@@ -303,8 +303,8 @@ const contact = {
 const seo = {
   // The address this build is served on (VITE_SITE_URL, e.g. https://mun.turon.one)
   site_url: SITE_URL,
-  default_title: 'TuronMUN - Model United Nations Conference',
-  default_description: 'Join TuronMUN for an enriching Model United Nations experience. Develop diplomacy, debate, and leadership skills with students from around the world.',
+  default_title: 'TuronMUN · Model United Nations in Uzbekistan',
+  default_description: 'TuronMUN is a student-run Model United Nations conference in Fergana, Uzbekistan. Debate global issues, build diplomacy and leadership skills, and meet students from across the country.',
   keywords: 'MUN, Model United Nations, TuronMUN, Uzbekistan, Fergana, debate, diplomacy, UN, conference',
   share_image: `${SITE_URL}/og-image.png?v=2`,
 };

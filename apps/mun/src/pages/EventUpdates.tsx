@@ -34,7 +34,7 @@ const EventUpdates = () => {
   return (
     <PageLayout>
       <Helmet>
-        <title>Event Updates | TuronMUN</title>
+        <title>Event updates · TuronMUN</title>
         <meta name="description" content="Latest information about TuronMUN committees and schedule." />
       </Helmet>
 

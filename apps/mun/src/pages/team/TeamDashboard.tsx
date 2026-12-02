@@ -103,7 +103,7 @@ function Dashboard() {
   const records = data ?? [];
 
   return (
-    <MemberFrame title="Team dashboard · Turon">
+    <MemberFrame title="Dashboard · Turon Team">
       {isLoading ? <MemberSpinner /> : isError ? (
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
           <p role="alert" className="text-[#42557E]">Your record didn't load. <button type="button" onClick={() => refetch()} className={`rounded font-semibold text-[#013399] underline ${teamFocus}`}>Try again</button></p>

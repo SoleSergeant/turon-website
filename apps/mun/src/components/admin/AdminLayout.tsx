@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminRole } from '@/hooks/useAdminRole';
@@ -407,6 +408,10 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
             )}
           </header>
 
+          <Helmet>
+            <title>{`${heading} · Turon Admin`}</title>
+            <meta name="robots" content="noindex" />
+          </Helmet>
           <main className="flex-1 overflow-y-auto p-4 sm:p-6">
             {children}
           </main>
