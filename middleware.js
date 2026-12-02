@@ -20,7 +20,9 @@
 // Projects not launched yet (Vibe Turon, Turon Research; Admin → Website text → Project launch):
 // the hub gets the page variant without them (dist/hub/v/<launched>/, built by scripts/assemble.mjs),
 // and their addresses show the nameless "coming soon" page (dist/hub/soon.html). See launchedProjects().
-import { SEALABLE, variantKey } from './scripts/launch.mjs';
+// Same as scripts/launch.mjs (keep in sync): Vercel bundles this file as CommonJS, which can't load .mjs.
+const SEALABLE = ['vibe', 'research'];
+const variantKey = (launched) => SEALABLE.filter((p) => launched.includes(p)).join('-');
 
 export const config = { matcher: '/:path*' };
 

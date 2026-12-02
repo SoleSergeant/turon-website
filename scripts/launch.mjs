@@ -1,4 +1,4 @@
-// Projects that can stay hidden until launch (Admin → Website text → Project launch,
+// Projects that can stay hidden until launch (SEALABLE and variantKey are copied in middleware.js: keep in sync) (Admin → Website text → Project launch,
 // site_content key "launch"). Shared by scripts/assemble.mjs (build) and middleware.js (runtime).
 //
 // Hub pages mark text with <!--launched:vibe-->…<!--/launched:vibe--> (kept only once Vibe is
