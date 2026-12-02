@@ -2,7 +2,8 @@
 //   dist/        <- apps/mun/dist (TuronMUN + Turon Debate + admin + chair)
 //   dist/hub/    <- apps/hub      (turon.one homepage; served via middleware.js)
 //   dist/research/ <- apps/research (research.turon.one; served via middleware.js)
-import { cpSync, rmSync, existsSync } from 'node:fs';
+import { cpSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { allVariants, applyLaunch, variantKey } from './launch.mjs';
 
 rmSync('dist', { recursive: true, force: true });
 if (!existsSync('apps/mun/dist/index.html')) throw new Error('assemble: apps/mun/dist missing — run the MUN build first');
@@ -12,6 +13,19 @@ cpSync('apps/hub', 'dist/hub', {
   filter: (src) => !/[\/]vercel\.json$/.test(src),
 });
 cpSync('apps/research', 'dist/research', { recursive: true });
+// Projects not launched yet: the hub pages exist once per combination of launched projects.
+// dist/hub/index.html (and privacy.html) = nothing launched, the safe default; the others are in
+// dist/hub/v/<launched>/ and are only reachable through middleware.js, which picks one from the
+// "launch" setting. The real names are in no page while their project is sealed.
+for (const page of ['index.html', 'privacy.html']) {
+  const src = readFileSync(`apps/hub/${page}`, 'utf8');
+  for (const launched of allVariants()) {
+    const key = variantKey(launched);
+    const dir = key ? `dist/hub/v/${key}` : 'dist/hub';
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/${page}`, applyLaunch(src, launched));
+  }
+}
 // Vercel answers a path that matches no file and no rewrite with the root 404.html and a real
 // 404 status (a rewrite to a 404 page answers 200). Only missing hub pages end up there.
 cpSync('apps/hub/404.html', 'dist/404.html');

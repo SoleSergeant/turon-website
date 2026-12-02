@@ -132,7 +132,7 @@ test('project dropdown switches project; Telegram and website text live once, in
   await page.waitForURL((u) => u.pathname === '/content');
   await page.locator('header nav a').first().waitFor();
   const tabs = await page.locator('header nav a').allInnerTexts();
-  assert.deepEqual(tabs, ['All sections', 'Turon Debate', 'Vibe Turon']);
+  assert.deepEqual(tabs, ['All sections', 'Turon Debate', 'Vibe Turon', 'Project launch']);
   noProblems(ctx);
 });
 

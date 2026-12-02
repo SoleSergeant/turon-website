@@ -216,6 +216,11 @@ html.wheel{--screen:calc(100vh - var(--hh) - var(--dial-v))}
 .projects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;list-style:none;margin:0;padding:0}
 .project{background:var(--surface);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;border-top:6px solid var(--c)}
 .p-mun{--c:var(--mun)} .p-debate{--c:var(--debate)} .p-vibe{--c:var(--vibe)} .p-research{--c:var(--research)}
+/* a project that isn't launched yet (Admin → Website text → Project launch): no name, no colour */
+.project.p-sealed{--c:transparent;background:transparent;border:2px dashed #8C9BBA}
+.p-sealed .chip{background:#E4E9F4;color:var(--navy)}
+.sealed-name{display:block;color:transparent;text-shadow:0 0 10px rgba(1,51,153,.55);user-select:none}
+@media (forced-colors:active){.sealed-name{color:CanvasText}}
 .project-body{padding:clamp(20px,2.4vw,28px);display:flex;flex-direction:column;gap:12px;flex:1}
 .project-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
 .project .num{font-family:var(--display);font-size:15px;color:var(--muted)}
@@ -495,6 +500,10 @@ html.wheel{--screen:calc(100vh - var(--hh) - var(--dial-v))}
 .page-404{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px}
 .page-404 h1{color:#fff;font-size:clamp(30px,5vw,56px)}
 .page-404 .sub{color:var(--on-navy);font-size:18px}
+/* "coming soon" page for a project that isn't launched yet (soon.html) */
+.page-soon .logo{color:#fff;margin-bottom:clamp(12px,4vh,40px)}
+.page-soon .sub{max-width:34em}
+.soon-actions{display:flex;flex-wrap:wrap;gap:12px}
 
 /* ---------- laptop dial v2: a small wheel with the section names curving around it ---------- */
 @media (min-width:1000px){

@@ -6,6 +6,7 @@ import { photoStyle, type TeamMember } from '@/lib/teamPhoto';
 import { TeamBrand, TeamFooter, TeamHead, teamFocus, teamFocusDark } from '@/components/team/TeamShell';
 import { groupMembers, groupOf, initials, type TeamGroup } from '@/components/team/teamGroups';
 import { TeamAccountLink, useMyTeamRecord } from '@/components/team/TeamAccountLink';
+import { useLaunched } from '@/hooks/useLaunch';
 
 const joinButton = 'inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#F6A81C] px-6 font-semibold text-[#001644] transition-colors hover:bg-[#FFC04D]';
 
@@ -81,7 +82,13 @@ export default function TeamHome() {
   // Members on the list get "My record" instead of the Join buttons at the top.
   const me = useMyTeamRecord();
 
-  const groups = useMemo(() => groupMembers(members), [members]);
+  // Vibe Turon stays off this page until it is launched (Admin → Website text → Project launch).
+  const vibeLaunched = useLaunched('vibe');
+  const projects = vibeLaunched ? 'TuronMUN, Turon Debate and Vibe Turon' : 'TuronMUN and Turon Debate';
+  const groups = useMemo(
+    () => groupMembers(members).filter(g => vibeLaunched || g.group.key !== 'Vibe Turon'),
+    [members, vibeLaunched],
+  );
   const past = useMemo(() => members.filter(m => m.is_past), [members]);
   const everyone = groups.flatMap(g => g.people.map(m => ({ m, group: g.group })));
   const volunteers = groups.find(g => g.group.key === 'Volunteers')?.people.length ?? 0;
@@ -97,7 +104,7 @@ export default function TeamHome() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
-      <TeamHead title="Turon Team" description="The students behind TuronMUN, Turon Debate and Vibe Turon, and how to join them." />
+      <TeamHead title="Turon Team" description={`The students behind ${projects}, and how to join them.`} />
 
       <header className="overflow-hidden bg-gradient-to-br from-[#0E41A5] via-[#013399] to-[#001644] text-white">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 sm:px-6">
@@ -114,7 +121,7 @@ export default function TeamHome() {
               One team.<br />One ecosystem<span className="text-[#F6A81C]">.</span>
             </h1>
             <p className="mt-4 max-w-[28em] text-[17px] leading-relaxed text-[#D5DFF7] sm:text-lg">
-              Students from Fergana who run TuronMUN, Turon Debate and Vibe Turon, plus the volunteers who make every event happen.
+              Students from Fergana who run {projects}, plus the volunteers who make every event happen.
             </p>
             {everyone.length > 0 && (
               <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-4">

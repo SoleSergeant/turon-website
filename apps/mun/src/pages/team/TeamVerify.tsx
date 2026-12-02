@@ -8,9 +8,11 @@ import { verifyLetter } from '@/lib/teamRecordApi';
 import { TEAM_THEME } from '@/components/program/theme';
 import { MemberFrame, MemberSpinner } from '@/components/team/TeamMemberFrame';
 import { RecordQr } from '@/components/team/RecordQr';
+import { useLaunched } from '@/hooks/useLaunch';
 
 /** The public service record: what the member's link, QR code and letter open. */
 function PublicRecord({ r }: { r: TeamRecord }) {
+  const vibe = useLaunched('vibe');
   const lines = serviceLines(r);
   const span = serviceSpan(r);
   const length = serviceLength(r);
@@ -51,8 +53,8 @@ function PublicRecord({ r }: { r: TeamRecord }) {
           <RecordQr code={r.verify_code} className="h-28 w-28 rounded-lg p-2 ring-1 ring-[#D5DEEE]" />
           <div className="max-w-[34em] text-[15px] leading-relaxed text-[#42557E]">
             <p>
-              Turon is a student-led ecosystem in Fergana, Uzbekistan. It runs TuronMUN (Model United Nations conferences),
-              Turon Debate and Vibe Turon so that young people in the region have good opportunities close to home.
+              Turon is a student-led ecosystem in Fergana, Uzbekistan. It runs TuronMUN (Model United Nations conferences)
+              {vibe ? ', Turon Debate and Vibe Turon' : ' and Turon Debate'} so that young people in the region have good opportunities close to home.
             </p>
             <p className="mt-2">This page always shows the team's current record. Questions: contact@turon.one.</p>
           </div>

@@ -12,8 +12,8 @@ const served = (r) => r.file && r.file.split('/dist')[1];
 
 const cases = [
   // host, path, expected status, expected file or redirect, CSP kind, noindex
-  ['turon.one', '/', 200, '/hub/index.html', 'strict', false],
-  ['www.turon.one', '/', 200, '/hub/index.html', 'strict', false],
+  ['turon.one', '/', 200, '/hub/v/vibe-research/index.html', 'strict', false],
+  ['www.turon.one', '/', 200, '/hub/v/vibe-research/index.html', 'strict', false],
   ['turon.one', '/assets/app.js', 200, '/hub/assets/app.js', 'strict', false],
   ['turon.one', '/missing', 404, '/404.html', 'strict', false], // root 404.html = the hub's 404 page, real 404 status
   ['turon.one', '/go/mun', 307, 'https://mun.turon.one/', 'strict', false],
@@ -63,7 +63,7 @@ const cases = [
   ['delegate.turonmun.com', '/dashboard', 308, 'https://mun.turon.one/dashboard', null, false],
   ['chair.turonmun.com', '/dashboard', 308, 'https://chair.turon.one/dashboard', null, false],
   // Preview deployments keep same-host routing, noindex
-  ['turon-website-git-x.vercel.app', '/', 200, '/hub/index.html', 'strict', true],
+  ['turon-website-git-x.vercel.app', '/', 200, '/hub/v/vibe-research/index.html', 'strict', true],
   ['turon-website-git-x.vercel.app', '/mun', 200, '/index.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/research/', 200, '/research/index.html', 'strict', true],
   ['turon-website-git-x.vercel.app', '/research/apply', 200, '/research-app/index.html', 'app', true],
@@ -84,3 +84,45 @@ for (const [host, path, status, where, csp, noindex] of cases) {
     }
   });
 }
+
+// Projects not launched yet (Admin → Website text → Project launch): the hub variant without them,
+// and the nameless "coming soon" page on their addresses. Admin pages and previews stay.
+const sealedCases = [
+  // launched, host, path, expected status, expected file
+  ['', 'turon.one', '/', 200, '/hub/index.html'],
+  ['', 'turon.one', '/privacy', 200, '/hub/privacy.html'],
+  ['vibe', 'turon.one', '/', 200, '/hub/v/vibe/index.html'],
+  ['research', 'turon.one', '/privacy', 200, '/hub/v/research/privacy.html'],
+  ['vibe,research', 'turon.one', '/', 200, '/hub/v/vibe-research/index.html'],
+  ['', 'turon-website-git-x.vercel.app', '/', 200, '/hub/index.html'],
+  ['', 'vibe.turon.one', '/', 200, '/hub/soon.html'],
+  ['', 'vibe.turon.one', '/apply', 200, '/hub/soon.html'],
+  ['', 'vibe.turon.one', '/hub/assets/styles.css', 200, '/hub/assets/styles.css'],
+  ['research', 'vibe.turon.one', '/', 200, '/hub/soon.html'],
+  ['', 'research.turon.one', '/', 200, '/hub/soon.html'],
+  ['', 'research.turon.one', '/apply', 200, '/hub/soon.html'],
+  ['vibe', 'research.turon.one', '/research/assets/research.css', 200, '/hub/soon.html'],
+  ['', 'mun.turon.one', '/vibe', 200, '/hub/soon.html'],
+  ['', 'mun.turon.one', '/research/index.html', 200, '/hub/soon.html'],
+  ['', 'team.turon.one', '/research-app/index.html', 200, '/hub/soon.html'],
+  ['', 'admin.turon.one', '/vibe/applications', 200, '/admin-app/index.html'],
+  ['', 'turon-website-git-x.vercel.app', '/research/', 200, '/research/index.html'],
+  ['vibe,research', 'vibe.turon.one', '/', 200, '/vibe/index.html'],
+];
+for (const [launched, host, path, status, where] of sealedCases) {
+  test(`launched [${launched}] ${host}${path}`, async () => {
+    process.env.TURON_LAUNCHED = launched;
+    try {
+      const r = await resolve(host, path);
+      assert.equal(r.status, status);
+      assert.equal(served(r), where);
+    } finally {
+      process.env.TURON_LAUNCHED = 'vibe,research';
+    }
+  });
+}
+
+test('hub variants are not reachable directly', async () => {
+  const r = await resolve('turon.one', '/hub/v/vibe-research/index.html');
+  assert.equal(r.status, 404);
+});

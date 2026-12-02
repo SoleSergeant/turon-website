@@ -23,6 +23,9 @@ const SUPABASE = new URL(process.env.SUPABASE_LOCAL || 'http://127.0.0.1:54321')
 const API_HOST = 'api.turon.test';
 
 const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
+// Which projects count as launched (middleware.js reads it instead of the database). Both, unless a
+// test sets it: routing.test.mjs checks the sealed state too.
+process.env.TURON_LAUNCHED ??= 'vibe,research';
 const { default: middleware } = await import(pathToFileURL(join(ROOT, 'middleware.js')).href);
 
 // vercel.json sources here are regex-style path patterns; match them on the whole path.
@@ -69,6 +72,8 @@ export async function resolve(host, rawUrl) {
   if (res && res.status >= 300 && res.status < 400 && res.headers.get('location')) {
     return { status: res.status, headers, location: res.headers.get('location') };
   }
+  // A response of the middleware's own (e.g. 404 for /hub/v/...).
+  if (res && res.status >= 400) return { status: res.status, headers };
   let path = url.pathname;
   const rw = res && res.headers.get('x-middleware-rewrite');
   if (rw) path = new URL(rw).pathname;
