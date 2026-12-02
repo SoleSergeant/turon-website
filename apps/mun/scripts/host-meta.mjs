@@ -23,7 +23,7 @@ const PAGES = [
     dir: 'team-app',
     siteName: 'Turon Team',
     title: 'Turon Team',
-    description: 'The students behind TuronMUN, Turon Debate and Vibe Turon, and how to join them.',
+    description: 'The students behind TuronMUN, Turon Debate and the other Turon projects, and how to join them.',
     url: `${TEAM}/`,
     // The team page's own address, so the card names team.turon.one.
     image: `${TEAM}/hub/assets/img/og.jpg`,
@@ -33,7 +33,7 @@ const PAGES = [
     dir: 'admin-app',
     siteName: 'Turon Admin',
     title: 'Turon Admin',
-    description: 'Admin panel for TuronMUN, Turon Debate, Vibe Turon and Turon Research.',
+    description: 'Admin panel for the Turon projects.',
     url: `${ADMIN}/`,
     image: `${ADMIN}/hub/assets/img/og.jpg`,
     icon: HUB_ICONS, touch: HUB_TOUCH, theme: '#013399', noindex: true,

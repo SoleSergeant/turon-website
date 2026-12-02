@@ -9,12 +9,14 @@ import { RecordQr } from '@/components/team/RecordQr';
 import { fetchMyRecord } from '@/lib/teamRecordApi';
 import { TeamHead, TeamMark, teamFocus } from '@/components/team/TeamShell';
 import { MemberSignIn, MemberSpinner } from '@/components/team/TeamMemberFrame';
+import { useLaunched } from '@/hooks/useLaunch';
 
 const host = TEAM_URL.replace(/^https:\/\//, '');
 const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** The letter itself: one A4 page, plain text, no pronouns (we don't know them). */
 function Letter({ r }: { r: TeamRecord }) {
+  const vibe = useLaunched('vibe');
   const lines = serviceLines(r);
   const span = serviceSpan(r);
   const since = span.from;
@@ -41,7 +43,7 @@ function Letter({ r }: { r: TeamRecord }) {
 
       <p className="mt-4">
         This letter confirms that <strong>{r.name}</strong> {r.is_past ? 'was' : 'is'} a member of the Turon team. Turon is a student-led
-        ecosystem in Fergana, Uzbekistan, that runs TuronMUN (Model United Nations conferences), Turon Debate and Vibe Turon,
+        ecosystem in Fergana, Uzbekistan, that runs TuronMUN (Model United Nations conferences){vibe ? ', Turon Debate and Vibe Turon' : ' and Turon Debate'},
         so that young people in the region have good opportunities close to home.
       </p>
       {tenure && <p className="mt-4">{tenure}</p>}

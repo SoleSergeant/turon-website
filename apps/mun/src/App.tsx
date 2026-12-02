@@ -313,6 +313,7 @@ const App = () => {
           <Route path="/vibe/round" element={gate('vibe', ['lead'], <ProgramRoundSettings project="vibe" />)} />
           <Route path="/vibe/check-in" element={gate('vibe', ['lead', 'desk'], <ProgramCheckIn project="vibe" />)} />
           <Route path="/vibe-site" element={owner(<SiteContent only="vibe" />)} />
+          <Route path="/launch" element={owner(<SiteContent only="launch" />)} />
           <Route path="/research/applications" element={gate('research', ['lead', 'reviewer'], <ProgramApplications project="research" />)} />
           <Route path="/research/round" element={gate('research', ['lead'], <ProgramRoundSettings project="research" />)} />
           <Route path="*" element={<Navigate to="/" replace />} />

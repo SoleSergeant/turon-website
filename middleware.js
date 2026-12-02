@@ -16,6 +16,14 @@
 //                                                   (dist/team-app/, admin-app/, chair-app/ index.html)
 //   everything else (mun.)                       -> TuronMUN app (dist/)
 //   turonmun.com and its subdomains              -> 308 to the same page on turon.one (TURONMUN_HOST)
+//
+// Projects not launched yet (Vibe Turon, Turon Research; Admin → Website text → Project launch):
+// the hub gets the page variant without them (dist/hub/v/<launched>/, built by scripts/assemble.mjs),
+// and their addresses show the nameless "coming soon" page (dist/hub/soon.html). See launchedProjects().
+// Same as scripts/launch.mjs (keep in sync): Vercel bundles this file as CommonJS, which can't load .mjs.
+const SEALABLE = ['vibe', 'research'];
+const variantKey = (launched) => SEALABLE.filter((p) => launched.includes(p)).join('-');
+
 export const config = { matcher: '/:path*' };
 
 const HUB_HOST = /^((www\.)?turon\.one|turon-website(-[a-z0-9-]+)?\.vercel\.app)$/i;
@@ -87,12 +95,47 @@ function newHome(url) {
   return `https://mun.turon.one${p}${q}`;
 }
 
+// Which projects are launched: site_content row "launch" ({ vibe: 'launched', research: 'sealed' }),
+// read with the public key and kept for 30 s per instance, so a switch in the admin is live within
+// about a minute. No row, or no answer yet: sealed (a hidden project must not leak). If the database
+// doesn't answer, the last known value stays. TURON_LAUNCHED ("vibe,research") overrides it (e2e tests).
+const LAUNCH_TTL = 30_000;
+let launchCache = null;
+async function launchedProjects() {
+  const env = typeof process !== 'undefined' ? process.env : {};
+  if (env.TURON_LAUNCHED !== undefined) return SEALABLE.filter((p) => env.TURON_LAUNCHED.split(',').includes(p));
+  if (launchCache && Date.now() - launchCache.at < LAUNCH_TTL) return launchCache.launched;
+  const base = env.VITE_SUPABASE_URL, key = env.VITE_SUPABASE_ANON_KEY;
+  if (!base || !key) return [];
+  try {
+    const res = await fetch(`${base}/rest/v1/site_content?key=eq.launch&select=value`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) throw new Error(`launch: ${res.status}`);
+    const value = (await res.json())[0]?.value || {};
+    launchCache = { launched: SEALABLE.filter((p) => value[p] === 'launched'), at: Date.now() };
+  } catch {
+    // Try again in 10 s; until then keep what we knew.
+    launchCache = { launched: launchCache ? launchCache.launched : [], at: Date.now() - LAUNCH_TTL + 10_000 };
+  }
+  return launchCache.launched;
+}
+const isLaunched = async (project) => (await launchedProjects()).includes(project);
+const SOON_PAGE = '/hub/soon.html';
+// App pages of a project on the other production hosts (mun.turon.one/vibe, /research/apply,
+// the static copies in dist/vibe/, dist/research/, dist/research-app/). Admin pages stay.
+const PROJECT_PATH = /^\/(vibe|research|research-app)(\/|$)/;
+
 const rewrite = (path, request) =>
   new Response(null, { headers: { 'x-middleware-rewrite': new URL(path, request.url).toString() } });
 
-export default function middleware(request) {
+export default async function middleware(request) {
   const url = new URL(request.url);
   const host = (request.headers.get('host') || '').split(':')[0];
+
+  // Hub variants are only served through the "/" and "/privacy" rewrites below.
+  if (url.pathname.startsWith('/hub/v/')) return new Response('Not found', { status: 404 });
 
   if (OLD_HOST.test(host)) return Response.redirect(newHome(url), 308);
   const tm = TURONMUN_HOST.exec(host);
@@ -101,6 +144,7 @@ export default function middleware(request) {
   // Turon Research: a static site in dist/research/. Its pages link to /research/... paths,
   // which pass straight through; everything else on the host is mapped into that folder.
   if (RESEARCH_HOST.test(host)) {
+    if (!(await isLaunched('research'))) return url.pathname.startsWith('/hub/') ? undefined : rewrite(SOON_PAGE, request);
     if (RESEARCH_APP.test(url.pathname)) return rewrite(RESEARCH_APP_PAGE, request);
     if (url.pathname.startsWith('/assets/')) return;
     if (url.pathname === '/research' || url.pathname === '/research/') return rewrite('/research/index.html', request);
@@ -125,8 +169,23 @@ export default function middleware(request) {
     if (test && url.pathname === '/research') return Response.redirect(new URL('/research/', request.url).toString(), 308);
     if (test && url.pathname === '/research/') return rewrite('/research/index.html', request);
     if (test && url.pathname !== '/' && !HUB_FILES.test(url.pathname)) return;
-    const path = url.pathname === '/' ? '/index.html' : url.pathname === '/privacy' ? '/privacy.html' : url.pathname;
+    let path = url.pathname === '/' ? '/index.html' : url.pathname === '/privacy' ? '/privacy.html' : url.pathname;
+    if (path === '/index.html' || path === '/privacy.html') {
+      const key = variantKey(await launchedProjects());
+      if (key) path = `/v/${key}${path}`;
+    }
     return rewrite(`/hub${path}${url.search}`, request);
+  }
+
+  if (VIBE_HOST.test(host) && !url.pathname.startsWith('/hub/') && !(await isLaunched('vibe'))) {
+    return rewrite(SOON_PAGE, request);
+  }
+
+  // A sealed project's pages on mun., debat., team., chair. (not admin., not previews).
+  const pm = PROJECT_PATH.exec(url.pathname);
+  if (pm && !TEST_HOST.test(host) && !/^admin\./i.test(host)
+      && !(await isLaunched(pm[1] === 'vibe' ? 'vibe' : 'research'))) {
+    return rewrite(SOON_PAGE, request);
   }
 
   if (DEBATE_HOST.test(host) && (url.pathname === '/' || url.pathname === '/index.html')) {

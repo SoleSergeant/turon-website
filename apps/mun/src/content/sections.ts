@@ -437,6 +437,13 @@ const vibe = {
   instagram_url: '',
 };
 
+// Projects hidden until launch (Admin → Website text → Project launch). middleware.js reads the
+// same row to pick the hub page and the "coming soon" page; anything but 'launched' counts as hidden.
+const launch = {
+  vibe: 'sealed' as 'sealed' | 'launched',
+  research: 'sealed' as 'sealed' | 'launched',
+};
+
 // ── Section registry ───────────────────────────────────────────────────
 export const SECTIONS = {
   general: {
@@ -789,6 +796,21 @@ export const SECTIONS = {
       { key: 'finished_text', label: 'Finished — text', type: 'textarea' },
       { key: 'telegram_url', label: 'Telegram link', type: 'url', hint: 'Leave empty to use the one in General.' },
       { key: 'instagram_url', label: 'Instagram link', type: 'url', hint: 'Leave empty to use the one in General.' },
+    ],
+  },
+  launch: {
+    key: 'launch', group: 'Turon', title: 'Project launch',
+    description: 'Projects stay anonymous until you launch them. While hidden, turon.one shows a nameless "Coming soon" card, the project\'s address shows a "coming soon" page, and the team site leaves it out. After saving, the change is live within about a minute. Launching reveals the name to everyone; hiding it again can\'t undo that.',
+    defaults: launch,
+    fields: [
+      { key: 'vibe', label: 'Vibe Turon (vibe.turon.one, card 03)', type: 'select', options: [
+        { value: 'sealed', label: 'Hidden: no name anywhere, "coming soon" on its address' },
+        { value: 'launched', label: 'Launched: shown on turon.one and its own site' },
+      ] },
+      { key: 'research', label: 'Turon Research (research.turon.one, card 04)', type: 'select', options: [
+        { value: 'sealed', label: 'Hidden: no name anywhere, "coming soon" on its address' },
+        { value: 'launched', label: 'Launched: shown on turon.one and its own site' },
+      ] },
     ],
   },
 } satisfies Record<string, Section<any>>;
