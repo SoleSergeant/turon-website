@@ -75,8 +75,25 @@ function PhotoFramer({ m, onChange }: { m: TeamMember; onChange: (p: Partial<Tea
   );
 }
 
+/** iPhone photos (HEIC/HEIF). Browsers other than Safari can't draw them, and some phones send no type. */
+const isHeic = (file: File) => /^image\/hei[cf](-sequence)?$/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+
+/**
+ * HEIC → JPEG in the browser. The converter (libheif, ~3 MB) loads only when
+ * someone picks a HEIC file. Its "csp" build runs under the app's
+ * Content-Security-Policy as it is (the default build's blob worker doesn't).
+ */
+const fromHeic = async (file: File): Promise<Blob> => {
+  const { heicTo } = await import('heic-to/csp');
+  try {
+    return await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 });
+  } catch {
+    throw new Error('Could not read this HEIC photo. Export it as JPEG and try again.');
+  }
+};
+
 /** Phone photos are several MB; shrink to 600px JPEG before upload so the public page stays light. */
-const shrink = (file: File): Promise<Blob> =>
+const shrink = (file: Blob): Promise<Blob> =>
   new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -142,7 +159,7 @@ const AdminTeam = () => {
     setUploading(true);
     try {
       const path = `team/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const { error } = await supabase.storage.from('resources').upload(path, await shrink(file), { contentType: 'image/jpeg' });
+      const { error } = await supabase.storage.from('resources').upload(path, await shrink(isHeic(file) ? await fromHeic(file) : file), { contentType: 'image/jpeg' });
       if (error) throw error;
       set({ photo_url: supabase.storage.from('resources').getPublicUrl(path).data.publicUrl, ...CENTRED });
     } catch (e) {
@@ -299,7 +316,7 @@ const AdminTeam = () => {
               <label className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm hover:bg-gray-50 cursor-pointer">
                 {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                 {draft.photo_url ? 'Change photo' : 'Upload photo'}
-                <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={e => { uploadPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+                <input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" className="sr-only" disabled={uploading} onChange={e => { uploadPhoto(e.target.files?.[0]); e.target.value = ''; }} />
               </label>
               {draft.photo_url && (
                 <button onClick={() => set({ photo_url: null })} className="text-sm text-red-600 hover:underline">Remove photo</button>
