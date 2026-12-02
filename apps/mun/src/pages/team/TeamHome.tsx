@@ -82,8 +82,6 @@ export default function TeamHome() {
   const past = useMemo(() => members.filter(m => m.is_past), [members]);
   const everyone = groups.flatMap(g => g.people.map(m => ({ m, group: g.group })));
   const volunteers = groups.find(g => g.group.key === 'Volunteers')?.people.length ?? 0;
-  // The projects the team runs (the headline says three), not how many have members listed yet.
-  const projects = 3;
 
   const sections = [...groups, ...(past.length ? [{ group: PAST, people: past }] : [])];
   const tabs = ['Everyone', ...sections.map(s => s.group.key)];
@@ -91,7 +89,6 @@ export default function TeamHome() {
 
   const counts = [
     { n: everyone.length, label: everyone.length === 1 ? 'person' : 'people' },
-    { n: projects, label: 'projects' },
     ...(volunteers ? [{ n: volunteers, label: volunteers === 1 ? 'volunteer' : 'volunteers' }] : []),
   ];
 
@@ -108,7 +105,7 @@ export default function TeamHome() {
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-10 px-4 pb-14 pt-8 sm:px-6 sm:pb-16 sm:pt-10">
           <div className="min-w-0 flex-[1_1_360px]">
             <h1 className="font-vibe text-[34px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[44px]">
-              One team,<br />three projects<span className="text-[#F6A81C]">.</span>
+              One team.<br />One ecosystem<span className="text-[#F6A81C]">.</span>
             </h1>
             <p className="mt-4 max-w-[28em] text-[17px] leading-relaxed text-[#D5DFF7] sm:text-lg">
               Students from Fergana who run TuronMUN, Turon Debate and Vibe Turon, plus the volunteers who make every event happen.

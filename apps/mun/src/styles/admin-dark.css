@@ -52,7 +52,6 @@ html.admin-theme.dark .border-yellow-200 { border-color: rgba(250, 204, 21, 0.28
 html.admin-theme.dark .border-yellow-300 { border-color: rgba(250, 204, 21, 0.4); }
 html.admin-theme.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #232a35; }
 html.admin-theme.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: #2b3341; }
-html.admin-theme.dark .ring-gray-400 { --tw-ring-color: #4b5462; }
 html.admin-theme.dark .text-amber-500 { color: #fbbf24; }
 html.admin-theme.dark .text-amber-600 { color: #fbbf24; }
 html.admin-theme.dark .text-amber-700 { color: #fcd34d; }
@@ -132,7 +131,6 @@ html.admin-theme.dark .hover\:bg-green-600:hover { background-color: #16a34a; }
 html.admin-theme.dark .hover\:bg-green-700:hover { background-color: #15803d; }
 html.admin-theme.dark .hover\:bg-neutral-50:hover { background-color: #1b212b; }
 html.admin-theme.dark .hover\:bg-orange-50:hover { background-color: rgba(251, 146, 60, 0.1); }
-html.admin-theme.dark .hover\:bg-orange-600:hover { background-color: #ea580c; }
 html.admin-theme.dark .hover\:bg-orange-800:hover { background-color: #9a3412; }
 html.admin-theme.dark .hover\:bg-panel-100:hover { background-color: rgba(123, 148, 194, 0.16); }
 html.admin-theme.dark .hover\:bg-panel-200:hover { background-color: rgba(123, 148, 194, 0.24); }

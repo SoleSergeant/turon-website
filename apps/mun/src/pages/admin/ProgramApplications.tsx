@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Download, ExternalLink, Loader2, Mail, Search, Users, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, Copy, Download, ExternalLink, Loader2, Mail, Phone, Search, Send, Users, X } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import StatTiles from '@/components/admin/StatTiles';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
@@ -17,13 +17,20 @@ import {
 import { STATUS_LABELS, applicationsCsvRows, formatWhen, matchAnswers, roundState } from '@/lib/programRules';
 
 const STATUSES: ProgramStatus[] = ['pending', 'accepted', 'waitlisted', 'rejected'];
-const TONE: Record<ProgramStatus, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  accepted: 'bg-green-100 text-green-800',
-  waitlisted: 'bg-orange-100 text-orange-800',
-  rejected: 'bg-red-100 text-red-800',
-};
 const DECIDED = ['accepted', 'waitlisted', 'rejected'] as const;
+/** Status as a dot + word in lists (calmer than a filled pill). */
+const DOT: Record<ProgramStatus, string> = {
+  pending: 'bg-amber-500', accepted: 'bg-green-600', waitlisted: 'bg-orange-500', rejected: 'bg-gray-400',
+};
+const DECISIONS = [
+  { s: 'accepted', label: 'Accept', key: 'a', on: 'bg-green-600 text-white border-green-600' },
+  { s: 'waitlisted', label: 'Waitlist', key: 'w', on: 'bg-orange-500 text-white border-orange-500' },
+  { s: 'rejected', label: 'Reject', key: 'r', on: 'bg-gray-700 text-white border-gray-700' },
+] as const;
+const AUTO_NEXT_KEY = 'program-apps-auto-next';
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const telegramUrl = (v: string) => (/^@?[A-Za-z0-9_]{4,32}$/.test(v.trim()) ? `https://t.me/${v.trim().replace(/^@/, '')}` : null);
 
 const captainOf = (a: ProgramApplication) => a.program_members?.find(m => m.is_captain) ?? a.program_members?.[0];
 const titleOf = (a: ProgramApplication, teams: boolean) => (teams ? a.team_name || captainOf(a)?.full_name : captainOf(a)?.full_name) || 'Unnamed';
@@ -45,6 +52,10 @@ export default function ProgramApplications({ project }: { project: ProgramProje
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ProgramStatus | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [choice, setChoice] = useState('');
+  const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
+  const [autoNext, setAutoNext] = useState(() => { try { return localStorage.getItem(AUTO_NEXT_KEY) !== '0'; } catch { return true; } });
+  const toggleAutoNext = (v: boolean) => { setAutoNext(v); try { localStorage.setItem(AUTO_NEXT_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
   const [busy, setBusy] = useState<string | null>(null);
 
   const round = rounds.find(r => r.id === roundId) ?? null;
@@ -86,26 +97,43 @@ export default function ProgramApplications({ project }: { project: ProgramProje
   }, [apps]);
   const people = apps.reduce((n, a) => n + (a.program_members?.length ?? 0), 0);
 
+  // The form's first one-choice question (on team.turon.one: the role) becomes a filter and a column.
+  const choiceQ = round?.questions.find(q => q.type === 'choice' && (q.options?.length ?? 0) > 0) ?? null;
+  const choiceOf = (a: ProgramApplication) => (choiceQ ? a.answers?.[choiceQ.id] ?? '' : '');
+  const choiceCounts = useMemo(() => {
+    const c: Record<string, number> = {};
+    if (choiceQ) apps.forEach(a => { const v = a.answers?.[choiceQ.id]; if (v) c[v] = (c[v] ?? 0) + 1; });
+    return c;
+  }, [apps, choiceQ]);
+
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return apps.filter(a =>
+    const list = apps.filter(a =>
       (statusFilter === 'all' || a.status === statusFilter) &&
-      (!q || [a.team_name, ...(a.program_members ?? []).flatMap(m => [m.full_name, m.email, m.school, m.city, m.phone, m.telegram])]
+      (!choice || (choiceQ && a.answers?.[choiceQ.id] === choice)) &&
+      (!q || [a.team_name, ...Object.values(a.answers ?? {}), ...(a.program_members ?? []).flatMap(m => [m.full_name, m.email, m.school, m.city, m.phone, m.telegram])]
         .some(v => (v || '').toLowerCase().includes(q))),
     );
-  }, [apps, search, statusFilter]);
+    return list.sort((x, y) => (sort === 'newest' ? -1 : 1) * x.created_at.localeCompare(y.created_at));
+  }, [apps, search, statusFilter, choice, choiceQ, sort]);
+  const openIndex = shown.findIndex(a => a.id === openId);
+  const firstPending = shown.find(a => a.status === 'pending') ?? null;
 
   const open = apps.find(a => a.id === openId) ?? null;
   const patch = (id: string, fields: Partial<ProgramApplication>) => setApps(prev => prev.map(a => (a.id === id ? { ...a, ...fields } : a)));
 
   const decide = async (a: ProgramApplication, status: ProgramStatus) => {
-    if (a.status === status) return;
+    if (a.status === status || busy) return;
     setBusy(status);
+    // Next pending one after this, in the order on screen (for "go to the next").
+    const i = shown.findIndex(x => x.id === a.id);
+    const next = [...shown.slice(i + 1), ...shown.slice(0, Math.max(i, 0))].find(x => x.status === 'pending' && x.id !== a.id);
     try {
       await decideApplication(a.id, status);
       // A changed decision can be emailed again (the RPC clears decision_emailed_at too).
       patch(a.id, { status, decided_at: new Date().toISOString(), decision_emailed_at: null });
       toast({ title: `${titleOf(a, teams)}: ${STATUS_LABELS[status].toLowerCase()}` });
+      if (autoNext && status !== 'pending' && next) setOpenId(next.id);
     } catch (err) {
       toast({ title: 'Could not save the decision', description: errorMessage(err), variant: 'destructive' });
     } finally {
@@ -220,46 +248,83 @@ export default function ProgramApplications({ project }: { project: ProgramProje
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2">
-              {(['all', ...STATUSES] as const).map(s => (
-                <button key={s} onClick={() => setStatusFilter(s)}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${statusFilter === s ? 'bg-panel-600 text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}>
-                  {s === 'all' ? 'All' : STATUS_LABELS[s]} <span className="opacity-70">({counts[s] ?? 0})</span>
+            <div className="space-y-3">
+              {firstPending && (
+                <button onClick={() => setOpenId(firstPending.id)} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-panel-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-panel-700 sm:w-auto">
+                  Review pending applications <span className="rounded-full bg-white/20 px-2 tabular-nums">{shown.filter(x => x.status === 'pending').length}</span>
                 </button>
-              ))}
-            </div>
-
-            <div className="relative max-w-md">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <input aria-label="Search applications" value={search} onChange={e => setSearch(e.target.value)} placeholder={teams ? 'Search team, name, email, school…' : 'Search name, email, school…'} className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4" />
+              )}
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
+                {(['all', ...STATUSES] as const).map(s => (
+                  <button key={s} onClick={() => setStatusFilter(s)} aria-pressed={statusFilter === s}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${statusFilter === s ? 'bg-panel-600 text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}>
+                    {s !== 'all' && <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[s]}`} />}
+                    {s === 'all' ? 'All' : STATUS_LABELS[s]} <span className="tabular-nums opacity-70">{counts[s] ?? 0}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                  <input aria-label="Search applications" value={search} onChange={e => setSearch(e.target.value)} placeholder={teams ? 'Search team, name, email, school…' : 'Search name, email, school, answers…'} className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-sm" />
+                </div>
+                {choiceQ && (
+                  <select aria-label={choiceQ.label} value={choice} onChange={e => setChoice(e.target.value)} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                    <option value="">{choiceQ.id === 'role' ? 'All roles' : 'Any answer'}</option>
+                    {choiceQ.options!.map(o => <option key={o} value={o}>{o} ({choiceCounts[o] ?? 0})</option>)}
+                  </select>
+                )}
+                <select aria-label="Sort" value={sort} onChange={e => setSort(e.target.value as 'newest' | 'oldest')} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+                {(search || choice || statusFilter !== 'all') && (
+                  <button onClick={() => { setSearch(''); setChoice(''); setStatusFilter('all'); }} className="text-sm text-gray-500 hover:text-gray-800 hover:underline">Clear filters</button>
+                )}
+              </div>
             </div>
 
             <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
               {loading ? (
                 <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
               ) : shown.length === 0 ? (
-                <p className="py-12 text-center text-gray-500">{apps.length === 0 ? 'No applications yet.' : 'Nothing matches.'}</p>
+                <p className="px-4 py-12 text-center text-gray-500">{apps.length === 0 ? 'No applications yet.' : 'Nothing matches these filters.'}</p>
               ) : (
-                <ul className="divide-y divide-gray-100">
-                  {shown.map(a => {
-                    const c = captainOf(a);
-                    return (
-                      <li key={a.id}>
-                        <button onClick={() => setOpenId(a.id)} className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 ${openId === a.id ? 'bg-gray-50' : ''}`}>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium text-gray-900">{titleOf(a, teams)}</span>
-                            <span className="block truncate text-xs text-gray-500">
-                              {teams ? `${c?.full_name ?? ''} · ${a.program_members?.length ?? 0} ${(a.program_members?.length ?? 0) === 1 ? 'person' : 'people'}` : [project === 'team' ? a.answers?.role : null, c?.school, c?.grade, c?.city].filter(Boolean).join(' · ') || c?.email}
+                <>
+                  <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_7rem_7.5rem] gap-4 border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs font-medium text-gray-500 md:grid">
+                    <span>{teams ? 'Team' : 'Applicant'}</span>
+                    <span>{choiceQ ? (choiceQ.id === 'role' ? 'Role' : choiceQ.label) : ''}</span>
+                    <span>Applied</span>
+                    <span>Status</span>
+                  </div>
+                  <ul className="divide-y divide-gray-100">
+                    {shown.map(a => {
+                      const c = captainOf(a);
+                      const sub = teams
+                        ? `${c?.full_name ?? ''} · ${a.program_members?.length ?? 0} ${(a.program_members?.length ?? 0) === 1 ? 'person' : 'people'}`
+                        : [c?.school, c?.grade, c?.city].filter(Boolean).join(' · ') || c?.email;
+                      return (
+                        <li key={a.id}>
+                          <button onClick={() => setOpenId(a.id)} aria-current={openId === a.id ? 'true' : undefined}
+                            className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-panel-500 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_7rem_7.5rem] ${openId === a.id ? 'bg-panel-50' : ''}`}>
+                            <span className="min-w-0">
+                              <span className="block truncate font-medium text-gray-900">{titleOf(a, teams)}</span>
+                              <span className="block truncate text-xs text-gray-500">{sub}</span>
                             </span>
-                          </span>
-                          <span className="hidden shrink-0 text-xs text-gray-500 sm:block">{new Date(a.created_at).toLocaleDateString('en-GB')}</span>
-                          {a.decision_emailed_at && <span title="Result emailed"><CheckCircle2 className="h-4 w-4 shrink-0 text-gray-400" aria-label="Result emailed" /></span>}
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[a.status]}`}>{STATUS_LABELS[a.status]}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                            <span className="col-start-1 row-start-2 truncate text-sm text-gray-700 md:col-start-auto md:row-start-auto">{choiceOf(a)}</span>
+                            <span className="hidden text-sm tabular-nums text-gray-500 md:block">{day(a.created_at)}</span>
+                            <span className="col-start-2 row-span-2 row-start-1 inline-flex items-center gap-1.5 justify-self-end text-sm text-gray-800 md:col-start-auto md:row-span-1 md:row-start-auto md:justify-self-start">
+                              <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${DOT[a.status]}`} />
+                              {STATUS_LABELS[a.status]}
+                              {a.decision_emailed_at && <span title="Result emailed"><CheckCircle2 className="h-3.5 w-3.5 text-gray-400" aria-label="result emailed" /></span>}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="border-t border-gray-100 px-4 py-2 text-xs text-gray-500">{shown.length} of {apps.length} shown<span className="hidden md:inline"> · open one, then J / K to move, A / W / R to decide</span></p>
+                </>
               )}
             </div>
           </>
@@ -273,6 +338,11 @@ export default function ProgramApplications({ project }: { project: ProgramProje
           round={round}
           teams={teams}
           busy={busy}
+          position={openIndex >= 0 ? { index: openIndex, total: shown.length } : null}
+          onPrev={openIndex > 0 ? () => setOpenId(shown[openIndex - 1].id) : undefined}
+          onNext={openIndex >= 0 && openIndex < shown.length - 1 ? () => setOpenId(shown[openIndex + 1].id) : undefined}
+          autoNext={autoNext}
+          onAutoNext={toggleAutoNext}
           onClose={() => setOpenId(null)}
           onDecide={s => decide(open, s)}
           onNote={n => saveNote(open, n)}
@@ -282,45 +352,99 @@ export default function ProgramApplications({ project }: { project: ProgramProje
   );
 }
 
-function DetailPanel({ app, round, teams, busy, onClose, onDecide, onNote }: {
+function ContactLine({ icon: Icon, label, value, href }: { icon: typeof Mail; label: string; value: string; href?: string | null }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ }
+  };
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <Icon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+      <span className="sr-only">{label}: </span>
+      {href
+        ? <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="flex min-h-[44px] min-w-0 items-center text-sm text-panel-700 hover:underline"><span className="truncate">{value}</span></a>
+        : <span className="block min-w-0 truncate text-sm leading-5 text-gray-800">{value}</span>}
+      <button type="button" onClick={copy} aria-label={`Copy ${label.toLowerCase()}`} className="ml-auto shrink-0 rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+        {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+      </button>
+    </div>
+  );
+}
+
+function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNext, onAutoNext, onClose, onDecide, onNote }: {
   app: ProgramApplication; round: ProgramRound; teams: boolean; busy: string | null;
+  position: { index: number; total: number } | null; onPrev?: () => void; onNext?: () => void;
+  autoNext: boolean; onAutoNext: (v: boolean) => void;
   onClose: () => void; onDecide: (s: ProgramStatus) => void; onNote: (n: string) => void;
 }) {
+  // Keys: Esc close, J/K or arrows next/previous, A/W/R decide. Not while typing.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      const k = e.key.toLowerCase();
+      if ((k === 'j' || e.key === 'ArrowDown') && onNext) { e.preventDefault(); onNext(); }
+      else if ((k === 'k' || e.key === 'ArrowUp') && onPrev) { e.preventDefault(); onPrev(); }
+      else { const d = DECISIONS.find(x => x.key === k); if (d) { e.preventDefault(); onDecide(d.s); } }
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, onNext, onPrev, onDecide]);
 
-  const answers = matchAnswers(round.questions, app.answers ?? {});
   const members = app.program_members ?? [];
+  const choiceQ = round.questions.find(q => q.type === 'choice' && (q.options?.length ?? 0) > 0);
+  const choice = choiceQ ? app.answers?.[choiceQ.id] : '';
+  // The choice (role) is shown as a tag in the header, so it isn't repeated here.
+  const answers = matchAnswers(round.questions.filter(q => !(choice && q.id === choiceQ?.id)), app.answers ?? {});
+  const kbd = 'ml-1.5 rounded border px-1 font-mono text-[10px] leading-4 opacity-70';
+  // Each application opens at the top, with focus on its name (screen readers hear it).
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); titleRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }); }, [app.id]);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/30" />
-      <aside role="dialog" aria-modal="true" aria-labelledby="app-title" className="admin-chrome relative flex h-full w-full max-w-xl flex-col bg-white shadow-xl">
-        <header className="flex items-start justify-between gap-3 border-b border-gray-200 px-5 py-4">
-          <div className="min-w-0">
-            <h2 id="app-title" className="truncate text-lg font-semibold text-gray-900">{titleOf(app, teams)}</h2>
-            <p className="text-xs text-gray-500">
-              Applied {new Date(app.created_at).toLocaleString('en-GB')}
-              {app.decided_at && app.status !== 'pending' ? ` · decided ${new Date(app.decided_at).toLocaleDateString('en-GB')}${app.decided_by ? ` by ${app.decided_by}` : ''}` : ''}
-            </p>
+    <div role="dialog" aria-modal="true" aria-labelledby="app-title" className="admin-canvas fixed inset-0 z-40 flex flex-col">
+      {/* Top bar: back, position, previous / next */}
+      <div className="admin-chrome border-b border-gray-200 bg-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <button onClick={onClose} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
+            <ChevronLeft className="h-4 w-4" aria-hidden /> All applications <kbd className={`${kbd} hidden sm:inline`}>Esc</kbd>
+          </button>
+          <div className="flex items-center gap-1 text-sm text-gray-600">
+            <button onClick={onPrev} disabled={!onPrev} aria-label="Previous application (K)" className="rounded-md p-2 hover:bg-gray-100 disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
+            {position && <span className="min-w-[4.5rem] text-center tabular-nums">{position.index + 1} of {position.total}</span>}
+            <button onClick={onNext} disabled={!onNext} aria-label="Next application (J)" className="rounded-md p-2 hover:bg-gray-100 disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
           </div>
-          <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><X className="h-5 w-5" /></button>
-        </header>
+        </div>
+      </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-          <section>
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-gray-900"><Users className="h-4 w-4 text-gray-400" /> {teams ? `Team (${members.length}/${round.team_max})` : 'Applicant'}</h3>
-            <ul className="space-y-3">
+      {/* The application, in one centred column */}
+      <div className="flex-1 overflow-y-auto">
+        <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
+          <header>
+            <h2 id="app-title" ref={titleRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-gray-900 focus:outline-none sm:text-3xl">{titleOf(app, teams)}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+              {choice && <span className="rounded-md bg-panel-50 px-2.5 py-1 font-medium text-panel-800">{choice}</span>}
+              <span className="inline-flex items-center gap-1.5 text-gray-700"><span aria-hidden className={`h-2 w-2 rounded-full ${DOT[app.status]}`} />{STATUS_LABELS[app.status]}</span>
+              <span className="text-gray-500">Applied {when(app.created_at)}</span>
+            </div>
+          </header>
+
+          <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-gray-900"><Users className="h-4 w-4 text-gray-400" aria-hidden /> {teams ? `Team (${members.length}/${round.team_max})` : 'About the applicant'}</h3>
+            <ul className="space-y-4">
               {members.map(m => (
-                <li key={m.id} className="rounded-lg border border-gray-200 p-3 text-sm">
-                  <p className="font-medium text-gray-900">{m.full_name}{teams && m.is_captain && <span className="ml-2 rounded bg-panel-50 px-1.5 py-0.5 text-xs font-semibold text-panel-700">Captain</span>}</p>
-                  <dl className="mt-1 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
-                    {([['Email', m.email], ['Phone', m.phone], ['Telegram', m.telegram], ['School', m.school], ['Grade', m.grade], ['City', m.city]] as [string, string | undefined][])
+                <li key={m.id} className={members.length > 1 ? 'border-t border-gray-100 pt-4 first:border-0 first:pt-0' : ''}>
+                  {(teams || members.length > 1) && <p className="mb-1 font-medium text-gray-900">{m.full_name}{teams && m.is_captain && <span className="ml-2 rounded bg-panel-50 px-1.5 py-0.5 text-xs font-semibold text-panel-700">Captain</span>}</p>}
+                  <div className="grid gap-x-6 sm:grid-cols-3">
+                    {m.email && <ContactLine icon={Mail} label="Email" value={m.email} href={`mailto:${m.email}`} />}
+                    {m.phone && <ContactLine icon={Phone} label="Phone" value={m.phone} href={`tel:${m.phone.replace(/[^\d+]/g, '')}`} />}
+                    {m.telegram && <ContactLine icon={Send} label="Telegram" value={m.telegram} href={telegramUrl(m.telegram)} />}
+                  </div>
+                  <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+                    {([['School', m.school], ['Grade', m.grade], ['City', m.city]] as [string, string | undefined][])
                       .filter(([, v]) => v).map(([k, v]) => (
-                        <div key={k} className="min-w-0"><dt className="inline text-gray-500">{k}: </dt><dd className="inline break-words text-gray-800">{v}</dd></div>
+                        <div key={k} className="min-w-0"><dt className="text-xs text-gray-500">{k}</dt><dd className="break-words text-gray-800">{v}</dd></div>
                       ))}
                   </dl>
                 </li>
@@ -329,40 +453,54 @@ function DetailPanel({ app, round, teams, busy, onClose, onDecide, onNote }: {
           </section>
 
           {answers.length > 0 && (
-            <section>
-              <h3 className="mb-2 text-sm font-semibold text-gray-900">Answers</h3>
-              <dl className="space-y-3 text-sm">
+            <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+              <h3 className="text-sm font-semibold text-gray-900">Answers</h3>
+              <dl className="mt-1 divide-y divide-gray-100">
                 {answers.map(x => (
-                  <div key={x.label}>
-                    <dt className="text-xs text-gray-500">{x.label}</dt>
-                    <dd className="mt-0.5 whitespace-pre-line break-words text-gray-900">{x.value || <span className="text-gray-400">No answer</span>}</dd>
+                  <div key={x.label} className="py-4 last:pb-0">
+                    <dt className="text-sm font-medium text-gray-500">{x.label}</dt>
+                    <dd className="mt-1.5 whitespace-pre-line break-words text-base leading-relaxed text-gray-900">{x.value || <span className="text-gray-400">No answer</span>}</dd>
                   </div>
                 ))}
               </dl>
             </section>
           )}
 
-          <label className="block text-sm">
-            <span className="text-xs text-gray-500">Internal note (only admins see this)</span>
-            <textarea defaultValue={app.admin_notes ?? ''} onBlur={e => onNote(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
+          <label className="mt-6 block">
+            <span className="text-sm font-semibold text-gray-900">Internal note</span>
+            <span className="ml-2 text-xs text-gray-500">Only admins see it. Saved when you click away.</span>
+            <textarea defaultValue={app.admin_notes ?? ''} onBlur={e => onNote(e.target.value)} rows={3} placeholder="e.g. Strong writing, ask about availability in March" className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm" />
           </label>
-        </div>
+        </article>
+      </div>
 
-        <footer className="border-t border-gray-200 px-5 py-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {([['accepted', 'Accept', 'bg-green-600 hover:bg-green-700 text-white'], ['waitlisted', 'Waitlist', 'bg-orange-500 hover:bg-orange-600 text-white'], ['rejected', 'Reject', 'bg-red-600 hover:bg-red-700 text-white']] as const).map(([s, label, tone]) => (
-              <button key={s} onClick={() => onDecide(s)} disabled={busy !== null || app.status === s} aria-pressed={app.status === s}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-default ${app.status === s ? 'ring-2 ring-offset-1 ring-gray-400' : ''} ${tone} disabled:opacity-60`}>
-                {busy === s && <Loader2 className="h-4 w-4 animate-spin" />} {label}
-              </button>
-            ))}
+      {/* Decision bar: always in reach */}
+      <div className="admin-chrome border-t border-gray-200 bg-white">
+        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <div role="group" aria-label="Decision" className="grid w-full grid-cols-3 overflow-hidden rounded-lg border border-gray-300 sm:w-auto">
+              {DECISIONS.map(({ s, label, key, on }, i) => (
+                <button key={s} onClick={() => onDecide(s)} disabled={busy !== null} aria-pressed={app.status === s} aria-keyshortcuts={key.toUpperCase()}
+                  className={`inline-flex min-h-[44px] items-center justify-center px-5 text-sm font-semibold transition-colors disabled:cursor-wait ${i > 0 ? 'border-l border-gray-300' : ''} ${app.status === s ? on : 'bg-white text-gray-800 hover:bg-gray-50'}`}>
+                  {busy === s && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{label}<kbd className={`${kbd} hidden sm:inline`}>{key.toUpperCase()}</kbd>
+                </button>
+              ))}
+            </div>
             {app.status !== 'pending' && (
-              <button onClick={() => onDecide('pending')} disabled={busy !== null} className="ml-auto text-sm text-gray-500 hover:text-gray-800 hover:underline">Back to pending</button>
+              <button onClick={() => onDecide('pending')} disabled={busy !== null} className="text-sm text-gray-500 hover:text-gray-800 hover:underline">Undo</button>
             )}
+            <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-gray-600">
+              <input type="checkbox" checked={autoNext} onChange={e => onAutoNext(e.target.checked)} className="accent-panel-600" />
+              Next pending after deciding
+            </label>
           </div>
-          <p className="mt-2 text-xs text-gray-500">Now: {STATUS_LABELS[app.status]}{app.decision_emailed_at ? ' · result emailed' : ''}</p>
-        </footer>
-      </aside>
+          <p className="mt-2 text-xs text-gray-500">
+            {app.status === 'pending' ? 'Not decided yet' : `${STATUS_LABELS[app.status]}${app.decided_at ? ` ${day(app.decided_at)}` : ''}${app.decided_by ? ` by ${app.decided_by}` : ''}`}
+            {app.decision_emailed_at ? ' · result emailed' : app.status !== 'pending' ? ' · result not emailed yet' : ''}
+            <span className="hidden sm:inline"> · J / K next and previous</span>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
