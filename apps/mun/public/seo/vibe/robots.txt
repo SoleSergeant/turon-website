@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /auth/
+Disallow: /reset-password-change
+
+Sitemap: https://vibe.turon.one/sitemap.xml

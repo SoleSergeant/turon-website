@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /login
+Disallow: /auth/
+Disallow: /reset-password-change
+
+Sitemap: https://team.turon.one/sitemap.xml

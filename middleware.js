@@ -37,6 +37,9 @@ const TURONMUN_TO = { '': 'mun', www: 'mun', delegate: 'mun', debat: 'debat', de
 const DEBATE_HOST = /^(debat|debate)\.turon\.one$/i;
 const VIBE_HOST = /^vibe\.turon\.one$/i;
 const RESEARCH_HOST = /^research\.turon\.one$/i;
+// Pages that moved off mun.turon.one: a real redirect, so search engines drop the old address
+// (the app only redirected in the browser). /debat/x -> debat.turon.one/x, /team -> team.turon.one.
+const MUN_HOST = /^mun\.turon\.one$/i;
 // Subdomains of the React app with their own title, link preview and favicon (scripts/host-meta.mjs).
 // vercel.json serves these pages for every other app path on the host; "/" is handled here,
 // because Vercel would serve dist/index.html (TuronMUN's) for it before any rewrite.
@@ -129,6 +132,23 @@ const SOON_PAGE = '/hub/soon.html';
 // the static copies in dist/vibe/, dist/research/, dist/research-app/). Admin pages stay.
 const PROJECT_PATH = /^\/(vibe|research|research-app)(\/|$)/;
 
+// robots.txt and sitemap.xml per subdomain (apps/mun/public/seo/). Without this every app
+// subdomain would get TuronMUN's files from dist/. mun. keeps those; turon.one has the hub's;
+// a launched research. has its own static ones. admin., chair. and sealed projects get a plain
+// robots.txt (their pages say noindex) and no sitemap.
+const SEO_FILE = /^\/(robots\.txt|sitemap\.xml)$/;
+async function seoFile(host, file) {
+  const sub = (/^([a-z]+)\.turon\.one$/i.exec(host) || [])[1]?.toLowerCase();
+  const site = sub === 'debate' ? 'debat' : sub;
+  if (site === 'debat' || site === 'team') return `/seo/${site}/${file}`;
+  if (site === 'vibe' && (await isLaunched('vibe'))) return `/seo/vibe/${file}`;
+  if (site === 'research' && (await isLaunched('research'))) return null;
+  if (site === 'vibe' || site === 'research' || site === 'admin' || site === 'chair') {
+    return file === 'robots.txt' ? '/seo/closed/robots.txt' : 404;
+  }
+  return null;
+}
+
 const rewrite = (path, request) =>
   new Response(null, { headers: { 'x-middleware-rewrite': new URL(path, request.url).toString() } });
 
@@ -142,6 +162,21 @@ export default async function middleware(request) {
   if (OLD_HOST.test(host)) return Response.redirect(newHome(url), 308);
   const tm = TURONMUN_HOST.exec(host);
   if (tm) return Response.redirect(fromTuronmun(url, tm[1]), 308);
+
+  if (MUN_HOST.test(host)) {
+    const p = url.pathname;
+    if (p === '/debat' || p.startsWith('/debat/')) {
+      return Response.redirect(`https://debat.turon.one${p.slice('/debat'.length) || '/'}${url.search}`, 308);
+    }
+    if (p === '/team' || p === '/team/') return Response.redirect('https://team.turon.one/', 308);
+  }
+
+  const seo = SEO_FILE.exec(url.pathname);
+  if (seo) {
+    const target = await seoFile(host, seo[1]);
+    if (target === 404) return new Response('Not found', { status: 404 });
+    if (target) return rewrite(target, request);
+  }
 
   // Turon Research: a static site in dist/research/. Its pages link to /research/... paths,
   // which pass straight through; everything else on the host is mapped into that folder.

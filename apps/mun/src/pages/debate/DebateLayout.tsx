@@ -1,12 +1,12 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { Send, Instagram, Mail } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useContent } from '@/content/store';
 import { useAuth } from '@/hooks/useAuth';
 import { useDebatePath } from './paths';
-import { TEAM_URL } from '@/lib/domains';
+import { TEAM_URL, DEBATE_URL } from '@/lib/domains';
 
 /** Registration is open when switched on and the deadline (if any) hasn't passed. */
 export function useDebateRegistrationOpen() {
@@ -50,6 +50,10 @@ export default function DebateLayout({ title, children, nav }: {
   const general = useContent('general');
   const { user } = useAuth();
   const path = useDebatePath();
+  // One address per page for search engines: debat.turon.one/<page>, also when the
+  // page is opened under /debat/ on another host (previews).
+  const { pathname } = useLocation();
+  const canonical = `${DEBATE_URL}${pathname.replace(/^\/debat(?=\/|$)/, '') || '/'}`;
   const navLink = `inline-flex items-center rounded-xl px-3 py-2 font-medium text-slate-700 transition hover:bg-debate-blue-50 hover:text-debate-blue ${focusRing}`;
   const iconLink = `rounded-lg p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`;
 
@@ -60,6 +64,8 @@ export default function DebateLayout({ title, children, nav }: {
         <Helmet>
           <title>{title ? `${title} · ${d.name}` : d.name}</title>
           <meta name="description" content={d.intro} />
+          <link rel="canonical" href={canonical} />
+          <meta property="og:url" content={canonical} />
           <meta name="theme-color" content="#013399" />
           <link rel="icon" type="image/svg+xml" href="/debate/favicon.svg" />
           <link rel="apple-touch-icon" href="/debate/apple-touch-icon.png" />

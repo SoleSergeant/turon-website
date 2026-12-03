@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /certificates
+Disallow: /auth/
+Disallow: /reset-password-change
+
+Sitemap: https://debat.turon.one/sitemap.xml
