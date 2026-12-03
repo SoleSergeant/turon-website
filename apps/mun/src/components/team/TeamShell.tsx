@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { TEAM_URL } from '@/lib/domains';
+import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
 /** The Turon hub mark: ring, three projects, gold centre. `currentColor` is the ring. */
@@ -17,10 +18,16 @@ export const teamFocusDark = 'focus-visible:outline-none focus-visible:ring-[3px
 export const teamFocus = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#013399] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 
 /** Fonts, icons and colours for every page on team.turon.one. */
-export const TeamHead = ({ title, description }: { title: string; description: string }) => (
+export const TeamHead = ({ title, description }: { title: string; description: string }) => {
+  // One address per page for search engines: team.turon.one/<page>.
+  const { pathname } = useLocation();
+  const canonical = `${TEAM_URL}${pathname}`;
+  return (
   <Helmet>
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta name="theme-color" content="#013399" />
@@ -30,7 +37,8 @@ export const TeamHead = ({ title, description }: { title: string; description: s
     <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&display=swap" />
   </Helmet>
-);
+  );
+};
 
 /** The wordmark link: "turon team", back to the team page. */
 export const TeamBrand = ({ dark }: { dark?: boolean }) => (

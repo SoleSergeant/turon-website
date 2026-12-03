@@ -25,7 +25,7 @@ export default function SeasonRoute() {
   const Designed = DESIGNED[season.id];
   return (
     <>
-      <Seo title={season.title} description={season.description} />
+      <Seo title={season.title} description={season.description || `${season.title} of TuronMUN, the student-run Model United Nations conference in Fergana, Uzbekistan: committees, delegates and photos.`} />
       {Designed ? <Designed /> : <SeasonTemplate seasonData={season} />}
     </>
   );

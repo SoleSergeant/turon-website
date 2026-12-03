@@ -183,12 +183,25 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/application': 'My application', '/dashboard/committee': 'My committee', '/dashboard/live': 'Live session',
   '/dashboard/messages': 'Messages', '/dashboard/history': 'My history', '/dashboard/settings': 'Settings',
 };
+// Search-result text for the public pages (the rest use the site default from
+// Admin → Site content → Search & sharing). One sentence or two, about 150 characters.
+const PAGE_DESCRIPTIONS: Record<string, string> = {
+  '/about': 'How TuronMUN started at the Presidential School in Fergana in 2024, and what the student-run Model United Nations conference does today.',
+  '/committees': 'The committees at TuronMUN and the topics each one debates: UNGA, ECOSOC, the Human Rights Council, the WTO and more.',
+  '/register': 'Apply to TuronMUN as a delegate, chair or observer, and find out when applications for the next season open.',
+  '/resources': 'Materials to help TuronMUN delegates prepare: country research, resolution templates and a diplomatic glossary.',
+  '/contact': 'Contact the TuronMUN team in Fergana, Uzbekistan by email, phone or Instagram, or send a message through the form.',
+  '/past-conferences': 'Every TuronMUN season since 2024: where it was held, how many delegates and committees, and photos from the day.',
+  '/event-updates': 'Updates for the next TuronMUN season: committees, schedule and announcements.',
+  '/schedule': 'The TuronMUN conference schedule: sessions, breaks and ceremonies, day by day.',
+  '/awards': 'TuronMUN awards: the delegates recognised for their work in committee.',
+};
 const PageTitle = () => {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/+$/, '') || '/';
   // Exact page first (dashboard sub-pages have their own), else the section.
   const title = PAGE_TITLES[path] ?? PAGE_TITLES[path.split('/').slice(0, 2).join('/')];
-  return title ? <Seo title={title} /> : null;
+  return title ? <Seo title={title} description={PAGE_DESCRIPTIONS[path]} /> : null;
 };
 
 // Scroll to top on route change

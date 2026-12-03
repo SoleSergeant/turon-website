@@ -45,6 +45,24 @@ const cases = [
   ['team.turon.one', '/hub/assets/favicon.svg', 200, '/hub/assets/favicon.svg', null, false],
   // Vercel rewrites answer 200; the page carries <meta name="robots" content="noindex">
   ['research.turon.one', '/missing', 200, '/research/404.html', 'strict', false],
+  // Pages that moved off mun.: real redirects (search engines drop the old address)
+  ['mun.turon.one', '/debat', 308, 'https://debat.turon.one/', null, false],
+  ['mun.turon.one', '/debat/register?ref=ig', 308, 'https://debat.turon.one/register?ref=ig', null, false],
+  ['mun.turon.one', '/team', 308, 'https://team.turon.one/', null, false],
+  // robots.txt + sitemap.xml per site (apps/mun/public/seo/)
+  ['turon.one', '/robots.txt', 200, '/hub/robots.txt', 'strict', false],
+  ['turon.one', '/sitemap.xml', 200, '/hub/sitemap.xml', 'strict', false],
+  ['mun.turon.one', '/robots.txt', 200, '/robots.txt', null, false],
+  ['mun.turon.one', '/sitemap.xml', 200, '/sitemap.xml', null, false],
+  ['debat.turon.one', '/robots.txt', 200, '/seo/debat/robots.txt', null, false],
+  ['debat.turon.one', '/sitemap.xml', 200, '/seo/debat/sitemap.xml', null, false],
+  ['team.turon.one', '/robots.txt', 200, '/seo/team/robots.txt', null, false],
+  ['team.turon.one', '/sitemap.xml', 200, '/seo/team/sitemap.xml', null, false],
+  ['vibe.turon.one', '/sitemap.xml', 200, '/seo/vibe/sitemap.xml', null, false],
+  ['research.turon.one', '/robots.txt', 200, '/research/robots.txt', 'strict', false],
+  ['research.turon.one', '/sitemap.xml', 200, '/research/sitemap.xml', 'strict', false],
+  ['admin.turon.one', '/robots.txt', 200, '/seo/closed/robots.txt', null, false],
+  ['chair.turon.one', '/robots.txt', 200, '/seo/closed/robots.txt', null, false],
   // Retired test addresses
   ['turon-website-roan.vercel.app', '/', 308, 'https://turon.one/', null, true],
   ['turon-website-roan.vercel.app', '/mun?subdomain=admin', 308, 'https://admin.turon.one/', null, true],
@@ -109,6 +127,12 @@ const sealedCases = [
   ['', 'admin.turon.one', '/vibe/applications', 200, '/admin-app/index.html'],
   ['', 'turon-website-git-x.vercel.app', '/research/', 200, '/research/index.html'],
   ['vibe,research', 'vibe.turon.one', '/', 200, '/vibe/index.html'],
+  // robots.txt for a sealed project says nothing about it, and there is no sitemap
+  ['', 'vibe.turon.one', '/robots.txt', 200, '/seo/closed/robots.txt'],
+  ['', 'research.turon.one', '/robots.txt', 200, '/seo/closed/robots.txt'],
+  ['', 'vibe.turon.one', '/sitemap.xml', 404, undefined],
+  ['', 'research.turon.one', '/sitemap.xml', 404, undefined],
+  ['', 'admin.turon.one', '/sitemap.xml', 404, undefined],
 ];
 for (const [launched, host, path, status, where] of sealedCases) {
   test(`launched [${launched}] ${host}${path}`, async () => {
