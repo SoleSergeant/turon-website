@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { isPreviewHost, previewBase } from '@/lib/previewPath';
 
 export type Subdomain = 'admin' | 'chair' | 'debate' | 'vibe' | 'research' | 'team' | 'none';
 
@@ -8,17 +9,19 @@ export const useSubdomain = (): Subdomain => {
     
     // For local development, treat localhost as 'none' 
     // but allow forced subdomain via query param for testing
-    // ?subdomain=admin|chair|debate|vibe|research|team is remembered for this browser tab, so the
-    // test deployments on *.vercel.app (no real subdomains) keep working after
-    // in-app navigation. ?subdomain=none clears it.
+    // Legacy overrides are remembered for this browser tab. The /mun and
+    // /team preview prefixes identify their sites without tab state.
     const urlParams = new URLSearchParams(window.location.search);
     const allowed = ['admin', 'chair', 'debate', 'vibe', 'research', 'team'];
     let forcedSubdomain = urlParams.get('subdomain');
+    const base = previewBase();
     try {
       if (forcedSubdomain === 'none') sessionStorage.removeItem('forced-subdomain');
-      else if (forcedSubdomain && allowed.includes(forcedSubdomain)) sessionStorage.setItem('forced-subdomain', forcedSubdomain);
-      else forcedSubdomain = sessionStorage.getItem('forced-subdomain');
+      else if (!base && forcedSubdomain && allowed.includes(forcedSubdomain)) sessionStorage.setItem('forced-subdomain', forcedSubdomain);
+      else if (!base) forcedSubdomain = sessionStorage.getItem('forced-subdomain');
     } catch { /* storage blocked */ }
+    if (base) return base === '/team' ? 'team' : 'none';
+    if (forcedSubdomain === 'team' && isPreviewHost(hostname)) forcedSubdomain = null;
     if (forcedSubdomain && allowed.includes(forcedSubdomain)) {
       return forcedSubdomain as Subdomain;
     }

@@ -2,6 +2,7 @@
 // through the local Vercel stand-in. Needs a built dist/ (npm run build). Run: node --test e2e/routing.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from './vercel-sim.mjs';
 
 const STRICT = /^default-src 'self'; script-src 'self'/;
@@ -19,20 +20,21 @@ const cases = [
   ['turon.one', '/go/mun', 307, 'https://mun.turon.one/', 'strict', false],
   ['turon.one', '/go/mun-apply', 307, 'https://mun.turon.one/register', 'strict', false],
   ['turon.one', '/go/debat', 307, 'https://debat.turon.one/', 'strict', false],
+  ['turon.one', '/go/debat-register', 307, 'https://debat.turon.one/register', 'strict', false],
   ['turon.one', '/go/vibe', 307, 'https://vibe.turon.one/', 'strict', false],
   ['turon.one', '/go/research', 307, 'https://research.turon.one/', 'strict', false],
   ['turon.one', '/go/team', 307, 'https://team.turon.one/', 'strict', false],
   ['turon.one', '/go/team-dashboard', 307, 'https://team.turon.one/dashboard', 'strict', false],
   ['turon.one', '/go/team-apply', 307, 'https://team.turon.one/apply', 'strict', false],
   ['mun.turon.one', '/', 200, '/index.html', 'app', false],
-  ['mun.turon.one', '/register', 200, '/index.html', 'app', false],
+  ['mun.turon.one', '/register', 200, '/page-meta/mun-register.html', 'app', false],
   ['admin.turon.one', '/research/applications', 200, '/admin-app/index.html', 'app', false],
   ['admin.turon.one', '/vibe/round', 200, '/admin-app/index.html', 'app', false],
   ['chair.turon.one', '/dashboard', 200, '/chair-app/index.html', 'app', false],
   ['admin.turon.one', '/', 200, '/admin-app/index.html', 'app', false],
   ['chair.turon.one', '/', 200, '/chair-app/index.html', 'app', false],
   ['debat.turon.one', '/', 200, '/debat/index.html', 'app', false],
-  ['debat.turon.one', '/register', 200, '/debat/index.html', 'app', false],
+  ['debat.turon.one', '/register', 200, '/page-meta/debate-register.html', 'app', false],
   ['vibe.turon.one', '/', 200, '/vibe/index.html', 'app', false],
   ['vibe.turon.one', '/apply', 200, '/vibe/index.html', 'app', false],
   ['research.turon.one', '/', 200, '/research/index.html', 'strict', false],
@@ -41,6 +43,7 @@ const cases = [
   ['research.turon.one', '/auth/callback', 200, '/research-app/index.html', 'app', false],
   // team.turon.one: the React app (team page, /apply, /admin)
   ['team.turon.one', '/', 200, '/team-app/index.html', 'app', false],
+  ['team.turon.one', '/roles', 200, '/page-meta/team-roles.html', 'app', false],
   ['team.turon.one', '/admin', 200, '/team-app/index.html', 'app', false],
   ['team.turon.one', '/hub/assets/favicon.svg', 200, '/hub/assets/favicon.svg', null, false],
   // Vercel rewrites answer 200; the page carries <meta name="robots" content="noindex">
@@ -84,9 +87,19 @@ const cases = [
   // Preview deployments keep same-host routing, noindex
   ['turon-website-git-x.vercel.app', '/', 200, '/hub/v/vibe-research/index.html', 'strict', true],
   ['turon-website-git-x.vercel.app', '/mun', 200, '/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/mun/register', 200, '/page-meta/mun-register.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/mun/auth/callback', 200, '/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/team', 200, '/team-app/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/team/roles', 200, '/page-meta/team-roles.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/team/auth/callback', 200, '/team-app/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/roles', 307, 'https://turon-website-git-x.vercel.app/team/roles', 'app', true],
+  ['turon-website-git-x.vercel.app', '/roles?subdomain=team&ref=hub', 307, 'https://turon-website-git-x.vercel.app/team/roles?ref=hub', 'app', true],
+  ['turon-website-git-x.vercel.app', '/go/team', 307, 'https://turon-website-git-x.vercel.app/team', 'app', true],
+  ['turon-website-git-x.vercel.app', '/go/debat-register', 307, 'https://turon-website-git-x.vercel.app/debat/register', 'app', true],
+  ['turon-website-git-x.vercel.app', '/debat/register', 200, '/page-meta/debate-register.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/research/', 200, '/research/index.html', 'strict', true],
   ['turon-website-git-x.vercel.app', '/research/apply', 200, '/research-app/index.html', 'app', true],
-  ['turon-website-git-x.vercel.app', '/go/mun-apply', 307, 'https://turon-website-git-x.vercel.app/register', 'app', true],
+  ['turon-website-git-x.vercel.app', '/go/mun-apply', 307, 'https://turon-website-git-x.vercel.app/mun/register', 'app', true],
 ];
 
 for (const [host, path, status, where, csp, noindex] of cases) {
@@ -101,6 +114,22 @@ for (const [host, path, status, where, csp, noindex] of cases) {
     if (/turon\.one$/.test(host) && r.status !== 308) {
       assert.match(r.headers['strict-transport-security'] || '', /max-age=63072000/);
     }
+  });
+}
+
+for (const [host, path, title, canonical] of [
+  ['mun.turon.one', '/register', 'Register · TuronMUN', 'https://mun.turon.one/register'],
+  ['debat.turon.one', '/register/', 'Register · Turon Debate', 'https://debat.turon.one/register'],
+  ['team.turon.one', '/roles', 'Roles · Turon Team', 'https://team.turon.one/roles'],
+]) {
+  test(`static share card for ${host}${path}`, async () => {
+    const { file } = await resolve(host, path);
+    const html = readFileSync(file, 'utf8');
+    assert.ok(html.includes(`<title>${title}</title>`));
+    assert.ok(html.includes(`property="og:title" content="${title}"`));
+    assert.ok(html.includes(`property="og:url" content="${canonical}"`));
+    assert.ok(html.includes(`rel="canonical" href="${canonical}"`));
+    assert.equal(html.match(/property="og:url"/g)?.length, 1);
   });
 }
 

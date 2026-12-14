@@ -20,8 +20,8 @@ const set = (pattern, replacement) => {
 set(/<title>[\s\S]*?<\/title>/, `<title>${TITLE}</title>`);
 set(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${DESCRIPTION}"`);
 set(/<meta property="og:site_name" content="[^"]*"/, '<meta property="og:site_name" content="Turon Debate"');
-set(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${TITLE}"`);
-set(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${DESCRIPTION}"`);
+set(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${TITLE}" data-rh="true" />`);
+set(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${DESCRIPTION}" data-rh="true" />`);
 set(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content="${DEBATE}/"`);
 set(/<meta property="og:image" content="[^"]*"/, `<meta property="og:image" content="${IMAGE}"`);
 set(/<meta name="twitter:image" content="[^"]*"/, `<meta name="twitter:image" content="${IMAGE}"`);

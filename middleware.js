@@ -62,14 +62,15 @@ const HUB_FILES = /^\/(index\.html|404\.html|privacy|privacy\.html|robots\.txt|s
 // Hub project links: [on the test address, on turon.one].
 const GO = {
   '/go/mun': ['/mun', 'https://mun.turon.one/'],
-  '/go/mun-apply': ['/register', 'https://mun.turon.one/register'],
+  '/go/mun-apply': ['/mun/register', 'https://mun.turon.one/register'],
   '/go/debat': ['/debat', 'https://debat.turon.one/'],
+  '/go/debat-register': ['/debat/register', 'https://debat.turon.one/register'],
   '/go/vibe': ['/vibe', 'https://vibe.turon.one/'],
   '/go/research': ['/research/', 'https://research.turon.one/'],
-  '/go/team': ['/mun?subdomain=team', 'https://team.turon.one/'],
-  '/go/team-dashboard': ['/dashboard?subdomain=team', 'https://team.turon.one/dashboard'],
-  '/go/team-apply': ['/apply?subdomain=team', 'https://team.turon.one/apply'],
-  '/go/team-roles': ['/roles?subdomain=team', 'https://team.turon.one/roles'],
+  '/go/team': ['/team', 'https://team.turon.one/'],
+  '/go/team-dashboard': ['/team/dashboard', 'https://team.turon.one/dashboard'],
+  '/go/team-apply': ['/team/apply', 'https://team.turon.one/apply'],
+  '/go/team-roles': ['/team/roles', 'https://team.turon.one/roles'],
 };
 
 // Where a page on turonmun.com lives now. turonmun.com/debat (the old Debate page) -> debat.turon.one.
@@ -91,7 +92,7 @@ function newHome(url) {
   if (p === '/' || HUB_FILES.test(p)) return `https://turon.one${p}${q}`;
   if (p === '/mun' || p === '/mun/') {
     const sub = url.searchParams.get('subdomain');
-    const host = sub === 'admin' || sub === 'chair' ? sub : 'mun';
+    const host = ['admin', 'chair', 'team'].includes(sub) ? sub : 'mun';
     return `https://${host}.turon.one/`;
   }
   if (p === '/debat' || p.startsWith('/debat/')) return `https://debat.turon.one${rest('/debat')}${q}`;
@@ -152,16 +153,39 @@ async function seoFile(host, file) {
 const rewrite = (path, request) =>
   new Response(null, { headers: { 'x-middleware-rewrite': new URL(path, request.url).toString() } });
 
+function pageMetadata(host, url, preview) {
+  const path = url.pathname.replace(/\/+$/, '');
+  const team = /^team\.turon\.one$/i.test(host);
+  if ((MUN_HOST.test(host) && path === '/register') ||
+      (preview && (path === '/register' || path === '/mun/register'))) return '/page-meta/mun-register.html';
+  if ((DEBATE_HOST.test(host) && path === '/register') ||
+      (preview && (path === '/debat/register' || path === '/mun/debat/register'))) return '/page-meta/debate-register.html';
+  if ((team && path === '/roles') || (preview && path === '/team/roles')) return '/page-meta/team-roles.html';
+  return null;
+}
+
 export default async function middleware(request) {
   const url = new URL(request.url);
   const host = (request.headers.get('host') || '').split(':')[0];
 
-  // Hub variants are only served through the "/" and "/privacy" rewrites below.
-  if (url.pathname.startsWith('/hub/v/')) return new Response('Not found', { status: 404 });
+  // Hub variants and page metadata shells are served through public routes below.
+  if (url.pathname.startsWith('/hub/v/') || url.pathname.startsWith('/page-meta/')) {
+    return new Response('Not found', { status: 404 });
+  }
 
   if (OLD_HOST.test(host)) return Response.redirect(newHome(url), 308);
   const tm = TURONMUN_HOST.exec(host);
   if (tm) return Response.redirect(fromTuronmun(url, tm[1]), 308);
+  const preview = TEST_HOST.test(host);
+  const oldTeamRoles = /^\/roles\/?$/.test(url.pathname);
+  const oldTeamOverride = url.searchParams.get('subdomain') === 'team' &&
+    /^\/(?:mun\/?|apply\/?|(?:dashboard|verify|admin)(?:\/.*)?|auth\/callback|reset-password-change)?$/.test(url.pathname);
+  if (preview && (oldTeamRoles || oldTeamOverride)) {
+    const home = url.pathname === '/' || /^\/mun\/?$/.test(url.pathname);
+    url.pathname = home ? '/team' : `/team${url.pathname}`;
+    url.searchParams.delete('subdomain');
+    return Response.redirect(url, 307);
+  }
 
   if (MUN_HOST.test(host)) {
     const p = url.pathname;
@@ -177,6 +201,10 @@ export default async function middleware(request) {
     if (target === 404) return new Response('Not found', { status: 404 });
     if (target) return rewrite(target, request);
   }
+
+  const metadata = pageMetadata(host, url, preview);
+  if (metadata) return rewrite(metadata, request);
+  if (preview && /^\/team(?:\/|$)/.test(url.pathname)) return rewrite(APP_PAGE.team, request);
 
   // Turon Research: a static site in dist/research/. Its pages link to /research/... paths,
   // which pass straight through; everything else on the host is mapped into that folder.
@@ -198,7 +226,7 @@ export default async function middleware(request) {
   }
 
   if (HUB_HOST.test(host)) {
-    const test = TEST_HOST.test(host);
+    const test = preview;
     const go = GO[url.pathname];
     if (go) return Response.redirect(new URL(go[test ? 0 : 1], request.url).toString(), 307);
     if (url.pathname.startsWith('/hub/')) return;

@@ -13,6 +13,30 @@ cpSync('apps/hub', 'dist/hub', {
   filter: (src) => !/[\/]vercel\.json$/.test(src),
 });
 cpSync('apps/research', 'dist/research', { recursive: true });
+
+// Static head tags for link unfurlers, which read the HTML before React loads.
+const sharePages = [
+  ['mun-register', 'index.html', 'VITE_SITE_URL', 'https://mun.turon.one', '/register',
+    'Register · TuronMUN', 'See registration dates and apply to TuronMUN as a delegate, chair or observer.'],
+  ['debate-register', 'debat/index.html', 'VITE_DEBATE_URL', 'https://debat.turon.one', '/register',
+    'Register · Turon Debate', 'Sign in to register for Turon Debate and check your registration status.'],
+  ['team-roles', 'team-app/index.html', 'VITE_TEAM_URL', 'https://team.turon.one', '/roles',
+    'Roles · Turon Team', 'See the open roles on the Turon team, what each role involves, and how to apply.'],
+];
+mkdirSync('dist/page-meta', { recursive: true });
+for (const [file, shell, env, fallback, path, title, description] of sharePages) {
+  const configured = process.env[env];
+  const origin = configured && /^https:\/\//.test(configured) ? configured.replace(/\/+$/, '') : fallback;
+  const url = new URL(path, origin).href.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+  const html = readFileSync(`dist/${shell}`, 'utf8')
+    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${description}" data-rh="true" />`)
+    .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${title}" data-rh="true" />`)
+    .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${description}" data-rh="true" />`)
+    .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" data-rh="true" />\n  <link rel="canonical" href="${url}" data-rh="true" />`);
+  writeFileSync(`dist/page-meta/${file}.html`, html);
+}
+
 // Projects not launched yet: the hub pages exist once per combination of launched projects.
 // dist/hub/index.html (and privacy.html) = nothing launched, the safe default; the others are in
 // dist/hub/v/<launched>/ and are only reachable through middleware.js, which picks one from the

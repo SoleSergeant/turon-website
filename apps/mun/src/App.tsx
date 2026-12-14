@@ -9,6 +9,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { SecretMessage, useSecretMessage } from "@/components/easter-egg/SecretMessage";
 import { useSubdomain } from "./hooks/use-subdomain";
+import { previewBase } from './lib/previewPath';
 
 // Import animations
 import '@/styles/animations.css';
@@ -258,9 +259,8 @@ const KeepQueryRedirect = ({ to }: { to: string }) => {
   return <Navigate to={`${to}${search}`} replace />;
 };
 
-// Test address (turon-website*.vercel.app): "/" there is the Turon hub, so the
-// app is entered at /mun (add ?subdomain=admin|chair|debate for those). This
-// hands over to the app's own "/" without a page load. See middleware.js.
+// Keep the legacy /mun?subdomain=admin|chair entry points. MUN and Team
+// previews use router basenames, so their home links keep the public prefix.
 const MunEntry = ({ children }: { children: ReactNode }) => {
   const { pathname, search } = useLocation();
   if (pathname === '/mun' || pathname === '/mun/') return <Navigate to={`/${search}`} replace />;
@@ -369,7 +369,7 @@ const App = () => {
       return (
         <Routes>
           <Route path="/" element={<TeamHome />} />
-          {/* Preview addresses serve the hub at "/": the team page is also at /team there (with ?subdomain=team). */}
+          {/* Keep the /team alias for local development with ?subdomain=team. */}
           <Route path="/team" element={<TeamHome />} />
           <Route path="/apply" element={<TeamApply />} />
           <Route path="/roles" element={<TeamRoles />} />
@@ -499,7 +499,7 @@ const App = () => {
           <Toaster />
           <Sonner />
           {showSplash && subdomain === 'none' && !isProjectPath() && <SplashScreen onComplete={endSplash} />}
-          <BrowserRouter>
+          <BrowserRouter basename={previewBase() || undefined}>
             <ScrollToTop />
             {subdomain === 'none' && <PageTitle />}
 

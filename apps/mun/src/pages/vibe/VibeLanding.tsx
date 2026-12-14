@@ -8,6 +8,7 @@ import { fetchCurrentRound } from '@/lib/program';
 import { roundState } from '@/lib/programRules';
 import { useVibePath } from './paths';
 import { TEAM_URL } from '@/lib/domains';
+import MobileSectionMenu from '@/components/navbar/MobileSectionMenu';
 
 /**
  * Vibe Turon landing (vibe.turon.one, and /vibe on the app host).
@@ -173,6 +174,7 @@ export default function VibeLanding() {
             )}
             <div className="flex items-center gap-2 justify-self-end md:col-start-3">
               {status !== 'finished' && mainButton(`${focusRing} hidden sm:inline-flex items-center gap-2 rounded-lg bg-vibe-navy px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-vibe-navy-800 [&_svg]:h-4 [&_svg]:w-4`)}
+              {nav.length > 0 && <MobileSectionMenu links={nav} focusClass={focusRing} />}
             </div>
           </div>
         </header>

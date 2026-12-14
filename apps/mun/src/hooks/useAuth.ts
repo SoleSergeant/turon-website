@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
+import { previewBase } from '@/lib/previewPath';
 
 interface AuthError {
   message: string;
@@ -60,7 +61,7 @@ export const useAuth = () => {
           data: {
             full_name: fullName,
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`,
+          emailRedirectTo: `${window.location.origin}${previewBase()}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`,
         },
       });
 
@@ -184,7 +185,7 @@ export const useAuth = () => {
 
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password-change`,
+        redirectTo: `${window.location.origin}${previewBase()}/reset-password-change`,
       });
 
       if (resetError) {
@@ -213,7 +214,7 @@ export const useAuth = () => {
     setIsLoading(true);
     setError(null);
     
-    const callbackUrl = new URL(`${window.location.origin}/auth/callback`);
+    const callbackUrl = new URL(`${window.location.origin}${previewBase()}/auth/callback`);
     if (next) {
       callbackUrl.searchParams.set('next', next);
     }

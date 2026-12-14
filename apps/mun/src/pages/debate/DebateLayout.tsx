@@ -7,6 +7,7 @@ import { useContent } from '@/content/store';
 import { useAuth } from '@/hooks/useAuth';
 import { useDebatePath } from './paths';
 import { TEAM_URL, DEBATE_URL } from '@/lib/domains';
+import MobileSectionMenu from '@/components/navbar/MobileSectionMenu';
 
 /** Registration is open when switched on and the deadline (if any) hasn't passed. */
 export function useDebateRegistrationOpen() {
@@ -43,7 +44,7 @@ export const headingCls = 'font-debate font-extrabold tracking-tight [font-stret
 export default function DebateLayout({ title, children, nav }: {
   title?: string;
   children: React.ReactNode;
-  /** In-page section links shown in the header on wide screens. */
+  /** In-page section links shown in the header. */
   nav?: { href: string; label: string }[];
 }) {
   const d = useContent('debate');
@@ -53,7 +54,11 @@ export default function DebateLayout({ title, children, nav }: {
   // One address per page for search engines: debat.turon.one/<page>, also when the
   // page is opened under /debat/ on another host (previews).
   const { pathname } = useLocation();
-  const canonical = `${DEBATE_URL}${pathname.replace(/^\/debat(?=\/|$)/, '') || '/'}`;
+  const page = pathname.replace(/^\/debat(?=\/|$)/, '').replace(/\/+$/, '') || '/';
+  const canonical = `${DEBATE_URL}${page}`;
+  const pageTitle = title ? `${title} · ${d.name}` : d.name;
+  const shareTitle = page === '/register' ? `Register · ${d.name}` : pageTitle;
+  const description = page === '/register' ? `Sign in to register for ${d.name} and check your registration status.` : d.intro;
   const navLink = `inline-flex items-center rounded-xl px-3 py-2 font-medium text-slate-700 transition hover:bg-debate-blue-50 hover:text-debate-blue ${focusRing}`;
   const iconLink = `rounded-lg p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`;
 
@@ -62,9 +67,11 @@ export default function DebateLayout({ title, children, nav }: {
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen flex-col bg-white text-slate-900 antialiased">
         <Helmet>
-          <title>{title ? `${title} · ${d.name}` : d.name}</title>
-          <meta name="description" content={d.intro} />
+          <title>{pageTitle}</title>
+          <meta name="description" content={description} />
           <link rel="canonical" href={canonical} />
+          <meta property="og:title" content={shareTitle} />
+          <meta property="og:description" content={description} />
           <meta property="og:url" content={canonical} />
           <meta name="theme-color" content="#013399" />
           <link rel="icon" type="image/svg+xml" href="/debate/favicon.svg" />
@@ -112,6 +119,7 @@ export default function DebateLayout({ title, children, nav }: {
               <Link to={path('/register')} className={`${primaryButton} px-3 py-2 text-sm min-[380px]:px-4`}>
                 {d.register_button}
               </Link>
+              {nav && nav.length > 0 && <MobileSectionMenu links={nav} focusClass={focusRing} />}
             </div>
           </div>
         </header>
