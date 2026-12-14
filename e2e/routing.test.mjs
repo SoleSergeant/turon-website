@@ -3,6 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { sharePages, shareSites } from '../scripts/share-pages.js';
 import { resolve } from './vercel-sim.mjs';
 
 const STRICT = /^default-src 'self'; script-src 'self'/;
@@ -36,7 +38,7 @@ const cases = [
   ['debat.turon.one', '/', 200, '/debat/index.html', 'app', false],
   ['debat.turon.one', '/register', 200, '/page-meta/debate-register.html', 'app', false],
   ['vibe.turon.one', '/', 200, '/vibe/index.html', 'app', false],
-  ['vibe.turon.one', '/apply', 200, '/vibe/index.html', 'app', false],
+  ['vibe.turon.one', '/apply', 200, '/page-meta/vibe-apply.html', 'app', false],
   ['research.turon.one', '/', 200, '/research/index.html', 'strict', false],
   ['research.turon.one', '/research/assets/research.css', 200, '/research/assets/research.css', 'strict', false],
   ['research.turon.one', '/apply', 200, '/research-app/index.html', 'app', false],
@@ -179,4 +181,59 @@ for (const [launched, host, path, status, where] of sealedCases) {
 test('hub variants are not reachable directly', async () => {
   const r = await resolve('turon.one', '/hub/v/vibe-research/index.html');
   assert.equal(r.status, 404);
+});
+
+const shareImage = html => new URL(/property="og:image" content="([^"]+)"/.exec(html)[1]);
+
+test('all share pages advertise a reachable, versioned 1200×630 image', async () => {
+  for (const [key, site] of Object.entries(shareSites)) {
+    const imagePaths = new Set();
+    for (const page of sharePages[key]) {
+      const location = `https://${site.host}${page.path}`;
+      const result = await resolve(site.host, page.path);
+      assert.equal(result.status, 200, location);
+      const html = readFileSync(result.file, 'utf8');
+      assert.ok(html.includes(`property="og:title" content="${page.title}"`), location);
+      assert.ok(html.includes(`property="og:url" content="${location}"`), location);
+      assert.ok(html.includes(`rel="canonical" href="${location}"`), location);
+      assert.equal(html.match(/property="og:image"/g)?.length, 1, location);
+      const image = shareImage(html);
+      assert.equal(image.hostname, site.host, location);
+      const asset = await resolve(image.hostname, image.pathname);
+      assert.equal(asset.status, 200, image.href);
+      const png = readFileSync(asset.file);
+      const hash = createHash('sha256').update(png).digest('hex').slice(0, 12);
+      assert.ok(image.pathname.endsWith(`-${hash}.png`), image.href);
+      assert.equal(png.toString('ascii', 12, 16), 'IHDR');
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], image.href);
+      assert.equal(imagePaths.has(image.pathname), !page.art, location);
+      imagePaths.add(image.pathname);
+    }
+  }
+});
+
+test('sealed applications share the generic card and their branded images stay gated', async () => {
+  const branded = await Promise.all(['vibe.turon.one', 'research.turon.one'].map(async host => {
+    const result = await resolve(host, '/apply');
+    return shareImage(readFileSync(result.file, 'utf8'));
+  }));
+  process.env.TURON_LAUNCHED = '';
+  try {
+    for (const [host, path] of [
+      ['vibe.turon.one', '/apply'], ['research.turon.one', '/apply'], ['mun.turon.one', '/research/apply'],
+    ]) {
+      const result = await resolve(host, path);
+      const html = readFileSync(result.file, 'utf8');
+      assert.ok(html.includes('property="og:title" content="Coming soon · Turon"'));
+      const image = shareImage(html);
+      assert.equal(image.hostname, 'turon.one');
+      assert.equal((await resolve(image.hostname, image.pathname)).status, 200);
+    }
+    for (const image of branded) {
+      assert.equal((await resolve(image.hostname, image.pathname)).status, 404);
+      assert.equal((await resolve('turon-website-git-x.vercel.app', image.pathname)).status, 200);
+    }
+  } finally {
+    process.env.TURON_LAUNCHED = 'vibe,research';
+  }
 });

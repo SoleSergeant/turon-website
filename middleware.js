@@ -1,3 +1,5 @@
+import { sharePages, shareSites } from './scripts/share-pages.js';
+
 // Vercel Routing Middleware for the single turon.one project.
 // Runs before static files, so it decides which site a request gets:
 //   turon.one, www.turon.one                     -> hub (dist/hub/)
@@ -153,15 +155,26 @@ async function seoFile(host, file) {
 const rewrite = (path, request) =>
   new Response(null, { headers: { 'x-middleware-rewrite': new URL(path, request.url).toString() } });
 
-function pageMetadata(host, url, preview) {
-  const path = url.pathname.replace(/\/+$/, '');
-  const team = /^team\.turon\.one$/i.test(host);
-  if ((MUN_HOST.test(host) && path === '/register') ||
-      (preview && (path === '/register' || path === '/mun/register'))) return '/page-meta/mun-register.html';
-  if ((DEBATE_HOST.test(host) && path === '/register') ||
-      (preview && (path === '/debat/register' || path === '/mun/debat/register'))) return '/page-meta/debate-register.html';
-  if ((team && path === '/roles') || (preview && path === '/team/roles')) return '/page-meta/team-roles.html';
-  return null;
+const PREVIEW_SHARE_PREFIXES = [
+  ['/mun/debat', 'debate'], ['/debat', 'debate'], ['/mun/vibe', 'vibe'], ['/vibe', 'vibe'],
+  ['/team', 'team'], ['/mun', 'mun'],
+];
+
+function sharePage(host, pathname, preview) {
+  let path = pathname.replace(/\/+$/, '') || '/';
+  let site = Object.keys(shareSites).find(key => shareSites[key].host === host.toLowerCase());
+  if (DEBATE_HOST.test(host)) site = 'debate';
+  if (preview) {
+    const alias = PREVIEW_SHARE_PREFIXES.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
+    site = alias?.[1] ?? 'mun';
+    if (alias) path = path.slice(alias[0].length) || '/';
+  } else if (site === 'mun' && path.startsWith('/vibe/')) {
+    site = 'vibe';
+    path = path.slice('/vibe'.length);
+  }
+  if (!site || site === 'hub' || site === 'research' || path === '/') return null;
+  const page = sharePages[site].find(entry => entry.path === path);
+  return page && { site, file: `/page-meta/${site}-${page.slug}.html` };
 }
 
 export default async function middleware(request) {
@@ -177,6 +190,14 @@ export default async function middleware(request) {
   const tm = TURONMUN_HOST.exec(host);
   if (tm) return Response.redirect(fromTuronmun(url, tm[1]), 308);
   const preview = TEST_HOST.test(host);
+  const shareAsset = /^\/assets\/share\/([a-z]+)\/[a-z0-9-]+\.png$/.exec(url.pathname);
+  if (shareAsset) {
+    const site = shareAsset[1];
+    if (!Object.hasOwn(shareSites, site) || (!preview && shareSites[site].sealed && !(await isLaunched(site)))) {
+      return new Response(null, { status: 404 });
+    }
+    return;
+  }
   const oldTeamRoles = /^\/roles\/?$/.test(url.pathname);
   const oldTeamOverride = url.searchParams.get('subdomain') === 'team' &&
     /^\/(?:mun\/?|apply\/?|(?:dashboard|verify|admin)(?:\/.*)?|auth\/callback|reset-password-change)?$/.test(url.pathname);
@@ -202,8 +223,13 @@ export default async function middleware(request) {
     if (target) return rewrite(target, request);
   }
 
-  const metadata = pageMetadata(host, url, preview);
-  if (metadata) return rewrite(metadata, request);
+  const metadata = sharePage(host, url.pathname, preview);
+  if (metadata) {
+    if (!preview && shareSites[metadata.site].sealed && !(await isLaunched(metadata.site))) {
+      return rewrite(SOON_PAGE, request);
+    }
+    return rewrite(metadata.file, request);
+  }
   if (preview && /^\/team(?:\/|$)/.test(url.pathname)) return rewrite(APP_PAGE.team, request);
 
   // Turon Research: a static site in dist/research/. Its pages link to /research/... paths,
@@ -221,6 +247,7 @@ export default async function middleware(request) {
   // App pages under /research/ (not on turon.one itself: the hub's strict headers cover it).
   const m = RESEARCH_APP_PATH.exec(url.pathname);
   if (m && (TEST_HOST.test(host) || !HUB_HOST.test(host))) {
+    if (m[1] === 'apply' && !preview && !(await isLaunched('research'))) return rewrite(SOON_PAGE, request);
     const app = APP_HOST.exec(host);
     return rewrite(m[1] === 'apply' ? RESEARCH_APP_PAGE : app ? APP_PAGE[app[1].toLowerCase()] : '/index.html', request);
   }
