@@ -185,6 +185,20 @@ test('hub variants are not reachable directly', async () => {
 
 const shareImage = html => new URL(/property="og:image" content="([^"]+)"/.exec(html)[1]);
 
+test('Debate previews and app manifest carry only Debate branding', async () => {
+  for (const path of ['/', '/register', '/certificates']) {
+    const { file } = await resolve('debat.turon.one', path);
+    const head = readFileSync(file, 'utf8').split('</head>')[0];
+    assert.match(head, /name="author" content="Turon Debate"/);
+    assert.match(head, /name="application-name" content="Turon Debate"/);
+    assert.match(head, /rel="manifest" href="\/debate\/manifest\.webmanifest"/);
+    assert.doesNotMatch(head, /TuronMUN|turonmun\.com/i);
+  }
+  const manifest = await resolve('debat.turon.one', '/debate/manifest.webmanifest');
+  assert.equal(manifest.status, 200);
+  assert.equal(JSON.parse(readFileSync(manifest.file, 'utf8')).name, 'Turon Debate');
+});
+
 test('all share pages advertise a reachable, versioned 1200×630 image', async () => {
   for (const [key, site] of Object.entries(shareSites)) {
     const imagePaths = new Set();
@@ -193,7 +207,7 @@ test('all share pages advertise a reachable, versioned 1200×630 image', async (
       const result = await resolve(site.host, page.path);
       assert.equal(result.status, 200, location);
       const html = readFileSync(result.file, 'utf8');
-      assert.ok(html.includes(`property="og:title" content="${page.title}"`), location);
+      assert.ok(html.includes(`property="og:title" content="${page.shareTitle ?? page.title}"`), location);
       assert.ok(html.includes(`property="og:url" content="${location}"`), location);
       assert.ok(html.includes(`rel="canonical" href="${location}"`), location);
       assert.equal(html.match(/property="og:image"/g)?.length, 1, location);

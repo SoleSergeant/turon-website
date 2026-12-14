@@ -1,0 +1,17 @@
+{
+  "name": "Turon Debate",
+  "short_name": "Turon Debate",
+  "description": "Debate tournament in Fergana, Uzbekistan.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#013399",
+  "icons": [
+    {
+      "src": "/debate/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDebatePath } from './paths';
 import { TEAM_URL, DEBATE_URL } from '@/lib/domains';
 import MobileSectionMenu from '@/components/navbar/MobileSectionMenu';
+import { debateHomeShareTitle, debateShareDescription } from './share-copy';
 
 /** Registration is open when switched on and the deadline (if any) hasn't passed. */
 export function useDebateRegistrationOpen() {
@@ -57,8 +58,10 @@ export default function DebateLayout({ title, children, nav }: {
   const page = pathname.replace(/^\/debat(?=\/|$)/, '').replace(/\/+$/, '') || '/';
   const canonical = `${DEBATE_URL}${page}`;
   const pageTitle = title ? `${title} · ${d.name}` : d.name;
-  const shareTitle = page === '/register' ? `Register · ${d.name}` : pageTitle;
-  const description = page === '/register' ? `Sign in to register for ${d.name} and check your registration status.` : d.intro;
+  const shareTitle = page === '/register' ? `Register · ${d.name}`
+    : page === '/' ? debateHomeShareTitle : pageTitle;
+  const description = page === '/register' ? debateShareDescription.register
+    : page === '/' ? debateShareDescription.home : d.intro;
   const navLink = `inline-flex items-center rounded-xl px-3 py-2 font-medium text-slate-700 transition hover:bg-debate-blue-50 hover:text-debate-blue ${focusRing}`;
   const iconLink = `rounded-lg p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`;
 

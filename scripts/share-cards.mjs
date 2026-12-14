@@ -15,15 +15,24 @@ const FONTS = {
 
 const hubMark = 'apps/hub/assets/favicon.svg';
 const munMark = 'apps/mun/public/logos/turonmun-logo-320.png';
-const themes = {
-  hub: { start: '#101b37', end: '#013399', panel: '#174599', accent: '#ffc14d', mark: hubMark },
-  mun: { start: '#10192c', end: '#223c65', panel: '#244477', accent: '#f5c466', mark: munMark },
-  debate: { start: '#111d4a', end: '#013399', panel: '#2753a7', accent: '#ffbacf', mark: 'apps/mun/public/debate/podium-reversed.svg' },
-  team: { start: '#101b37', end: '#14499f', panel: '#1756b5', accent: '#ffc14d', mark: hubMark },
-  vibe: { start: '#161a43', end: '#343776', panel: '#4c4490', accent: '#c6b2ff', mark: 'apps/mun/public/vibe/mark.svg', markBackground: '#e9e1ff' },
-  research: { start: '#0b233c', end: '#0d5378', panel: '#146585', accent: '#76dfef', mark: 'apps/research/assets/favicon.svg' },
-  admin: { start: '#142040', end: '#223f6d', panel: '#324f82', accent: '#b9d2ff', mark: hubMark },
-  chair: { start: '#10192c', end: '#223c65', panel: '#244477', accent: '#f5c466', mark: munMark },
+const hubCover = 'apps/hub/assets/img/og.jpg';
+const blue = '#013399';
+const white = '#FFFFFF';
+const munPhotos = {
+  home: 'apps/mun/public/images/hero-828.jpg',
+  register: 'apps/mun/public/images/gallery/mun-action-1.jpg',
+  delegate: 'apps/mun/public/images/gallery/mun-action-4.jpg',
+  chair: 'apps/mun/public/images/gallery/mun-action-3.jpg',
+  volunteer: 'apps/mun/public/images/gallery/mun-action-2.jpg',
+};
+
+const posterThemes = {
+  hub: { background: blue, ink: white, mark: hubMark },
+  team: { background: '#EAF1FF', ink: blue, mark: hubMark },
+  vibe: { background: '#EBE3FF', ink: '#331B57', mark: 'apps/mun/public/vibe/mark.svg' },
+  research: { background: '#DDF7FA', ink: '#003C58', mark: 'apps/research/assets/favicon.svg' },
+  admin: { background: blue, ink: white, mark: hubMark },
+  chair: { background: '#142640', ink: white, mark: munMark },
 };
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
@@ -35,66 +44,88 @@ function siteOrigin(site) {
   return configured && /^https:\/\//.test(configured) ? new URL(configured).origin : `https://${site.host}`;
 }
 
-function markUri(file) {
-  const mime = file.endsWith('.svg') ? 'svg+xml' : 'png';
+function imageUri(file) {
+  const mime = { svg: 'svg+xml', png: 'png', jpg: 'jpeg' }[file.split('.').at(-1)];
   return `data:image/${mime};base64,${readFileSync(file).toString('base64')}`;
 }
 
-function renderCard(theme, siteName, domain, art) {
-  const startY = [319, 268, 218][art.lines.length - 1];
-  const headline = art.lines.map((line, index) => {
-    const size = line.length > 13 ? 60 : 72;
-    const colour = index > 0 && index === art.lines.length - 1 ? theme.accent : '#fff';
-    return `<text x="72" y="${startY + index * 83}" font-size="${size}" fill="${colour}">${escape(line)}</text>`;
-  }).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-    <defs>
-      <linearGradient id="back" x2="1" y2="1">
-        <stop stop-color="${theme.start}"/><stop offset="1" stop-color="${theme.end}"/>
-      </linearGradient>
-      <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
-        <path d="M34 0H0v34" fill="none" stroke="#fff" stroke-opacity=".13"/>
-      </pattern>
-    </defs>
-    <rect width="1200" height="630" fill="url(#back)"/>
-    <path d="M888 0H1200V630H717Z" fill="${theme.panel}" opacity=".32"/>
-    <path d="M888 0H1200V630H717Z" fill="url(#grid)"/>
-    <g fill="none" stroke="#fff" stroke-opacity=".17">
-      <circle cx="953" cy="311" r="188"/><circle cx="953" cy="311" r="216"/>
-    </g>
-    <circle cx="1135" cy="311" r="6" fill="${theme.accent}"/>
-    <circle cx="953" cy="95" r="4" fill="${theme.accent}"/>
-    <rect x="808" y="172" width="290" height="282" rx="42" fill="${theme.panel}" stroke="#fff" stroke-opacity=".26"/>
-    <rect x="831" y="194" width="244" height="238" rx="30" fill="${theme.markBackground ?? theme.start}"/>
-    <image x="875" y="235" width="156" height="156" xlink:href="${markUri(theme.mark)}"/>
-    <rect x="72" y="73" width="13" height="13" rx="6.5" fill="${theme.accent}"/>
-    <text x="100" y="88" font-family="Inter" font-weight="600" font-size="25" fill="#f4f7fd">${escape(siteName)}</text>
-    <path d="M72 130h54" stroke="${theme.accent}" stroke-width="4" stroke-linecap="round"/>
-    <g font-family="Unbounded" font-weight="700">${headline}</g>
-    <text x="74" y="461" font-family="Inter" font-weight="600" font-size="29" fill="#e0e8f8">${escape(art.caption)}</text>
-    <path d="M72 522h1056" stroke="#fff" stroke-opacity=".24"/>
-    <text x="74" y="573" font-family="Inter" font-weight="600" font-size="25" fill="${theme.accent}">${escape(domain)}</text>
-    <text x="1128" y="573" text-anchor="end" font-family="Inter" font-weight="600" font-size="21" fill="#e0e8f8">Fergana, Uzbekistan</text>
-  </svg>`;
+function renderPng(content) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+    width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${content}</svg>`;
   return new Resvg(svg, { font: FONTS }).render().asPng();
 }
 
+function picture(file, x, y, width, height, fit = 'xMidYMid meet') {
+  return `<image x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="${fit}" xlink:href="${imageUri(file)}"/>`;
+}
+
+function label(value, x, y, size, color, display = false) {
+  return `<text x="${x}" y="${y}" font-family="${display ? 'Unbounded' : 'Inter'}"
+    font-weight="${display ? 700 : 600}" font-size="${size}" fill="${color}">${escape(value)}</text>`;
+}
+
+function renderCard(key, siteName, page) {
+  const { lines, caption } = page.art;
+  if (key === 'mun') {
+    // A conference photograph with a solid caption strip keeps faces and type legible.
+    return renderPng(`
+      <rect width="1200" height="630" fill="#142640"/>
+      ${picture(munPhotos[page.slug], 0, 0, 1200, 382, page.slug === 'chair' ? 'xMidYMin slice' : 'xMidYMid slice')}
+      ${label(lines.join(' '), 55, 497, 78, white, true)}
+      ${label(caption, 59, 570, 34, white)}
+    `);
+  }
+
+  if (key === 'debate') {
+    const home = page.slug === 'home';
+    const ink = home ? white : blue;
+    const mark = home ? 'podium-reversed.svg' : 'podium.svg';
+    return renderPng(`
+      <rect width="1200" height="630" fill="${home ? blue : white}"/>
+      ${picture('apps/mun/public/debate/' + mark, 822, 98, 318, 434)}
+      ${label(home ? 'Fergana, Uzbekistan' : siteName, 64, 96, 35, ink)}
+      ${lines.map((line, i) => label(line, 58, 305 + i * 110, home ? 112 : 87, ink, true)).join('')}
+      ${label(caption, 64, 548, 34, ink)}
+    `);
+  }
+
+  const { background, ink, mark } = posterThemes[key];
+  const longest = Math.max(...lines.map(line => line.length));
+  const size = longest > 12 ? 84 : 100;
+  // Give the title the full width and keep the project signature in its own corner.
+  return renderPng(`
+    <rect width="1200" height="630" fill="${background}"/>
+    ${picture(mark, 1006, 52, 132, 132)}
+    ${label(siteName, 60, 99, 34, ink)}
+    ${lines.map((line, i) => label(line, 54, 402 - (lines.length - 1 - i) * 110, size, ink, true)).join('')}
+    ${label(caption, 60, 550, 34, ink)}
+  `);
+}
+
 function writeCard(key, site, origin, page) {
-  const png = renderCard(themes[key], site.name, new URL(origin).hostname, page.art);
+  const originalHubCover = key === 'hub' && page.slug === 'home';
+  const png = originalHubCover
+    ? renderPng(`<image width="${WIDTH}" height="${HEIGHT}" xlink:href="${imageUri(hubCover)}"/>`)
+    : renderCard(key, site.name, page);
+  const alt = originalHubCover
+    ? 'Turon — ecosystem for you(th). TuronMUN delegates seated behind country flags in Fergana.'
+    : [page.art.lines.join(' '), page.art.caption].map(text => text.replace(/[.!?]$/, '')).join('. ') + '.';
   const hash = createHash('sha256').update(png).digest('hex').slice(0, 12);
   const path = `/assets/share/${key}/${page.slug}-${hash}.png`;
   const file = `dist${path}`;
   mkdirSync(`dist/assets/share/${key}`, { recursive: true });
   writeFileSync(file, png);
-  return { url: `${origin}${path}`, file, alt: `${site.name} — ${page.art.lines.join(' ')}. ${page.art.caption}.` };
+  return { url: `${origin}${path}`, file, alt };
 }
 
 function headWithCard(html, site, page, canonical, image, managed = []) {
+  const shareTitle = page.shareTitle ?? page.title;
   const data = {
+    author: site.name,
     description: page.description,
     'og:type': 'website',
     'og:site_name': site.name,
-    'og:title': page.title,
+    'og:title': shareTitle,
     'og:description': page.description,
     'og:url': canonical,
     'og:image': image.url,
@@ -102,7 +133,7 @@ function headWithCard(html, site, page, canonical, image, managed = []) {
     'og:image:height': HEIGHT,
     'og:image:alt': image.alt,
     'twitter:card': 'summary_large_image',
-    'twitter:title': page.title,
+    'twitter:title': shareTitle,
     'twitter:description': page.description,
     'twitter:image': image.url,
     'twitter:image:alt': image.alt,
