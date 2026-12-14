@@ -1,4 +1,4 @@
-import { debateHomeShareTitle, debateShareDescription } from '../apps/mun/src/pages/debate/share-copy.js';
+// Vercel loads this module from CommonJS middleware. Keep it independent of the ESM app.
 
 // Used by the build and routing middleware. Each page has its own metadata.
 // Only pages with a headline get new artwork; the others use the project card.
@@ -50,10 +50,10 @@ export const sharePages = {
   ],
   debate: [
     {
-      ...page('/', 'home', 'Turon Debate', debateShareDescription.home, art(['Turon', 'Debate'], 'Student debate tournament')),
-      shareTitle: debateHomeShareTitle,
+      ...page('/', 'home', 'Turon Debate', 'See how rounds are judged and how to enter the next Turon Debate tournament.', art(['Turon', 'Debate'], 'Student debate tournament')),
+      shareTitle: 'Debate in Fergana',
     },
-    page('/register', 'register', 'Register · Turon Debate', debateShareDescription.register, art(['Tournament', 'registration'], 'Enter the next Fergana tournament')),
+    page('/register', 'register', 'Register · Turon Debate', 'Check registration for the next Turon Debate tournament in Fergana.', art(['Tournament', 'registration'], 'Enter the next Fergana tournament')),
     page('/login', 'login', 'Sign in · Turon Debate', 'Sign in to register or check your Turon Debate registration.'),
     page('/certificates', 'certificates', 'Certificates · Turon Debate', 'Find certificates issued by Turon Debate.', art(['Participant', 'certificates'], 'Find your tournament certificate')),
     page('/verify', 'verify', 'Verify a certificate · Turon Debate', 'Check a certificate issued by Turon Debate.'),
