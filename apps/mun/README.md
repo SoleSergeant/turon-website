@@ -29,6 +29,6 @@ Pushing to `main` deploys to Vercel.
 
 ## Database
 
-Migrations live in `supabase/migrations/`, numbered in order. Run new ones in the Supabase SQL editor (project `ylqgyxibakupzxbvwgvf`) **before** pushing code that needs them. Each one is safe to re-run. Admin setup and email: `docs/ADMIN_PANEL_SETUP.md`.
+Migrations live in `supabase/migrations/`, numbered in order. Run new ones in the Supabase SQL editor (project `acqfxuvnhmmgblkmcpnh`) **before** pushing code that needs them. Each one is safe to re-run. Admin setup and email: `docs/ADMIN_PANEL_SETUP.md`.
 
 Most site text is edited in Admin → Site content, not in code (`src/content/sections.ts` holds the defaults).
