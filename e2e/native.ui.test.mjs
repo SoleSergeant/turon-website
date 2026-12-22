@@ -98,6 +98,14 @@ test('Today counts what waits and leads to it; accepting saves and lowers the co
   const page = await inApp('owner');
   await page.getByText(/\d+ waiting/).first().waitFor();
   await shot(page, 'native-today');
+  // The last list in the row is scrolled into view when Today opens it.
+  await page.getByRole('button', { name: /^\d+ ?Applications to decide/ }).click();
+  const pill = page.getByRole('button', { name: 'Turon Research' });
+  await pill.waitFor();
+  await page.waitForTimeout(300);
+  const box = await pill.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 390, `Turon Research is off-screen: ${box.x}`);
+  await tab(page, 'Today').click();
   await page.getByRole('button', { name: /delegate/i }).first().click();
   const card = page.getByRole('button', { name: /Pari Pending/ });
   await card.waitFor();

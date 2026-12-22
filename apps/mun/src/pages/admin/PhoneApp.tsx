@@ -76,7 +76,7 @@ function AndroidApp() {
         <div className="mt-5 border-t border-gray-200 pt-4">
           <label htmlFor="apk" className="block text-sm font-semibold text-gray-900">Add a new version</label>
           <p className="mt-1 text-sm text-gray-600">Choose the file as you received it, for example TuronAdmin-1.0.0-1.apk.</p>
-          <input id="apk" type="file" accept=".apk,application/vnd.android.package-archive" disabled={!!busy || !!preview} onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" />
+          <input key={release?.version_code ?? 0} id="apk" type="file" accept=".apk,application/vnd.android.package-archive" disabled={!!busy || !!preview} onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" />
           {file && (
             <button type="button" onClick={put} disabled={!!busy || !!preview} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-300 bg-white px-5 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-60">
               {busy === 'put' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />} {busy === 'put' ? 'Uploading…' : 'Give it to admins'}

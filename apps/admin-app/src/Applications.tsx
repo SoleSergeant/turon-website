@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { invalidateToday } from '@/lib/adminTodayData';
@@ -20,12 +20,18 @@ const Pill = ({ status, text }: { status: Status; text?: string }) => {
 /** Pills in a row that scrolls sideways when there are more than fit. */
 export function Pills<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const t = useTheme();
+  const row = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const at = useRef(new Map<T, number>());
+  // The chosen one can start off-screen: Today and notifications open any list.
+  const reveal = (v: T) => { const x = at.current.get(v); if (x !== undefined) row.current?.scrollTo({ x: Math.max(0, x - 60), animated: false }); };
+  useEffect(() => reveal(value), [value]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
       {options.map(o => {
         const on = o.value === value;
         return (
           <Press key={o.value} onPress={() => onChange(o.value)} aria-selected={on}
+            onLayout={e => { at.current.set(o.value, e.nativeEvent.layout.x); if (on) reveal(o.value); }}
             style={{ borderRadius: 99, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? t.brand : t.card, borderWidth: 1, borderColor: on ? t.brand : t.line }}>
             <Txt size={15} bold={on} color={on ? t.onBrand : t.ink}>{o.label}</Txt>
           </Press>

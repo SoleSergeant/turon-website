@@ -21,7 +21,8 @@ const config: ExpoConfig = {
     versionCode: VERSION_CODE,
     adaptiveIcon: { foregroundImage: './assets/adaptive.png', backgroundColor: '#013399' },
     allowBackup: false, // the login must not travel in phone backups
-    blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    // Added by the framework, not used here.
+    blockedPermissions: ['RECORD_AUDIO', 'SYSTEM_ALERT_WINDOW', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'].map(p => `android.permission.${p}`),
     ...(firebase ? { googleServicesFile: './google-services.json' } : {}),
   },
   plugins: [

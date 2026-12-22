@@ -214,6 +214,7 @@ The user wanted "a real app, like an exe file, not a browser that just looks lik
 - **New version:** raise `VERSION` and `VERSION_CODE` in `app.config.ts`, then `KEYSTORE=… KEYSTORE_PASSWORD=… npm --prefix apps/admin-app run apk` → `dist-apk/TuronAdmin-<version>-<number>.apk`; an Owner uploads it on admin.turon.one → App and notifications, and installed apps offer the update. **Always the same signing key** (the user keeps it; it's not in git, which is public). A different key means every phone must uninstall first.
 - **Notifications** need Firebase: `google-services.json` in `apps/admin-app` when building (not in git) and the service account as the Edge Function secret `FCM_SERVICE_ACCOUNT`. Without them the app says notifications aren't set up. A phone is a row `fcm:<token>` in `push_subscriptions`; topics, levels and texts are the same as for browsers.
 - **Google sign-in** needs `turonadmin://**` in Supabase → Authentication → Redirect URLs.
+- **Tried 2026-12-22** on an emulated Android 15 phone (local database): install, sign-in, accept an application, login kept after a restart, camera preview. Not tried: a real phone, reading a QR code, Google sign-in, Firebase notifications.
 - Tests: `e2e/native.ui.test.mjs` (the app's screens in a browser; build with `npm --prefix apps/admin-app run web` first, see the file), `e2e/android.test.mjs` (088), `tests/fcm.test.ts`.
 
 ## Suggested next steps

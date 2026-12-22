@@ -26,4 +26,4 @@ in `src/data.ts`. Server side: migration 088 (phones' tokens, releases) and Fire
 - [x] 5. Check-in with camera and by name.
 - [x] 6. Migration 088 + `push-send` to Firebase + app side; database tests.
 - [x] 7. Private download on the App page + new-version notice.
-- [ ] 8. Tests of the real screens against the local database, signed APK, start it on an emulator.
+- [x] 8. Tests of the real screens against the local database, signed APK, start it on an emulator.
