@@ -1,19 +1,14 @@
 // send-email — sends admin-panel email over SMTP (port 465, TLS).
 //
 // Deploy:   supabase functions deploy send-email
-// Sending accounts (Supabase → Edge Functions → Secrets):
-//   default  SMTP_USER + SMTP_PASSWORD (+ SMTP_HOST, default smtp.gmail.com)
-//            or the older GMAIL_USER + GMAIL_APP_PASSWORD
-//   no-reply Decision emails only (accepted / waitlisted / rejected, every project),
-//            with no Reply-To. Either
-//              NOREPLY_FROM=no-reply@turon.one: sent through the default account with
-//              that sender (Gmail: add it under Settings → Accounts → "Send mail as";
-//              mail to it is forwarded to the Gmail inbox, so the code arrives there), or
-//              NOREPLY_SMTP_USER + NOREPLY_SMTP_PASSWORD (+ NOREPLY_SMTP_HOST): its own mailbox.
-//            With neither, decision emails go from the default account.
-//   optional EMAIL_FROM_NAME="Turon", NOREPLY_FROM_NAME="Turon", EMAIL_REPLY_TO (default account only)
-// Passwords are app passwords (Zoho: My Account → Security → App passwords;
-// Gmail: needs 2-step verification), not the normal account password.
+// Sending account (Supabase → Edge Functions → Secrets):
+//   RESEND_API_KEY   Resend key with "Sending access"; everything goes out as
+//                    no-reply@turon.one (domain verified in Resend, records in Vercel DNS).
+//                    Decision emails have no Reply-To; answers to the rest go to
+//                    contact@turon.one (EMAIL_REPLY_TO overrides it).
+//   Without it: SMTP_USER + SMTP_PASSWORD (+ SMTP_HOST, default smtp.gmail.com), sent from
+//                    that address. NOREPLY_FROM = another sender for decision emails.
+//   optional         EMAIL_FROM_NAME="Turon"
 //
 // Who may send what (checked with the caller's own my_memberships()):
 //   decision emails (decision_*, debate_decision, program_decision)  owner only
@@ -81,24 +76,26 @@ function maySend(kind: string, ms: Membership[]): boolean {
   }
 }
 
-/** The SMTP account to send from; the no-reply one falls back to the default. */
-function smtpAccount(which: 'default' | 'noreply') {
+/** Where to send from, or null when no secret is set. */
+function smtpAccount(decision: boolean) {
   const env = (k: string) => (Deno.env.get(k) || '').trim();
-  if (which === 'noreply' && env('NOREPLY_SMTP_USER') && env('NOREPLY_SMTP_PASSWORD')) {
-    const name = oneLine(env('NOREPLY_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
-    return { host: env('NOREPLY_SMTP_HOST') || 'smtp.zoho.com', user: env('NOREPLY_SMTP_USER'), password: env('NOREPLY_SMTP_PASSWORD'), from: `${name} <${env('NOREPLY_SMTP_USER')}>`, noReply: true };
-  }
-  const user = env('SMTP_USER') || env('GMAIL_USER');
-  const password = env('SMTP_PASSWORD') || env('GMAIL_APP_PASSWORD');
-  if (!user || !password) return null;
-  const host = env('SMTP_HOST') || 'smtp.gmail.com';
-  const alias = env('NOREPLY_FROM');
-  if (which === 'noreply' && isEmail(alias)) {
-    const name = oneLine(env('NOREPLY_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
-    return { host, user, password, from: `${name} <${alias}>`, noReply: true };
-  }
   const name = oneLine(env('EMAIL_FROM_NAME') || 'Turon').replace(/["<>]/g, '');
-  return { host, user, password, from: `${name} <${user}>`, noReply: false };
+  const key = env('RESEND_API_KEY');
+  if (key) {
+    return {
+      host: 'smtp.resend.com', user: 'resend', password: key, from: `${name} <no-reply@turon.one>`,
+      replyTo: decision ? undefined : env('EMAIL_REPLY_TO') || 'contact@turon.one',
+    };
+  }
+  const user = env('SMTP_USER');
+  const password = env('SMTP_PASSWORD');
+  if (!user || !password) return null;
+  const alias = env('NOREPLY_FROM');
+  return {
+    host: env('SMTP_HOST') || 'smtp.gmail.com', user, password,
+    from: `${name} <${decision && isEmail(alias) ? alias : user}>`,
+    replyTo: decision ? undefined : env('EMAIL_REPLY_TO') || undefined,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -120,12 +117,8 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid JSON' }, 400);
   }
   const kind = typeof body.kind === 'string' && body.kind ? body.kind : 'custom';
-  const account = smtpAccount(isDecision(kind) ? 'noreply' : 'default');
-  if (!account) {
-    return json({ error: isDecision(kind)
-      ? 'Email is not configured (SMTP_USER / SMTP_PASSWORD, plus NOREPLY_FROM).'
-      : 'Email is not configured (SMTP_USER / SMTP_PASSWORD).' }, 500);
-  }
+  const account = smtpAccount(isDecision(kind));
+  if (!account) return json({ error: 'Email is not configured (RESEND_API_KEY).' }, 500);
 
   // The caller's own access, through the same helpers the database uses.
   const asCaller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -158,7 +151,6 @@ Deno.serve(async (req) => {
     return json({ error: `You can send ${left.data} more email${left.data === 1 ? '' : 's'} today. Ask an owner to send the rest.`, skipped }, 429);
   }
 
-  const replyTo = account.noReply ? undefined : Deno.env.get('EMAIL_REPLY_TO');
   const client = new SMTPClient({
     connection: {
       hostname: account.host,
@@ -179,7 +171,7 @@ Deno.serve(async (req) => {
           subject: oneLine(m.subject),
           html: m.html,
           content: m.text || 'auto',
-          ...(replyTo ? { replyTo } : {}),
+          ...(account.replyTo ? { replyTo: account.replyTo } : {}),
         });
         delivered.push(m.to);
       } catch (err) {

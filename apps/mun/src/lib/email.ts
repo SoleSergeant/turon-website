@@ -68,7 +68,7 @@ export async function sendEmails(messages: OutgoingEmail[], kind: EmailKind): Pr
     const skipped: string[] = (data as any)?.skipped ?? [];
     result.skipped.push(...skipped);
     result.sent += delivered.length;
-    // Gmail failed part-way: the server answers 200 with who was emailed in
+    // Sending failed part-way: the server answers 200 with who was emailed in
     // `delivered`, the rest in `skipped` and the reason in `error`. Stop here
     // so callers record the delivered ones and tell the user about the rest.
     const partial = (data as any)?.error;
