@@ -103,7 +103,7 @@ const VolunteerApplicationModal: React.FC<Props> = ({
 
       <div className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-5xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
         {/* Header */}
-        <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 py-4 pr-14 sm:px-8 sm:py-5 border-b border-gray-200 bg-panel-900">
+        <div className="relative flex flex-wrap items-center justify-between gap-3 py-4 pl-5 pr-16 sm:py-5 sm:pl-8 border-b border-gray-200 bg-panel-900">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center border border-white/20">
               <User size={24} className="text-white/80" />

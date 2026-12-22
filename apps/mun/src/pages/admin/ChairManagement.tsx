@@ -727,7 +727,7 @@ const ChairManagement = () => {
                   filteredChairApps.map(app => (
                     <tr key={app.id} className="hover:bg-gray-50">
                       <td className="px-4 py-4">
-                        <button type="button" onClick={() => setOpenAppId(app.id)} className="text-left text-sm font-medium text-gray-900 hover:underline">{app.full_name}</button>
+                        <button type="button" onClick={() => setOpenAppId(app.id)} className="block !min-h-0 text-left text-sm font-medium text-gray-900 hover:underline">{app.full_name}</button>
                         <div className="text-xs text-gray-500">{app.email}</div>
                         {app.telegram_username && (
                           <div className="text-xs text-gray-400">@{String(app.telegram_username).replace(/^@+/, '')}</div>

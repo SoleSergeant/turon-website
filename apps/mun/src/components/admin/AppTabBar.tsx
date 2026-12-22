@@ -23,7 +23,7 @@ const Badge = ({ n, className = '' }: { n: number; className?: string }) => (n >
   </span>
 ) : null);
 
-/** Turon Admin's bottom bar on phones and tablets. A tab with several pages opens a sheet to pick one. */
+/** Turon Admin's bottom bar on phones and tablets (touch; a computer's narrow window keeps the menu button). A tab with several pages opens a sheet to pick one. */
 export default function AppTabBar({ memberships, pathname, items, go, onMore }: Props) {
   const [sheet, setSheet] = useState<AppTab | null>(null);
   const tabs = appTabs(memberships);
@@ -42,7 +42,7 @@ export default function AppTabBar({ memberships, pathname, items, go, onMore }: 
 
   return (
     <>
-      <nav aria-label="Main" className="admin-chrome z-10 shrink-0 border-t border-gray-200 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Main" className="admin-chrome z-10 shrink-0 border-t border-gray-200 pb-[env(safe-area-inset-bottom)] lg:hidden [@media(pointer:fine)]:hidden">
         <ul className="mx-auto flex max-w-lg">
           {tabs.map(t => {
             const active = t.pages.some(p => p.path === pathname);

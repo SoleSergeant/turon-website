@@ -21,7 +21,7 @@ import { PREVIEW_BLOCKED_EVENT, stopPreview } from '@/lib/adminPreview';
 import { projectCounts, total } from '@/lib/adminToday';
 import { cachedToday, loadToday, menuCounts, onTodayInvalidated, type TodayData } from '@/lib/adminTodayData';
 import {
-  Award, Calendar, ChevronDown, Eye, Gavel, Globe, Home, LogOut, Mail, Mic, Monitor, Moon, QrCode, ScrollText, Send,
+  Award, Calendar, ChevronDown, Eye, Gavel, Globe, Home, LogOut, Mail, Menu, Mic, Monitor, Moon, QrCode, ScrollText, Send,
   Settings, Shield, Smartphone, Sun, Sunrise, Swords, Users, X,
   type LucideIcon,
 } from 'lucide-react';
@@ -348,12 +348,6 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
                   <span>View website</span>
                 </a>
               </li>
-              <li>
-                <button onClick={handleLogout} className={`${itemCls(false)} w-full hover:bg-red-50 hover:text-red-700`}>
-                  <LogOut size={18} aria-hidden="true" className="text-gray-500" />
-                  <span>Log out</span>
-                </button>
-              </li>
             </ul>
           </nav>
 
@@ -379,15 +373,25 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
                 {dark ? <Sun size={18} /> : <Moon size={18} />}
               </button>
             </div>
-            {isRealOwner && !preview && (
+            {/* Here, not at the end of the menu, so it never scrolls out of view. */}
+            <div className="mt-2 flex gap-2">
+              {isRealOwner && !preview && (
+                <button
+                  type="button"
+                  onClick={() => setViewAsOpen(true)}
+                  className="flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" /> View as another level
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setViewAsOpen(true)}
-                className="mt-2 flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"
+                onClick={handleLogout}
+                className={`flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-2 text-xs font-medium text-gray-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700 ${isRealOwner && !preview ? '' : 'flex-1'}`}
               >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" /> View as another level
+                {!(isRealOwner && !preview) && <LogOut className="h-3.5 w-3.5" aria-hidden="true" />} Log out
               </button>
-            )}
+            </div>
           </div>
         </aside>
 
@@ -396,6 +400,15 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
           {/* Header: the menu item's name, and its pages as tabs */}
           <header className="z-10 border-b border-gray-200 admin-chrome">
             <div className={`flex items-center px-4 ${tabs.length ? 'pb-2 pt-4' : 'py-4'}`}>
+              {/* A narrow window on a computer (mouse); phones and tablets have the bottom bar's "More". */}
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open menu"
+                className="-ml-2 mr-2 hidden h-11 w-11 shrink-0 items-center justify-center text-gray-700 hover:text-panel-600 [@media(pointer:fine)_and_(max-width:1023px)]:flex"
+              >
+                <Menu size={24} />
+              </button>
               <div className="min-w-0">
                 {subtitle && <p className="truncate text-xs text-gray-600">{subtitle}</p>}
                 <h1 className="truncate text-xl font-semibold text-gray-900">{heading}</h1>

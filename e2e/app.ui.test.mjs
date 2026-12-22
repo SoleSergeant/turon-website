@@ -265,6 +265,38 @@ test('a push shows a notification; the worker survives reloads and never handles
   assert.equal(new URL(page.url()).pathname, '/delegates');
 });
 
+test('on a computer: the menu button in a narrow window, no bottom bar, Log out in view, nothing under the X', async () => {
+  for (const width of [1366, 900, 600]) {
+    const { ctx, page } = await open(T('owner'), `${ADMIN}/chairs`, { viewport: { width, height: 768 }, timezoneId: 'Asia/Tashkent', locale: 'en-GB' });
+    assert.equal(await bar(page).isVisible(), false, `${width}: no bottom bar`);
+    const menu = page.getByRole('button', { name: 'Open menu', exact: true });
+    assert.equal(await menu.isVisible(), width < 1024, `${width}: menu button`);
+    if (width >= 768) {
+      const row = await page.getByRole('row').filter({ hasText: 'Chinor Chair' }).boundingBox();
+      assert.ok(row.height <= 80, `chair row ${row.height}px`);
+    }
+    await shot(page, `desk-chairs-${width}`);
+    if (width < 1024) { await menu.click(); await page.waitForTimeout(400); }
+    const out = await page.getByRole('button', { name: 'Log out' }).boundingBox();
+    assert.ok(out.x >= 0 && out.y + out.height <= 768, `${width}: Log out ${JSON.stringify(out)}`);
+    await shot(page, `desk-menu-${width}`);
+    for (const [path, name] of [['delegates?stage=all', /Delia One/], ['volunteers', /Vera Volunteer/]]) {
+      await page.goto(`${ADMIN}/${path}`);
+      if (width < 768) await page.getByRole('button', { name }).click();
+      else if (path === 'volunteers') await page.getByRole('button', { name: 'Open', exact: true }).first().click();
+      else await page.getByText(name).first().click();
+      const x = await page.getByRole('button', { name: 'Close', exact: true }).boundingBox();
+      const pill = await page.locator('.bg-panel-900 .capitalize').first().locator('..').boundingBox();
+      const apart = pill.x + pill.width <= x.x || pill.y >= x.y + x.height;
+      assert.ok(apart, `${width} ${path}: X ${JSON.stringify(x)} over label ${JSON.stringify(pill)}`);
+      await settle(page);
+      await shot(page, `desk-open-${width}-${path.split('?')[0]}`);
+    }
+    noProblems(ctx);
+    await ctx.close();
+  }
+});
+
 test('dark theme on a phone', async () => {
   const { page } = await open(T('owner'), `${ADMIN}/delegates?stage=all`, { ...PHONE, colorScheme: 'dark' });
   await page.getByRole('button', { name: /Delia One/ }).waitFor();

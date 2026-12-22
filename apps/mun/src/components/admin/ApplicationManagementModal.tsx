@@ -239,7 +239,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
       <div className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-6xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
         
         {/* ─── Header ─── */}
-        <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 py-4 pr-14 sm:px-8 sm:py-5 border-b border-gray-200 bg-panel-900">
+        <div className="relative flex flex-wrap items-center justify-between gap-3 py-4 pl-5 pr-16 sm:py-5 sm:pl-8 border-b border-gray-200 bg-panel-900">
           <div className="flex items-center space-x-4">
             {photoUrl ? (
               <img src={photoUrl} alt={application.full_name}
