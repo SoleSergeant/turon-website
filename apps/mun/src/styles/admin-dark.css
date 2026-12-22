@@ -102,6 +102,8 @@ html.admin-theme.dark .text-violet-800 { color: #ddd6fe; }
 html.admin-theme.dark .text-yellow-600 { color: #facc15; }
 html.admin-theme.dark .text-yellow-700 { color: #fde047; }
 html.admin-theme.dark .text-yellow-800 { color: #fef08a; }
+html.admin-theme.dark .active\:bg-gray-100:active { background-color: #212834; }
+html.admin-theme.dark .active\:bg-gray-50:active { background-color: #1b212b; }
 html.admin-theme.dark .focus-visible\:bg-gray-50:focus-visible { background-color: #1b212b; }
 html.admin-theme.dark .focus-visible\:outline-panel-500:focus-visible { outline-color: #5a76ab; }
 html.admin-theme.dark .focus-visible\:ring-panel-500:focus-visible { --tw-ring-color: #5a76ab; }

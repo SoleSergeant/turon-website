@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { usePhone } from '@/hooks/usePhone';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { downloadCsv, datedFilename } from '@/lib/csv';
@@ -39,6 +41,15 @@ const CheckIn = () => {
   const [selected, setSelected] = useState<Person | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [scanning, setScanning] = useState(false);
+  // Opened by a scan: go back to the camera for the next person in the queue.
+  const [fromScan, setFromScan] = useState(false);
+  const phone = usePhone();
+  // The app's Check-in button opens the camera straight away (?scan=1), also when tapped again here.
+  const { key, search: query } = useLocation();
+  useEffect(() => {
+    if (new URLSearchParams(query).get('scan') === '1') setScanning(true);
+  }, [key, query]);
+  const done = () => { setSelected(null); if (fromScan) setScanning(true); };
 
   // quiet = background refresh: no spinner, no error toast.
   const fetchAll = useCallback(async (quiet = false) => {
@@ -124,6 +135,7 @@ const CheckIn = () => {
       return;
     }
     setSearch('');
+    setFromScan(true);
     setSelected(person);
   };
 
@@ -135,7 +147,7 @@ const CheckIn = () => {
       await setCheckIn(selected, true);
       setPeople(prev => prev.map(p => p.id === selected.id ? { ...p, checked_in_at: nowIso } : p));
       toast({ title: 'Checked in', description: `${selected.full_name} — hand them their badge.` });
-      setSelected(null);
+      done();
     } catch (err: any) {
       toast({ title: 'Something went wrong', description: err.message, variant: 'destructive' });
     } finally {
@@ -193,7 +205,7 @@ const CheckIn = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setScanning(true)}
-              className="flex items-center gap-2 px-3 py-2 bg-panel-600 text-white rounded-lg text-sm font-medium hover:bg-panel-700"
+              className="flex items-center justify-center gap-2 px-3 py-2 max-md:min-h-[48px] max-md:flex-1 bg-panel-600 text-white rounded-lg text-sm font-medium hover:bg-panel-700"
             ><QrCode className="h-4 w-4" /> Scan QR</button>
             <button
               onClick={() => fetchAll()}
@@ -241,7 +253,7 @@ const CheckIn = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
  aria-label="Search people to check in"
-              autoFocus
+              autoFocus={!phone}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name, country, committee, or 'chair'…"
@@ -296,8 +308,8 @@ const CheckIn = () => {
                     </button>
                   ) : (
                     <button
-                      onClick={() => setSelected(p)}
-                      className="px-3 py-1.5 bg-panel-600 text-white rounded-lg text-sm font-semibold hover:bg-panel-700"
+                      onClick={() => { setFromScan(false); setSelected(p); }}
+                      className="px-3 py-1.5 max-md:min-h-[44px] bg-panel-600 text-white rounded-lg text-sm font-semibold hover:bg-panel-700"
                     >Check in</button>
                   )}
                 </div>
@@ -308,7 +320,7 @@ const CheckIn = () => {
 
         {/* Badge handoff modal */}
         {selected && (
-          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="!mt-0 fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
               <div className={`px-6 py-4 text-white flex items-center justify-between ${
                 selected.kind === 'chair'
@@ -318,7 +330,7 @@ const CheckIn = () => {
                 <span className="text-sm font-bold uppercase tracking-wider">
                   Hand them their {selected.kind === 'chair' ? `${roleLabel(selected)} badge` : 'badge'}
                 </span>
-                <button onClick={() => setSelected(null)} className="text-white/80 hover:text-white"><X className="h-5 w-5" /></button>
+                <button onClick={() => setSelected(null)} aria-label="Close" className="text-white/80 hover:text-white"><X className="h-5 w-5" /></button>
               </div>
 
               <div className="p-8 text-center space-y-4">
@@ -378,15 +390,16 @@ const CheckIn = () => {
                 )}
 
                 <button
-                  onClick={() => setSelected(null)}
-                  className="w-full px-4 py-2 text-gray-500 hover:text-gray-800 text-sm"
-                >Wrong person — go back</button>
+                  onClick={done}
+                  className="w-full min-h-[44px] px-4 py-2 text-gray-500 hover:text-gray-800 text-sm"
+                >{selected.checked_in_at ? (fromScan ? 'Scan the next person' : 'Close') : 'Wrong person: go back'}</button>
               </div>
             </div>
           </div>
         )}
       </div>
-      {scanning && <QrScanDialog onResult={onScan} onClose={() => setScanning(false)} />}
+      {/* Once the list is there, or everyone would be "not on the list". */}
+      {scanning && !loading && <QrScanDialog onResult={onScan} onClose={() => setScanning(false)} />}
     </AdminLayout>
   );
 };

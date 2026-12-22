@@ -48,6 +48,8 @@ Each test file starts from an empty database (`resetDb()`), so they can run in a
 | `shared.ui.test.mjs` | Sign-in, admin landing pages per level, password reset by email (local Mailpit), Accounts page |
 | `public.ui.test.mjs` | Public pages while applications are closed and open, Updates, contact form (missing fields, bot trap), volunteer form with a parent's consent, admin lists at phone width, team page layout shift |
 | `hardening.test.mjs` | The December 2026 security fixes (migration 086) against the database |
+| `push.test.mjs` | Turon Admin notifications (migration 087): who may subscribe, who gets what, grouping, and that a failure never blocks an application |
+| `app.ui.test.mjs` | Turon Admin as a phone app: install files, bottom bar per level, cards and decisions, check-in with a simulated camera, notification settings, a push shown by the real service worker |
 | `live.ui.test.mjs` | Live committee session in two browsers (chair's Command Center + a delegate's Live Session) over Realtime: session start, current speaker, speakers list additions/removals, motions, nothing from other committees |
 | `layout.test.mjs` | Every hub stop fits at 1366×633, 1024×768, 768×1024, 390×664, 360×640; no sideways scrolling on the project sites at phone widths |
 

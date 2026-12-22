@@ -403,11 +403,11 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); titleRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }); }, [app.id]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="app-title" className="admin-canvas fixed inset-0 z-40 flex flex-col">
+    <div role="dialog" aria-modal="true" aria-labelledby="app-title" className="admin-canvas fixed inset-0 z-40 flex flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {/* Top bar: back, position, previous / next */}
       <div className="admin-chrome border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <button onClick={onClose} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
+          <button onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); onClose(); }} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
             <ChevronLeft className="h-4 w-4" aria-hidden /> All applications <kbd className={`${kbd} hidden sm:inline`}>Esc</kbd>
           </button>
           <div className="flex items-center gap-1 text-sm text-gray-600">

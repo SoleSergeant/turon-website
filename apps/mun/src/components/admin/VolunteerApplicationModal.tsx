@@ -3,6 +3,7 @@ import {
   X, Mail, MessageSquare, MapPin, School, Cake, FileText,
   Heart, CheckCircle, XCircle, Clock, User, Wallet,
 } from 'lucide-react';
+import DecisionBar from '@/components/admin/DecisionBar';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 export interface VolunteerApplication {
@@ -97,12 +98,12 @@ const VolunteerApplicationModal: React.FC<Props> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="!mt-0 fixed inset-0 z-50 overflow-hidden">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="absolute inset-4 md:inset-8 lg:inset-12 bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-w-5xl mx-auto">
+      <div className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-5xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
         {/* Header */}
-        <div className="flex items-center justify-between px-8 py-5 border-b border-gray-200 bg-panel-900">
+        <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 py-4 pr-14 sm:px-8 sm:py-5 border-b border-gray-200 bg-panel-900">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center border border-white/20">
               <User size={24} className="text-white/80" />
@@ -121,7 +122,7 @@ const VolunteerApplicationModal: React.FC<Props> = ({
               {statusIcon(application.status)}
               <span className="capitalize">{application.status}</span>
             </div>
-            <button onClick={onClose} className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full transition-colors">
+            <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full transition-colors">
               <X size={22} />
             </button>
           </div>
@@ -260,7 +261,13 @@ const VolunteerApplicationModal: React.FC<Props> = ({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-gray-200 px-8 py-4 bg-gray-50/80 flex items-center justify-between flex-wrap gap-3">
+        <div className="border-t border-gray-200 px-5 sm:px-8 py-3 md:py-4 bg-gray-50 flex items-center justify-between flex-wrap gap-3 max-md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          <div className="w-full md:hidden">
+            <DecisionBar status={application.status} busy={busy} onDecide={async s => {
+              setBusy(true);
+              try { await onStatusChange(application.id, s); } finally { setBusy(false); }
+            }} />
+          </div>
           <div className="text-xs text-gray-400">
             Submitted {formatDate(application.created_at)} · <span className="font-mono">#{application.id.substring(0, 8)}</span>
           </div>

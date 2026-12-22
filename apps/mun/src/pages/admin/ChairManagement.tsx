@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ApplicantCard from '@/components/admin/ApplicantCard';
+import ApplicationManagementModal from '@/components/admin/ApplicationManagementModal';
+import { usePhone } from '@/hooks/usePhone';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import StatTiles from '@/components/admin/StatTiles';
@@ -84,7 +87,12 @@ const ChairManagement = () => {
     committeePreference1: string;
     committeePreference2: string;
     experience: string;
+    /** The whole application, for the detail view. */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    row: any;
   }
+  const phone = usePhone();
+  const [openAppId, setOpenAppId] = useState<string | null>(null);
   const [chairApps, setChairApps] = useState<ChairApp[]>([]);
   const [chairAppsLoading, setChairAppsLoading] = useState(true);
   const [appStatusFilter, setAppStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
@@ -125,6 +133,7 @@ const ChairManagement = () => {
           committeePreference1: a.committee_preference1 || '',
           committeePreference2: a.committee_preference2 || '',
           experience: a.experience || '',
+          row: { ...a, status: a.status || 'pending' },
         }));
 
       setChairApps(apps);
@@ -529,6 +538,79 @@ const ChairManagement = () => {
     }
   };
 
+  /** Accept & Assign / Reject / Revert…, by status: in the table, on phones in the opened application. */
+  const chairActions = (app: ChairApp) => (
+    app.status === 'pending' ? (
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          onClick={() => {
+            const rawRole = app.rolePreference.toLowerCase();
+            const normalised = rawRole.includes('co') ? 'co_chair' : 'chair';
+            setAssignRole(normalised);
+            setAssignCommitteeId('');
+            setAssignModal(app);
+          }}
+          className="flex items-center gap-1 px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 transition-colors"
+        >
+          <UserCheck className="h-3 w-3" />
+          Accept &amp; Assign
+        </button>
+        <button
+          onClick={() => handleRejectApp(app.id)}
+          className="flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 text-xs rounded hover:bg-red-200 transition-colors"
+        >
+          <XCircle className="h-3 w-3" />
+          Reject
+        </button>
+      </div>
+    ) : app.status === 'approved' ? (
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          onClick={() => {
+            const rawRole = app.rolePreference.toLowerCase();
+            const normalised = rawRole.includes('co') ? 'co_chair' : 'chair';
+            setAssignRole(normalised);
+            setAssignCommitteeId('');
+            setAssignModal(app);
+          }}
+          className="flex items-center gap-1 px-2 py-1 bg-panel-100 text-panel-700 text-xs rounded hover:bg-panel-200 transition-colors"
+          title="Re-assign to a different committee or role"
+        >
+          <UserCheck className="h-3 w-3" />
+          Reassign
+        </button>
+        <button
+          onClick={() => handleRevertApp(app)}
+          className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded hover:bg-gray-200 transition-colors"
+          title="Move back to pending and revoke chair access"
+        >
+          Revert
+        </button>
+      </div>
+    ) : app.status === 'rejected' ? (
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          onClick={() => handleMakeDelegate(app)}
+          className="flex items-center gap-1 px-2 py-1 bg-sky-100 text-sky-800 text-xs rounded hover:bg-sky-200 transition-colors"
+          title="Move this application into the delegate pipeline"
+        >
+          Make delegate
+        </button>
+        <button
+          onClick={() => handleRevertApp(app)}
+          className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded hover:bg-gray-200 transition-colors"
+          title="Move back to pending"
+        >
+          Revert
+        </button>
+      </div>
+    ) : (
+      <span className="text-xs text-gray-400 italic">—</span>
+    )
+  );
+
+  const openApp = chairApps.find(a => a.id === openAppId) ?? null;
+
   const openEditModal = (chair: Chair) => {
     setSelectedChair(chair);
     setFormData({
@@ -605,9 +687,18 @@ const ChairManagement = () => {
               ))}
             </div>
           </div>
-          <div className="overflow-x-auto">
-            {/* Secondary columns are hidden on phones; everything is in the detail view. */}
-            <table className="w-full max-md:[&_th:nth-child(2)]:hidden max-md:[&_td:nth-child(2)]:hidden max-md:[&_th:nth-child(3)]:hidden max-md:[&_td:nth-child(3)]:hidden max-md:[&_th:nth-child(4)]:hidden max-md:[&_td:nth-child(4)]:hidden">
+          {phone && !chairAppsLoading && filteredChairApps.length > 0 && (
+            <ul className="divide-y divide-gray-100">
+              {filteredChairApps.map(app => (
+                <ApplicantCard key={app.id} name={app.full_name} onOpen={() => setOpenAppId(app.id)}
+                  lines={[app.institution, [app.rolePreference, app.committeePreference1].filter(Boolean).join(' · ')]}
+                  status={app.status === 'approved' ? 'Accepted' : app.status}
+                  tone={app.status === 'approved' ? 'bg-green-100 text-green-800' : app.status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'} />
+              ))}
+            </ul>
+          )}
+          <div className={phone && !chairAppsLoading && filteredChairApps.length > 0 ? 'hidden' : 'overflow-x-auto'}>
+            <table className="w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Applicant</th>
@@ -636,7 +727,7 @@ const ChairManagement = () => {
                   filteredChairApps.map(app => (
                     <tr key={app.id} className="hover:bg-gray-50">
                       <td className="px-4 py-4">
-                        <div className="text-sm font-medium text-gray-900">{app.full_name}</div>
+                        <button type="button" onClick={() => setOpenAppId(app.id)} className="text-left text-sm font-medium text-gray-900 hover:underline">{app.full_name}</button>
                         <div className="text-xs text-gray-500">{app.email}</div>
                         {app.telegram_username && (
                           <div className="text-xs text-gray-400">@{String(app.telegram_username).replace(/^@+/, '')}</div>
@@ -672,73 +763,7 @@ const ChairManagement = () => {
                         </span>
                       </td>
                       <td className="px-4 py-4">
-                        {app.status === 'pending' ? (
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <button
-                              onClick={() => {
-                                const rawRole = app.rolePreference.toLowerCase();
-                                const normalised = rawRole.includes('co') ? 'co_chair' : 'chair';
-                                setAssignRole(normalised);
-                                setAssignCommitteeId('');
-                                setAssignModal(app);
-                              }}
-                              className="flex items-center gap-1 px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 transition-colors"
-                            >
-                              <UserCheck className="h-3 w-3" />
-                              Accept &amp; Assign
-                            </button>
-                            <button
-                              onClick={() => handleRejectApp(app.id)}
-                              className="flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 text-xs rounded hover:bg-red-200 transition-colors"
-                            >
-                              <XCircle className="h-3 w-3" />
-                              Reject
-                            </button>
-                          </div>
-                        ) : app.status === 'approved' ? (
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <button
-                              onClick={() => {
-                                const rawRole = app.rolePreference.toLowerCase();
-                                const normalised = rawRole.includes('co') ? 'co_chair' : 'chair';
-                                setAssignRole(normalised);
-                                setAssignCommitteeId('');
-                                setAssignModal(app);
-                              }}
-                              className="flex items-center gap-1 px-2 py-1 bg-panel-100 text-panel-700 text-xs rounded hover:bg-panel-200 transition-colors"
-                              title="Re-assign to a different committee or role"
-                            >
-                              <UserCheck className="h-3 w-3" />
-                              Reassign
-                            </button>
-                            <button
-                              onClick={() => handleRevertApp(app)}
-                              className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded hover:bg-gray-200 transition-colors"
-                              title="Move back to pending and revoke chair access"
-                            >
-                              Revert
-                            </button>
-                          </div>
-                        ) : app.status === 'rejected' ? (
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <button
-                              onClick={() => handleMakeDelegate(app)}
-                              className="flex items-center gap-1 px-2 py-1 bg-sky-100 text-sky-800 text-xs rounded hover:bg-sky-200 transition-colors"
-                              title="Move this application into the delegate pipeline"
-                            >
-                              Make delegate
-                            </button>
-                            <button
-                              onClick={() => handleRevertApp(app)}
-                              className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded hover:bg-gray-200 transition-colors"
-                              title="Move back to pending"
-                            >
-                              Revert
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-gray-400 italic">—</span>
-                        )}
+                        {chairActions(app)}
                       </td>
                     </tr>
                   ))
@@ -838,7 +863,7 @@ const ChairManagement = () => {
 
         {/* Add Chair Modal */}
         {showAddModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="!mt-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl max-w-lg w-full shadow-xl">
               <div className="p-6">
                 {/* Header */}
@@ -1027,9 +1052,14 @@ const ChairManagement = () => {
           </div>
         )}
 
+        {openApp && !assignModal && (
+          <ApplicationManagementModal application={openApp.row} onClose={() => setOpenAppId(null)} onUpdateStatus={() => {}}
+            actions={<div className="max-md:w-full [&_button]:min-h-[44px] [&_button]:rounded-lg [&_button]:px-4 [&_button]:text-sm max-md:[&_button]:flex-1 max-md:[&_button]:justify-center">{chairActions(openApp)}</div>} />
+        )}
+
         {/* Accept & Assign Modal */}
         {assignModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="!mt-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl max-w-md w-full shadow-xl">
               <div className="p-6">
                 <div className="flex justify-between items-start mb-5">
@@ -1101,7 +1131,7 @@ const ChairManagement = () => {
 
         {/* Edit Chair Modal */}
         {showEditModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="!mt-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-lg max-w-md w-full">
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">

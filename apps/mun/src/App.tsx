@@ -82,6 +82,7 @@ const ActivityLog = lazy(() => import("./pages/admin/ActivityLog"));
 const ProgramApplications = lazy(() => import("./pages/admin/ProgramApplications"));
 const ProgramRoundSettings = lazy(() => import("./pages/admin/ProgramRound"));
 const ProgramCheckIn = lazy(() => import("./pages/admin/ProgramCheckIn"));
+const AdminPhoneApp = lazy(() => import("./pages/admin/PhoneApp"));
 const AdminToday = lazy(() => import("./pages/admin/Today"));
 
 // Delegate dashboard
@@ -290,6 +291,8 @@ const App = () => {
           <Route path="/" element={<AdminLogin />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/today" element={<TodayRoute><AdminToday /></TodayRoute>} />
+          {/* Every level: installing the app and choosing notifications */}
+          <Route path="/app" element={gate('any', ['lead', 'academics', 'logistics', 'desk', 'reviewer', 'judge'], <AdminPhoneApp />)} />
           <Route path="/dashboard" element={gate('mun', ['lead', 'academics', 'logistics'], <AdminDashboard />)} />
           <Route path="/committees" element={gate('mun', MUN_ACADEMIC, <AdminCommittees />)} />
           <Route path="/schedule" element={gate('mun', MUN_ACADEMIC, <AdminSchedule />)} />

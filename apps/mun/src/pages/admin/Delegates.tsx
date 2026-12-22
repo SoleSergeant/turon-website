@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Search, Download, Mail, Loader2, X, Settings, MessageSquare, FileText, ChevronDown,
 } from 'lucide-react';
+import ApplicantCard from '@/components/admin/ApplicantCard';
+import { usePhone } from '@/hooks/usePhone';
 import AdminLayout from '@/components/admin/AdminLayout';
 import ApplicationManagementModal from '@/components/admin/ApplicationManagementModal';
 import DecisionEmailPanel from '@/components/admin/DecisionEmailPanel';
@@ -60,6 +62,7 @@ const REMIND_GAP_MS = 3 * 24 * 60 * 60 * 1000;
 const Delegates = () => {
   const { toast } = useToast();
   const { role, isOwner } = useAdminRole();
+  const phone = usePhone();
   const canDelete = role === 'sg';
   const [params, setParams] = useSearchParams();
   const stage = (STAGES.some(s => s.key === params.get('stage')) ? params.get('stage') : 'all') as Stage;
@@ -369,10 +372,28 @@ const Delegates = () => {
           <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
             {shown.length === 0 ? (
               <p className="py-12 text-center text-gray-500">{rows.length === 0 ? 'No delegate applications yet this season.' : 'Nobody matches.'}</p>
+            ) : phone ? (
+              <ul className="divide-y divide-gray-100">
+                {shown.map(r => {
+                  const past = history[String(r.email ?? '').toLowerCase()]?.length ?? 0;
+                  const seat = seats[r.id];
+                  return (
+                    <ApplicantCard
+                      key={r.id} name={r.full_name} onOpen={() => setOpenId(r.id)}
+                      lines={[r.institution, seat ? `${seat.country} · ${seat.committee}` : r.committee_preference1 ? `1. ${r.committee_preference1}` : null]}
+                      status={STATUS_LABEL[r.status] ?? r.status} tone={STATUS_TONE[r.status] ?? ''}
+                      extra={(r.status === 'approved' || past > 0) && <>
+                        {r.status === 'approved' && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentTone(r.payment_status)}`}>Payment: {r.payment_status || 'pending'}</span>}
+                        {r.checked_in_at && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Checked in</span>}
+                        {past > 0 && <span className="rounded-full bg-panel-50 px-2 py-0.5 text-xs font-medium text-panel-700">Returning</span>}
+                      </>}
+                    />
+                  );
+                })}
+              </ul>
             ) : (
               <div className="overflow-x-auto">
-                {/* Secondary columns are hidden on phones; everything is in the detail view. */}
-                <table className="min-w-full divide-y divide-gray-200 text-sm max-md:[&_th:nth-child(3)]:hidden max-md:[&_td:nth-child(3)]:hidden max-lg:[&_th:nth-child(6)]:hidden max-lg:[&_td:nth-child(6)]:hidden max-lg:[&_th:nth-child(7)]:hidden max-lg:[&_td:nth-child(7)]:hidden">
+                <table className="min-w-full divide-y divide-gray-200 text-sm max-lg:[&_th:nth-child(6)]:hidden max-lg:[&_td:nth-child(6)]:hidden max-lg:[&_th:nth-child(7)]:hidden max-lg:[&_td:nth-child(7)]:hidden">
                   <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     <tr>
                       <th className="w-10 px-4 py-3">

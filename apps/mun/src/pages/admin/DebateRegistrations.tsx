@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Download, Mail, ChevronDown, ChevronRight, Loader2, ExternalLink, X, Swords } from 'lucide-react';
+import ApplicantCard from '@/components/admin/ApplicantCard';
+import PhoneSheet from '@/components/admin/PhoneSheet';
+import DecisionBar from '@/components/admin/DecisionBar';
+import { usePhone } from '@/hooks/usePhone';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -30,6 +34,7 @@ const DebateRegistrations = () => {
   const { toast } = useToast();
   // Decision emails and the applicant export are owner-only (spec section 1).
   const { isOwner } = useAdminRole();
+  const phone = usePhone();
   const [rows, setRows] = useState<DebateRegistration[]>([]);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -194,6 +199,28 @@ const DebateRegistrations = () => {
   });
 
   const debateSiteUrl = DEBATE_SITE_URL;
+  const openRow = rows.find(r => r.id === openId) ?? null;
+
+  // Everything they answered, the note and Delete: under the row on a laptop, a full screen on a phone.
+  const details = (r: DebateRegistration) => (
+    <>
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          {([
+            ['Phone', r.phone], ['Telegram', r.telegram], ['Date of birth', r.date_of_birth], ['Gender', r.gender],
+            ['City', r.city], ['English level', r.english_level], ['Heard from', r.heard_from],
+          ] as [string, string | null][]).filter(([, v]) => v).map(([k, v]) => (
+            <div key={k}><dt className="text-xs text-gray-500">{k}</dt><dd className="text-gray-900">{v}</dd></div>
+          ))}
+        </dl>
+        {r.past_tournaments && <p className="mt-3 text-sm"><span className="text-xs text-gray-500">Their debate experience</span><br />{r.past_tournaments}</p>}
+        {r.motivation && <p className="mt-3 whitespace-pre-line text-sm"><span className="text-xs text-gray-500">Why they want to join</span><br />{r.motivation}</p>}
+        <label className="mt-4 block text-sm">
+          <span className="text-xs text-gray-500">Internal note (only admins see this)</span>
+          <textarea defaultValue={r.admin_notes ?? ''} onBlur={e => saveNotes(r, e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <button onClick={() => remove(r)} className="mt-3 text-xs text-red-600 hover:underline">Delete registration</button>
+    </>
+  );
 
   return (
     <AdminLayout title="Turon Debate registrations">
@@ -306,6 +333,13 @@ const DebateRegistrations = () => {
                 <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
               ) : shown.length === 0 ? (
                 <p className="py-12 text-center text-gray-500">{rows.length === 0 ? 'No registrations yet.' : 'Nothing matches.'}</p>
+              ) : phone ? (
+                <ul className="divide-y divide-gray-100">
+                  {shown.map(r => (
+                    <ApplicantCard key={r.id} name={r.full_name} lines={[[r.institution, r.grade].filter(Boolean).join(' · '), r.preferred_side]}
+                      status={STATUSES.find(s => s.value === r.status)?.label ?? r.status} tone={toneFor(r.status)} onOpen={() => setOpenId(r.id)} />
+                  ))}
+                </ul>
               ) : (
                 <table className="min-w-full divide-y divide-gray-200 text-sm">
                   <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
@@ -356,21 +390,7 @@ const DebateRegistrations = () => {
                             <tr className="bg-gray-50">
                               <td />
                               <td colSpan={6} className="px-4 pb-5">
-                                <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                                  {([
-                                    ['Phone', r.phone], ['Telegram', r.telegram], ['Date of birth', r.date_of_birth], ['Gender', r.gender],
-                                    ['City', r.city], ['English level', r.english_level], ['Heard from', r.heard_from],
-                                  ] as [string, string | null][]).filter(([, v]) => v).map(([k, v]) => (
-                                    <div key={k}><dt className="text-xs text-gray-500">{k}</dt><dd className="text-gray-900">{v}</dd></div>
-                                  ))}
-                                </dl>
-                                {r.past_tournaments && <p className="mt-3 text-sm"><span className="text-xs text-gray-500">Their debate experience</span><br />{r.past_tournaments}</p>}
-                                {r.motivation && <p className="mt-3 whitespace-pre-line text-sm"><span className="text-xs text-gray-500">Why they want to join</span><br />{r.motivation}</p>}
-                                <label className="mt-4 block text-sm">
-                                  <span className="text-xs text-gray-500">Internal note (only admins see this)</span>
-                                  <textarea defaultValue={r.admin_notes ?? ''} onBlur={e => saveNotes(r, e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
-                                </label>
-                                <button onClick={() => remove(r)} className="mt-3 text-xs text-red-600 hover:underline">Delete registration</button>
+                                {details(r)}
                               </td>
                             </tr>
                           )}
@@ -384,6 +404,15 @@ const DebateRegistrations = () => {
           </>
         )}
       </div>
+
+      {phone && openRow && (
+        <PhoneSheet title={openRow.full_name} onClose={() => setOpenId(null)}
+          footer={<DecisionBar status={openRow.status} onDecide={s => setStatus([openRow.id], s)} />}>
+          <p className="text-sm text-gray-600">{[openRow.institution, openRow.grade].filter(Boolean).join(' · ')}</p>
+          <p className="mb-4 mt-1 text-sm"><a href={`mailto:${openRow.email}`} className="text-panel-700 underline">{openRow.email}</a></p>
+          {details(openRow)}
+        </PhoneSheet>
+      )}
 
       {emailOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">

@@ -19,7 +19,7 @@ async function menu(page) {
   await nav.waitFor();
   const texts = await nav.locator('a, button').allInnerTexts();
   return texts.map((t) => t.replace(/\b\d+\+?\b|waiting/g, '').replace(/\s+/g, ' ').trim())
-    .filter((t) => t && t !== 'View website' && t !== 'Log out');
+    .filter((t) => t && t !== 'View website' && t !== 'Log out' && t !== 'App and notifications');
 }
 
 /** Every menu link + the tabs of its group: each must open without being sent elsewhere. */
@@ -191,7 +191,7 @@ test('Today on a phone: no sideways scroll, menu opens, 44px tap targets', async
   const { ctx, page } = await open('owner@test.local', `${ADMIN}/today`, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'Asia/Tashkent', locale: 'en-GB' });
   await page.getByRole('heading', { level: 2 }).filter({ hasText: /waiting|Nothing/ }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll');
-  const open_ = page.getByRole('button', { name: 'Open menu' });
+  const open_ = page.getByRole('button', { name: 'More: open menu' });
   const box = await open_.boundingBox();
   assert.ok(box.width >= 44 && box.height >= 44, `menu button ${box.width}x${box.height}`);
   for (const link of await page.locator('main a').all()) {

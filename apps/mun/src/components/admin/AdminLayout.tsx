@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,6 +9,8 @@ import { getCurrentSeason } from '@/lib/season';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
 import TeamAdminLayout from '@/components/team/TeamAdminLayout';
 import { useSubdomain } from '@/hooks/use-subdomain';
+import AppTabBar from '@/components/admin/AppTabBar';
+import { disablePush } from '@/lib/push';
 import ViewAsDialog from '@/components/admin/ViewAsDialog';
 import { confirmLeave } from '@/hooks/useUnsavedChanges';
 import {
@@ -19,8 +21,8 @@ import { PREVIEW_BLOCKED_EVENT, stopPreview } from '@/lib/adminPreview';
 import { projectCounts, total } from '@/lib/adminToday';
 import { cachedToday, loadToday, menuCounts, onTodayInvalidated, type TodayData } from '@/lib/adminTodayData';
 import {
-  Award, Calendar, ChevronDown, Eye, Gavel, Globe, Home, LogOut, Mail, Menu, Mic, Monitor, Moon, QrCode, ScrollText, Send,
-  Settings, Shield, Sun, Sunrise, Swords, Users, X,
+  Award, Calendar, ChevronDown, Eye, Gavel, Globe, Home, LogOut, Mail, Mic, Monitor, Moon, QrCode, ScrollText, Send,
+  Settings, Shield, Smartphone, Sun, Sunrise, Swords, Users, X,
   type LucideIcon,
 } from 'lucide-react';
 import '@/styles/admin-theme.css';
@@ -148,6 +150,19 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
     navigate(adminPath(path));
   };
 
+  // A tapped notification while the app is open: the worker asks the app to move (admin-sw.js).
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    if (!sw) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'open' && typeof e.data.path === 'string' && /^\/(?!\/)/.test(e.data.path)) goRef.current(null, e.data.path);
+    };
+    sw.addEventListener('message', onMessage);
+    return () => sw.removeEventListener('message', onMessage);
+  }, []);
+
   const switchProject = (id: ProjectId) => {
     const p = projects.find(x => x.id === id);
     if (p) go(null, p.groups[0].tabs[0].path, id);
@@ -163,6 +178,8 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
     if (!(await confirmLeave())) return;
     try {
       stopPreview();
+      // This phone stops getting notifications; needs the session, so before signing out.
+      await disablePush();
       await supabase.auth.signOut();
       toast({
         title: "Logged Out",
@@ -213,7 +230,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
     : project ? `${project.label}${seasonName && projectId === 'mun' ? ` · ${seasonName}` : ''}` : null;
 
   return (
-    <div className="flex h-screen flex-col admin-canvas">
+    <div className="flex h-dvh flex-col admin-canvas pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {preview && (
         <div role="status" className="z-40 flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#fde68a] px-4 py-2 text-sm text-[#422006]">
           <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -236,7 +253,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
 
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-30 flex w-64 transform flex-col border-r border-gray-200 text-gray-700 shadow-xl transition-transform duration-300 ease-in-out admin-chrome lg:static lg:inset-0 lg:translate-x-0 lg:shadow-none ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+          className={`fixed inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] transform flex-col border-r pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] lg:w-64 border-gray-200 text-gray-700 shadow-xl transition-transform duration-300 ease-in-out admin-chrome lg:static lg:inset-0 lg:translate-x-0 lg:shadow-none ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
           <div className="flex shrink-0 items-center justify-between px-5 py-4">
             <div className="flex items-center gap-2.5">
@@ -320,6 +337,12 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
 
             <ul className="mt-4 space-y-0.5 border-t border-gray-200 pt-3">
               <li>
+                <Link to={adminPath('/app')} onClick={e => go(e, '/app')} aria-current={location.pathname === '/app' ? 'page' : undefined} className={itemCls(location.pathname === '/app')}>
+                  <Smartphone size={18} aria-hidden="true" className="text-gray-500" />
+                  <span>App and notifications</span>
+                </Link>
+              </li>
+              <li>
                 <a href="/" target="_blank" rel="noopener noreferrer" className={itemCls(false)}>
                   <Globe size={18} aria-hidden="true" className="text-gray-500" />
                   <span>View website</span>
@@ -373,13 +396,6 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
           {/* Header: the menu item's name, and its pages as tabs */}
           <header className="z-10 border-b border-gray-200 admin-chrome">
             <div className={`flex items-center px-4 ${tabs.length ? 'pb-2 pt-4' : 'py-4'}`}>
-              <button
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Open menu"
-                className="-ml-2 mr-2 flex h-11 w-11 items-center justify-center text-gray-700 hover:text-panel-600 lg:hidden"
-              >
-                <Menu size={24} />
-              </button>
               <div className="min-w-0">
                 {subtitle && <p className="truncate text-xs text-gray-600">{subtitle}</p>}
                 <h1 className="truncate text-xl font-semibold text-gray-900">{heading}</h1>
@@ -415,6 +431,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
           <main className="flex-1 overflow-y-auto p-4 sm:p-6">
             {children}
           </main>
+          {ready && <AppTabBar memberships={memberships} pathname={location.pathname} items={today?.items ?? []} go={go} onMore={() => setSidebarOpen(true)} />}
         </div>
       </div>
       {/* Mounted only while open, so its inputs never sit hidden in other pages' forms. */}

@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ApplicantCard from '@/components/admin/ApplicantCard';
+import { usePhone } from '@/hooks/usePhone';
 import AdminLayout from '@/components/admin/AdminLayout';
 import StatTiles from '@/components/admin/StatTiles';
 import VolunteerApplicationModal, { VolunteerApplication } from '@/components/admin/VolunteerApplicationModal';
@@ -47,6 +49,7 @@ const csvRows = (rows: VolunteerApplication[]) => [
 const AdminVolunteers: React.FC = () => {
   const { toast } = useToast();
   const { role } = useAdminRole();
+  const phone = usePhone();
   const [apps, setApps] = useState<VolunteerApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -183,10 +186,15 @@ const AdminVolunteers: React.FC = () => {
           <div className="bg-white border border-gray-200 rounded-xl p-12 text-center text-gray-400">
             {apps.length === 0 ? 'No volunteer applications yet.' : 'No applications match your filters.'}
           </div>
+        ) : phone ? (
+          <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
+            {filtered.map(a => (
+              <ApplicantCard key={a.id} name={a.full_name} lines={[a.school_name, a.location]} status={a.status} tone={statusBadge(a.status)} onOpen={() => setSelected(a)} />
+            ))}
+          </ul>
         ) : (
           <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-            {/* Secondary columns are hidden on phones; everything is in the detail view. */}
-            <table className="w-full text-sm max-md:[&_th:nth-child(2)]:hidden max-md:[&_td:nth-child(2)]:hidden max-md:[&_th:nth-child(3)]:hidden max-md:[&_td:nth-child(3)]:hidden max-md:[&_th:nth-child(6)]:hidden max-md:[&_td:nth-child(6)]:hidden">
+            <table className="w-full text-sm">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr className="text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">
                   <th className="px-4 py-3">Volunteer</th>

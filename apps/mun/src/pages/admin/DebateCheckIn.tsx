@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePhone } from '@/hooks/usePhone';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { downloadCsv, datedFilename } from '@/lib/csv';
@@ -37,6 +38,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-di
 
 const DebateCheckIn = () => {
   const { toast } = useToast();
+  const phone = usePhone();
   const [people, setPeople] = useState<Person[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [search, setSearch] = useState('');
@@ -149,7 +151,7 @@ const DebateCheckIn = () => {
         <div className="flex flex-col md:flex-row gap-3">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input aria-label="Search people to check in" autoFocus value={search} onChange={e => setSearch(e.target.value)}
+            <input aria-label="Search people to check in" autoFocus={!phone} value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search by name, team or school…"
               className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-panel-500" />
           </div>
@@ -190,7 +192,7 @@ const DebateCheckIn = () => {
                     </div>
                   ) : (
                     <button onClick={() => setCheckIn(p, true)} disabled={busy === p.id}
-                      className="px-3 py-1.5 bg-panel-600 text-white rounded-lg text-sm font-semibold hover:bg-panel-700 disabled:opacity-50">
+                      className="px-3 py-1.5 max-md:min-h-[44px] bg-panel-600 text-white rounded-lg text-sm font-semibold hover:bg-panel-700 disabled:opacity-50">
                       {busy === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Check in'}
                     </button>
                   )}

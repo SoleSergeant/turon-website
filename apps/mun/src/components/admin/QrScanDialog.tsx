@@ -68,6 +68,7 @@ export default function QrScanDialog({ onResult, onClose }: { onResult: (text: s
         <p className="px-4 py-3 text-center text-sm text-gray-600">
           Point the camera at the QR code on the delegate's dashboard.
         </p>
+        <button type="button" onClick={onClose} className="min-h-[48px] w-full border-t text-sm font-semibold text-panel-700">Search by name instead</button>
       </div>
     </div>
   );

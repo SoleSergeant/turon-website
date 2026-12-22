@@ -91,7 +91,7 @@ export default function DelegateAdminPanel({ app, seat, onChange }: {
   const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-panel-500';
 
   return (
-    <div className="rounded-xl border border-panel-200 bg-panel-50/60 p-5">
+    <div className="rounded-xl border border-panel-200 bg-panel-50 p-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500"><CreditCard size={13} /> Payment</p>

@@ -25,6 +25,7 @@ export const READ_RPCS = new Set([
   'my_program_applications', 'my_debate_assignment', 'form_approved_count', 'debate_side_stats',
   'debate_roster', 'debate_public_results', 'debate_checkin_list', 'verify_certificate',
   'site_content_editors', 'mun_checkin_list', 'mun_application_stats', 'email_allowance_left',
+  'push_public_key',
 ]);
 
 export function isValidPreview(p: unknown): p is Preview {

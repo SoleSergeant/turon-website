@@ -1,4 +1,5 @@
 import React from 'react';
+import DecisionBar from '@/components/admin/DecisionBar';
 import { isChairApplication } from '@/lib/applications';
 import { safeHref } from '@/lib/safeUrl';
 import { PrivateFileLink, PrivateImage } from '@/components/PrivateFile';
@@ -78,6 +79,8 @@ interface ApplicationManagementModalProps {
   onDelete?: (id: string) => void;
   /** Shown above the answers: payment, seat, editing (delegates page). */
   adminPanel?: React.ReactNode;
+  /** Buttons for the footer in place of Accept / Waitlist / Reject (chairs: Accept & Assign…). */
+  actions?: React.ReactNode;
 }
 
 const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
@@ -86,6 +89,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
   onUpdateStatus,
   onDelete,
   adminPanel,
+  actions,
 }) => {
   // Esc closes, unless a confirm dialog is open on top of this one.
   React.useEffect(() => {
@@ -227,12 +231,12 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
 
   // ── Render ──────────────────────────────────────────────
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="!mt-0 fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
       {/* Modal */}
-      <div className="absolute inset-4 md:inset-8 lg:inset-12 bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-w-6xl mx-auto">
+      <div className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-6xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
         
         {/* ─── Header ─── */}
         <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 py-4 pr-14 sm:px-8 sm:py-5 border-b border-gray-200 bg-panel-900">
@@ -702,7 +706,8 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
         </div>
         
         {/* ─── Action Footer ─── */}
-        <div className="border-t border-gray-200 px-5 sm:px-8 py-4 bg-gray-50/80 flex items-center justify-between flex-wrap gap-3">
+        <div className="border-t border-gray-200 px-5 sm:px-8 py-4 bg-gray-50 flex items-center justify-between flex-wrap gap-3 max-md:py-3 max-md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          {!actions && <div className="w-full md:hidden"><DecisionBar status={application.status} onDecide={s => onUpdateStatus(application.id, s)} /></div>}
           <div className="flex items-center gap-3">
             <div className="text-xs text-gray-400">
               Submitted {formatDate(application.created_at)} · <span className="font-mono">#{application.id.substring(0, 8)}</span>
@@ -720,7 +725,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          {actions ?? <div className="flex items-center gap-2 flex-wrap [&>button:not(:last-child)]:max-md:hidden">
             <button
               onClick={() => onUpdateStatus(application.id, 'approved')}
               disabled={application.status === 'approved'}
@@ -765,7 +770,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                 <Trash2 size={15} /> Delete
               </button>
             )}
-          </div>
+          </div>}
         </div>
       </div>
     </div>

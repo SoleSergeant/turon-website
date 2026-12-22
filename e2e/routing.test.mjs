@@ -34,6 +34,10 @@ const cases = [
   ['admin.turon.one', '/vibe/round', 200, '/admin-app/index.html', 'app', false],
   ['chair.turon.one', '/dashboard', 200, '/chair-app/index.html', 'app', false],
   ['admin.turon.one', '/', 200, '/admin-app/index.html', 'app', false],
+  ['admin.turon.one', '/app', 200, '/admin-app/index.html', 'app', false],
+  ['admin.turon.one', '/admin.webmanifest', 200, '/admin.webmanifest', null, false],
+  ['admin.turon.one', '/icons/admin/icon-512.png', 200, '/icons/admin/icon-512.png', null, false],
+  ['admin.turon.one', '/admin-sw.js', 200, '/admin-sw.js', null, false],
   ['chair.turon.one', '/', 200, '/chair-app/index.html', 'app', false],
   ['debat.turon.one', '/', 200, '/debat/index.html', 'app', false],
   ['debat.turon.one', '/register', 200, '/page-meta/debate-register.html', 'app', false],
@@ -250,4 +254,13 @@ test('sealed applications share the generic card and their branded images stay g
   } finally {
     process.env.TURON_LAUNCHED = 'vibe,research';
   }
+});
+
+test("Turon Admin's worker is never cached and handles no pages", async () => {
+  for (const file of ['/admin-sw.js', '/sw.js']) {
+    const r = await resolve('admin.turon.one', file);
+    assert.match(r.headers['Cache-Control'] ?? r.headers['cache-control'], /no-store/, file);
+  }
+  const code = readFileSync((await resolve('admin.turon.one', '/admin-sw.js')).file, 'utf8');
+  assert.doesNotMatch(code, /addEventListener\(['"]fetch|caches\./, 'an earlier worker that cached pages caused 503s');
 });

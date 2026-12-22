@@ -36,7 +36,12 @@ const PAGES = [
     description: 'Admin panel for the Turon projects.',
     url: `${ADMIN}/`,
     image: `${ADMIN}/hub/assets/img/og.jpg?v=3`,
-    icon: HUB_ICONS, touch: HUB_TOUCH, theme: '#013399', noindex: true,
+    icon: HUB_ICONS, theme: '#013399', noindex: true,
+    // Installs as an app ("Turon Admin", see public/admin.webmanifest and pages/admin/PhoneApp.tsx).
+    touch: '<link rel="apple-touch-icon" href="/icons/admin/icon-180.png" />',
+    manifest: '/admin.webmanifest',
+    // viewport-fit=cover: the bottom bar needs the iPhone's safe-area sizes.
+    viewport: '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />\n  <meta name="apple-mobile-web-app-title" content="Turon Admin" />\n  <meta name="mobile-web-app-capable" content="yes" />\n  <meta name="apple-mobile-web-app-capable" content="yes" />',
   },
   {
     dir: 'chair-app',
@@ -69,6 +74,8 @@ for (const p of PAGES) {
   if (p.icon) set(/<link rel="icon"[^>]*>/, p.icon);
   if (p.touch) set(/<link rel="apple-touch-icon"[^>]*>/, p.touch);
   if (p.theme) set(/<meta name="theme-color" content="[^"]*"/, `<meta name="theme-color" content="${p.theme}"`);
+  if (p.manifest) set(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="${p.manifest}" />`);
+  if (p.viewport) set(/<meta name="viewport"[^>]*>/, p.viewport);
   if (p.noindex) set(/<meta name="viewport"[^>]*>/, (m) => `${m}\n  <meta name="robots" content="noindex" />`);
   mkdirSync(`dist/${p.dir}`, { recursive: true });
   writeFileSync(`dist/${p.dir}/index.html`, html);

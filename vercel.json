@@ -353,7 +353,7 @@
       ]
     },
     {
-      "source": "/sw.js",
+      "source": "/(sw|admin-sw).js",
       "headers": [
         {
           "key": "Cache-Control",

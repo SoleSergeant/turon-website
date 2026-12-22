@@ -20,23 +20,27 @@ mkdirSync(SHOTS, { recursive: true });
 const HOSTS = ['turon.one', 'www.turon.one', 'mun.turon.one', 'admin.turon.one', 'chair.turon.one', 'debat.turon.one',
   'vibe.turon.one', 'research.turon.one', 'team.turon.one', 'api.turon.test', 'turon-website-git-test.vercel.app'];
 
-let server, browser;
+const OPTIONS = {
+  env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '', ALL_PROXY: '', all_proxy: '' },
+  // No proxy: the mapped hosts must reach the local server, never the real sites.
+  proxy: undefined,
+  // Service workers ignore Playwright's ignoreHTTPSErrors; this flag covers them (self-signed certificate).
+  args: ['--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${HOSTS.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).join(',')}`],
+};
+
+let server, browser, full;
 export async function launch() {
   if (!server) server = await start(PORT);
   if (!browser) {
-    browser = await pw.chromium.launch({
-      env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '', ALL_PROXY: '', all_proxy: '' },
-      // No proxy: the mapped hosts must reach the local server, never the real sites.
-      proxy: undefined,
-      args: ['--no-proxy-server', `--host-resolver-rules=${HOSTS.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).join(',')}`],
-    });
+    browser = await pw.chromium.launch(OPTIONS);
   }
   return browser;
 }
 export async function close() {
   if (browser) await browser.close();
+  if (full) await full.close();
   if (server) await new Promise((ok) => server.close(ok));
-  browser = server = undefined;
+  browser = full = server = undefined;
 }
 
 // A fresh context with problem tracking. ctx.problems collects console errors,
@@ -49,6 +53,13 @@ export async function context(opts = {}) {
   await ctx.route((url) => !HOSTS.includes(url.hostname), (route) => route.abort());
   ctx.on('page', (p) => watch(ctx, p));
   return ctx;
+}
+
+// The full Chromium (new headless), for what the small build can't do: showing notifications.
+export async function fullChromium(opts = {}) {
+  await launch();
+  full ??= await pw.chromium.launch({ ...OPTIONS, channel: 'chromium' });
+  return full.newContext({ ignoreHTTPSErrors: true, ...opts });
 }
 
 const IGNORE = [
