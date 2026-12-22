@@ -2,13 +2,10 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import RegistrationSteps from './RegistrationSteps';
 import DynamicFormStep from './DynamicFormStep';
-import PersonalInfoStep from './PersonalInfoStep';
-import PreferencesStep from './PreferencesStep';
-import CommitteePreferencesStep from './CommitteePreferencesStep';
-import EssayStep from './EssayStep';
 import AdditionalInfoStep from './AdditionalInfoStep';
 import ConfirmationStep from './ConfirmationStep';
 import type { FormQuestion } from '@/hooks/useFormSettings';
+import { questionsForStep } from '@/lib/defaultQuestions';
 
 interface RegistrationContentProps {
   step: number;
@@ -19,8 +16,6 @@ interface RegistrationContentProps {
   nextStep: () => void;
   prevStep: () => void;
   handleSubmit: (e: React.FormEvent) => Promise<void>;
-  photoFile?: File | null;
-  updatePhotoFile?: (file: File | null) => void;
   stepLabels?: string[];
   formQuestions?: FormQuestion[];  // if provided, use dynamic rendering
 }
@@ -42,21 +37,10 @@ const RegistrationContent: React.FC<RegistrationContentProps> = ({
   nextStep,
   prevStep,
   handleSubmit,
-  photoFile,
-  updatePhotoFile,
   stepLabels,
   formQuestions,
 }) => {
   const fee = calculateFee();
-
-  // Questions for a specific step from the DB config
-  const questionsForStep = (s: number): FormQuestion[] =>
-    (formQuestions ?? [])
-      .filter(q => q.step === s)
-      .sort((a, b) => a.order - b.order);
-
-  const hasDynamicQuestions = (s: number) =>
-    formQuestions && formQuestions.some(q => q.step === s);
 
   const resolvedLabels = stepLabels ?? [
     'Personal Info', 'Experience', 'Committees', 'Essays', 'Details',
@@ -79,10 +63,10 @@ const RegistrationContent: React.FC<RegistrationContentProps> = ({
           Delegate Application
         </motion.span>
         <h1 className="text-4xl md:text-5xl font-display font-bold text-diplomatic-900 mb-6">
-          Join the Global Dialogue
+          Apply as a delegate
         </h1>
         <p className="text-lg text-neutral-600 max-w-2xl mx-auto mb-6">
-          Fill in the form below to apply as a delegate.
+          Five short pages, about ten minutes. Your answers are saved in this browser as you go.
         </p>
       </motion.div>
 
@@ -100,56 +84,13 @@ const RegistrationContent: React.FC<RegistrationContentProps> = ({
           exit={{ opacity: 0, x: -20 }}
           transition={{ duration: 0.3 }}
         >
-          {/* Steps 1–4: use DynamicFormStep if config is loaded, else fall back to original components */}
-          {step === 1 && (hasDynamicQuestions(1) ? (
+          {step <= 4 && (
             <DynamicFormStep
-              step={1} stepTitle={`Page 1: ${resolvedLabels[0]}`}
-              stepSubtitle={STEP_SUBTITLES[1]}
-              questions={questionsForStep(1)} formData={formData}
-              handleChange={handleChange} photoFile={photoFile}
-              updatePhotoFile={updatePhotoFile} nextStep={nextStep}
-              prevStep={prevStep} isFirst
+              stepTitle={`Page ${step}: ${resolvedLabels[step - 1]}`} stepSubtitle={STEP_SUBTITLES[step]}
+              questions={questionsForStep('delegate', formQuestions, step)} formData={formData}
+              handleChange={handleChange} nextStep={nextStep} prevStep={prevStep} isFirst={step === 1}
             />
-          ) : (
-            <PersonalInfoStep formData={formData} handleChange={handleChange}
-              nextStep={nextStep} photoFile={photoFile} updatePhotoFile={updatePhotoFile} />
-          ))}
-
-          {step === 2 && (hasDynamicQuestions(2) ? (
-            <DynamicFormStep
-              step={2} stepTitle={`Page 2: ${resolvedLabels[1]}`}
-              stepSubtitle={STEP_SUBTITLES[2]}
-              questions={questionsForStep(2)} formData={formData}
-              handleChange={handleChange} nextStep={nextStep} prevStep={prevStep}
-            />
-          ) : (
-            <PreferencesStep formData={formData} handleChange={handleChange}
-              nextStep={nextStep} prevStep={prevStep} />
-          ))}
-
-          {step === 3 && (hasDynamicQuestions(3) ? (
-            <DynamicFormStep
-              step={3} stepTitle={`Page 3: ${resolvedLabels[2]}`}
-              stepSubtitle={STEP_SUBTITLES[3]}
-              questions={questionsForStep(3)} formData={formData}
-              handleChange={handleChange} nextStep={nextStep} prevStep={prevStep}
-            />
-          ) : (
-            <CommitteePreferencesStep formData={formData} handleChange={handleChange}
-              nextStep={nextStep} prevStep={prevStep} />
-          ))}
-
-          {step === 4 && (hasDynamicQuestions(4) ? (
-            <DynamicFormStep
-              step={4} stepTitle={`Page 4: ${resolvedLabels[3]}`}
-              stepSubtitle={STEP_SUBTITLES[4]}
-              questions={questionsForStep(4)} formData={formData}
-              handleChange={handleChange} nextStep={nextStep} prevStep={prevStep}
-            />
-          ) : (
-            <EssayStep formData={formData} handleChange={handleChange}
-              nextStep={nextStep} prevStep={prevStep} />
-          ))}
+          )}
 
           {step === 5 && (
             <AdditionalInfoStep

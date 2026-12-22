@@ -123,6 +123,7 @@ export default function TeamHome() {
             <p className="mt-4 max-w-[28em] text-[17px] leading-relaxed text-[#D5DFF7] sm:text-lg">
               Students from Fergana who run {projects}, plus the volunteers who make every event happen.
             </p>
+            {isLoading && <div aria-hidden className="mt-7 h-[58px]" />}
             {everyone.length > 0 && (
               <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-4">
                 {counts.map(c => (
@@ -140,6 +141,13 @@ export default function TeamHome() {
               </div>
             )}
           </div>
+          {isLoading && (
+            <div aria-hidden className="min-w-0 flex-[1_1_400px]">
+              <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
+                {Array.from({ length: 24 }, (_, i) => <div key={i} className="aspect-square rounded-xl bg-white/10 sm:rounded-2xl" />)}
+              </div>
+            </div>
+          )}
           {everyone.length > 0 && (
             <div className="min-w-0 flex-[1_1_400px]">
               <FaceWall people={everyone} />
@@ -150,7 +158,7 @@ export default function TeamHome() {
 
       <main id="content" className="flex-1">
         {isLoading ? (
-          <p role="status" className="mx-auto max-w-6xl px-4 py-16 text-[#42557E] sm:px-6">Loading the team…</p>
+          <p role="status" className="mx-auto min-h-screen max-w-6xl px-4 py-16 text-[#42557E] sm:px-6">Loading the team…</p>
         ) : isError ? (
           <p role="alert" className="mx-auto max-w-6xl px-4 py-16 text-[#42557E] sm:px-6">The team list didn't load. Reloading the page usually fixes it.</p>
         ) : sections.length === 0 ? (

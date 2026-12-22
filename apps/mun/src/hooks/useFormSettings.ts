@@ -26,6 +26,7 @@ export interface FormQuestion {
   system?: boolean;      // built-in questions (can hide/edit but not delete)
   readonly?: boolean;    // e.g. email field
   widget?: string;       // 'photo_upload' | 'committee_select'
+  minLength?: number;    // shortest answer accepted (built-in questions only)
 }
 
 export const DEFAULT_STEP_LABELS = ['Personal Info', 'Experience', 'Committees', 'Essays', 'Details'];

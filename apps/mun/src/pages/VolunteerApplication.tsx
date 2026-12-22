@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ChevronRight, ChevronLeft, CheckCircle, Send, AlertCircle, Clock, Save, Wallet } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -10,7 +10,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { useFormSettings } from '@/hooks/useFormSettings';
 import { useFormAutosave } from '@/hooks/useFormAutosave';
 import DynamicFormStep from '@/components/registration/DynamicFormStep';
-import type { FormQuestion } from '@/hooks/useFormSettings';
+import GuardianConsent from '@/components/GuardianConsent';
+import { questionsForStep } from '@/lib/defaultQuestions';
+import { CONSENT_PROBLEM, consentMissing, consentNote } from '@/lib/consent';
 import { useContent, useFill, rich } from '@/content/store';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 
@@ -81,44 +83,17 @@ export default function VolunteerApplication() {
     }));
   };
 
-  const questionsForStep = (s: number): FormQuestion[] =>
-    (formSettings?.form_questions ?? [])
-      .filter(q => q.step === s)
-      .sort((a, b) => a.order - b.order);
-
-  const hasDynamicQuestions = (s: number) =>
-    (formSettings?.form_questions ?? []).some(q => q.step === s);
-
-  // ── Navigation ───────────────────────────────────────────────────────
-  const validateStep = (s: number): string | null => {
-    if (s === 1 && !hasDynamicQuestions(1)) {
-      if (!formData.fullName.trim()) return 'Please enter your full name.';
-      if (!formData.dateOfBirth) return 'Please enter your birthday.';
-      if (!formData.location.trim()) return 'Please tell us where you live.';
-      if (!formData.telegramOrPhone.trim()) return 'Please share a Telegram username or phone number.';
-    }
-    if (s === 2 && !hasDynamicQuestions(2)) {
-      if (!formData.whatYouBring.trim() || formData.whatYouBring.trim().length < 30) {
-        return 'Please tell us what you will bring to the team (at least 30 characters).';
-      }
-    }
-    return null;
-  };
-
-  const nextStep = () => {
-    const err = validateStep(step);
-    if (err) {
-      toast({ title: 'Missing information', description: err, variant: 'destructive' });
-      return;
-    }
-    setStep(s => Math.min(s + 1, TOTAL_STEPS));
-  };
+  // Each page checks its own answers (DynamicFormStep).
+  const [tried, setTried] = useState(false);
+  const nextStep = () => setStep(s => Math.min(s + 1, TOTAL_STEPS));
   const prevStep = () => setStep(s => Math.max(s - 1, 1));
 
   // ── Submit ───────────────────────────────────────────────────────────
   const handleSubmit = async () => {
-    if (formData.commitToDeposit !== 'yes' && formData.commitToDeposit !== 'no') {
-      toast({ title: 'One more thing', description: 'Please answer the commitment question.', variant: 'destructive' });
+    const noAnswer = formData.commitToDeposit !== 'yes' && formData.commitToDeposit !== 'no';
+    if (noAnswer || consentMissing(!!formData.guardianConsent, formData.dateOfBirth)) {
+      setTried(true);
+      document.querySelector<HTMLElement>(`[name="${noAnswer ? 'commitToDeposit' : 'guardianConsent'}"]`)?.focus();
       return;
     }
 
@@ -154,7 +129,7 @@ export default function VolunteerApplication() {
         what_you_bring: formData.whatYouBring.trim(),
         anything_else: formData.anythingElse.trim() || null,
         commit_to_deposit: formData.commitToDeposit === 'yes',
-        notes: dynamicLines.length ? dynamicLines.join('\n') : null,
+        notes: [...dynamicLines, consentNote(!!formData.guardianConsent, formData.dateOfBirth)].join('\n'),
         status: 'pending',
         payment_status: 'pending',
       };
@@ -164,7 +139,7 @@ export default function VolunteerApplication() {
 
       clearDraft();
       setSubmitted(true);
-      toast({ title: 'Application Submitted!', description: 'Your volunteer application has been received. We will be in touch soon.' });
+      toast({ title: 'Application sent', description: 'Your volunteer application has been received. We will be in touch soon.' });
       setTimeout(() => navigate('/'), 5000);
     } catch (err: any) {
       toast({ title: 'Submission Failed', description: err.message || 'Please try again.', variant: 'destructive' });
@@ -199,10 +174,10 @@ export default function VolunteerApplication() {
         <Navbar />
         <main className="flex-grow pt-20 pb-12 flex items-center justify-center px-4">
           <div className="text-center max-w-lg">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <AlertCircle className="w-8 h-8 text-red-500" />
+            <div className="w-16 h-16 bg-diplomatic-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <AlertCircle className="w-8 h-8 text-diplomatic-600" />
             </div>
-            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Volunteer Applications Closed</h2>
+            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Volunteer applications are not open</h2>
             <p className="text-neutral-600 mb-6">{closedReason ?? 'Volunteer applications are not currently open.'}</p>
             <Link to="/" className="inline-block bg-diplomatic-700 text-white px-6 py-3 rounded-lg font-medium hover:bg-diplomatic-800 transition-colors">
               Back to Home
@@ -232,11 +207,6 @@ export default function VolunteerApplication() {
       </div>
     );
   }
-
-  // ── Shared CSS helpers ───────────────────────────────────────────────
-  const inputCls = 'w-full px-4 py-2.5 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-diplomatic-400 focus:border-transparent transition-all';
-  const labelCls = 'block text-sm font-medium text-diplomatic-800 mb-1';
-  const helpCls  = 'text-xs text-neutral-500 mt-1';
 
   // Use admin-configured step labels when available, otherwise sensible defaults.
   const stepLabels = formSettings?.step_labels?.length
@@ -300,93 +270,24 @@ export default function VolunteerApplication() {
               </React.Fragment>
             ))}
           </div>
-
-          <AnimatePresence mode="wait">
             <motion.div
               key={step}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
             >
-              {/* ── Step 1: Personal Info ─────────────────────────────── */}
-              {step === 1 && (hasDynamicQuestions(1) ? (
+              {step <= 2 && (
                 <DynamicFormStep
-                  step={1}
-                  stepTitle={`Step 1: ${stepLabels[0]}`}
-                  stepSubtitle={STEP_SUBTITLES[1]}
-                  questions={questionsForStep(1)}
+                  stepTitle={`Step ${step}: ${stepLabels[step - 1]}`}
+                  stepSubtitle={STEP_SUBTITLES[step]}
+                  questions={questionsForStep('volunteer', formSettings?.form_questions, step)}
                   formData={formData}
                   handleChange={handleChange}
                   nextStep={nextStep}
                   prevStep={prevStep}
-                  isFirst
+                  isFirst={step === 1}
                 />
-              ) : (
-                <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-6 md:p-8 space-y-4">
-                  <h2 className="text-xl font-bold text-diplomatic-900 mb-4">About You</h2>
-                  <div>
-                    <label className={labelCls}>Full Name *</label>
-                    <input className={inputCls} name="fullName" value={formData.fullName} onChange={handleChange} placeholder="Your full name" />
-                    <p className={helpCls}>Used for badges and certificates, so please check it is correct.</p>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Birthday *</label>
-                    <input className={inputCls} type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleChange} />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Where do you live? *</label>
-                    <input className={inputCls} name="location" value={formData.location} onChange={handleChange} placeholder="City, Region" />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Telegram username and/or phone number *</label>
-                    <input className={inputCls} name="telegramOrPhone" value={formData.telegramOrPhone} onChange={handleChange} placeholder="@username or +998…" />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Name of school <span className="text-neutral-400 text-xs font-normal">(Optional)</span></label>
-                    <input className={inputCls} name="schoolName" value={formData.schoolName} onChange={handleChange} placeholder="Leave blank if you have already graduated" />
-                  </div>
-                </div>
-              ))}
-
-              {/* ── Step 2: Motivation ────────────────────────────────── */}
-              {step === 2 && (hasDynamicQuestions(2) ? (
-                <DynamicFormStep
-                  step={2}
-                  stepTitle={`Step 2: ${stepLabels[1]}`}
-                  stepSubtitle={STEP_SUBTITLES[2]}
-                  questions={questionsForStep(2)}
-                  formData={formData}
-                  handleChange={handleChange}
-                  nextStep={nextStep}
-                  prevStep={prevStep}
-                />
-              ) : (
-                <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-6 md:p-8 space-y-4">
-                  <h2 className="text-xl font-bold text-diplomatic-900 mb-4">Why You?</h2>
-                  <div>
-                    <label className={labelCls}>What will you bring to the team and to the event? *</label>
-                    <textarea
-                      className={`${inputCls} resize-none`}
-                      name="whatYouBring" rows={6}
-                      value={formData.whatYouBring}
-                      onChange={handleChange}
-                      placeholder="Tell us what you can bring to the team, for example organising, design or working with people (min. 30 characters)"
-                    />
-                    <p className={helpCls}>{formData.whatYouBring.length} / 30 min. characters</p>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Anything else you'd like us to know? <span className="text-neutral-400 text-xs font-normal">(Optional)</span></label>
-                    <textarea
-                      className={`${inputCls} resize-none`}
-                      name="anythingElse" rows={4}
-                      value={formData.anythingElse}
-                      onChange={handleChange}
-                      placeholder="Anything else about you, your experience, or how we can best work with you"
-                    />
-                  </div>
-                </div>
-              ))}
+              )}
 
               {/* ── Step 3: Commitment & Review (always hardcoded) ────── */}
               {step === 3 && (
@@ -408,12 +309,12 @@ export default function VolunteerApplication() {
                     ))}
                   </div>
 
-                  <div>
-                    <p className="text-sm font-medium text-diplomatic-800 mb-3">
+                  <fieldset aria-describedby={tried && !formData.commitToDeposit ? 'commit-problem' : undefined}>
+                    <legend className="text-sm font-medium text-diplomatic-800 mb-3">
                       Are you ready to commit to all requirements, including paying
                       the <strong>{depositAmount.toLocaleString()} UZS</strong> participation fee
                       which covers food, certificates and other event materials, if selected? *
-                    </p>
+                    </legend>
                     <div className="grid grid-cols-2 gap-3">
                       {(['yes', 'no'] as const).map(opt => {
                         const selected = formData.commitToDeposit === opt;
@@ -439,47 +340,36 @@ export default function VolunteerApplication() {
                         );
                       })}
                     </div>
-                  </div>
+                    {tried && !formData.commitToDeposit && <p id="commit-problem" className="mt-2 text-sm font-medium text-red-700">Please answer this question.</p>}
+                  </fieldset>
+                  <GuardianConsent dateOfBirth={formData.dateOfBirth} checked={!!formData.guardianConsent} onChange={v => setFormData(prev => ({ ...prev, guardianConsent: v }))} problem={tried && consentMissing(!!formData.guardianConsent, formData.dateOfBirth) ? CONSENT_PROBLEM : null} />
                 </div>
               )}
             </motion.div>
-          </AnimatePresence>
 
-          {/* Navigation buttons — shown only for hardcoded steps (DynamicFormStep has its own) */}
-          {(step === 3 || (step <= 2 && !hasDynamicQuestions(step))) && (
+          {step === 3 && (
             <div className="flex justify-between items-center mt-6">
               <button
                 type="button"
                 onClick={prevStep}
-                disabled={step === 1}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-neutral-200 text-neutral-600 font-medium text-sm hover:bg-neutral-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-4 h-4" /> Back
               </button>
 
-              {step < TOTAL_STEPS ? (
-                <button
-                  type="button"
-                  onClick={nextStep}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-diplomatic-700 hover:bg-diplomatic-800 text-white font-semibold text-sm transition-colors"
-                >
-                  Next <ChevronRight className="w-4 h-4" />
-                </button>
-              ) : (
                 <button
                   type="button"
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-semibold text-sm transition-colors disabled:opacity-60"
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gold-400 hover:bg-gold-300 text-diplomatic-900 font-semibold text-sm transition-colors disabled:opacity-60"
                 >
                   <Send className="w-4 h-4" />
                   {isSubmitting ? 'Submitting…' : 'Submit Application'}
                 </button>
-              )}
             </div>
           )}
 
-          <p className="text-center text-xs text-neutral-400 mt-4">
+          <p className="text-center text-xs text-neutral-600 mt-4">
             <Link to="/register" className="hover:text-neutral-600 transition-colors">← Back to Registration</Link>
           </p>
         </div>

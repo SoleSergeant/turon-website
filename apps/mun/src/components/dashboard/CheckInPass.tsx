@@ -12,7 +12,7 @@ export default function CheckInPass({ kind, id, name, detail }: { kind: CheckInK
   useEffect(() => {
     let cancelled = false;
     import('qrcode').then(({ default: QRCode }) =>
-      QRCode.toString(checkInCode(kind, id), { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0a1a30', light: '#ffffff' } }),
+      QRCode.toString(checkInCode(kind, id), { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#001644', light: '#ffffff' } }),
     ).then(markup => { if (!cancelled) setSvg(markup); }).catch(() => {});
     return () => { cancelled = true; };
   }, [kind, id]);

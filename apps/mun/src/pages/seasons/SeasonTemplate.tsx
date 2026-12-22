@@ -4,7 +4,7 @@ import { photoSrc } from '@/content/seasons';
 import type { PastSeason } from '@/content/sections';
 import PageLayout from '@/components/layout/PageLayout';
 import CallToAction from '@/components/past-conferences/CallToAction';
-import { ArrowLeft, Users, Calendar, MapPin, Award } from 'lucide-react';
+import { ArrowLeft, Users, Calendar, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -64,14 +64,6 @@ export default function SeasonTemplate({ seasonData }: { seasonData: PastSeason 
             </motion.div>
 
             <div className="max-w-4xl mx-auto text-center">
-              <motion.div
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5 }}
-                className="inline-block p-3 bg-white/10 backdrop-blur-sm rounded-full mb-6"
-              >
-                <Award size={32} className="text-white" />
-              </motion.div>
-
               <motion.h1
                 className="text-4xl md:text-6xl font-bold mb-2 text-white"
                 animate={{ opacity: 1, y: 0 }}

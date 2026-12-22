@@ -62,7 +62,7 @@ const ResetPassword = () => {
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
       <Navbar />
-      <main className="flex-grow pt-20 pb-12 flex items-center justify-center">
+      <main className="flex-grow pt-28 pb-16 flex items-center justify-center">
         <div className="container mx-auto px-4">
           <motion.div
             variants={containerVariants}
@@ -136,7 +136,7 @@ const ResetPassword = () => {
                           name="email"
                           value={email}
                           onChange={handleChange}
-                          className="w-full pl-10 pr-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
+                          className="w-full pl-10 pr-4 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                           placeholder="your@email.com"
                           required
                           disabled={isLoading}

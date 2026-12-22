@@ -1,245 +1,95 @@
-import * as React from 'react';
-import { useEffect } from 'react';
-import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
-import { Mail, Phone, MapPin, Users, MessageSquare, Send } from 'lucide-react';
-import { useContactForm } from '../hooks/useContactForm';
-import { useContent, useFill, rich } from '@/content/store';
+import { useId } from 'react';
+import { Send, Mail, Instagram } from 'lucide-react';
+import PageLayout from '@/components/layout/PageLayout';
+import { CustomButton } from '@/components/ui/custom-button';
+import { useContactForm, type ContactField } from '@/hooks/useContactForm';
+import { useContent } from '@/content/store';
 
-const Contact = () => {
+const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
+
+/** Telegram first, then email and Instagram, then the form and three answers. */
+export default function Contact() {
   const text = useContent('contact');
   const general = useContent('general');
-  const fill = useFill();
-  const contactMethods = [
-    { icon: Mail, title: 'Email Us', description: 'Get in touch via email for general inquiries and questions.', value: general.contact_email, action: 'Email', link: `mailto:${general.contact_email}` },
-    { icon: Phone, title: 'Call Us', description: 'Speak directly with our organization team.', value: general.contact_phone, action: 'Call', link: `tel:${general.contact_phone.replace(/\s+/g, '')}` },
-    { icon: Users, title: 'Social Media', description: 'Connect with us on social platforms.', value: general.links_url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, ''), action: 'Follow', link: general.links_url },
-  ];
-  const { formData, isSubmitting, handleChange, handleSubmit } = useContactForm();
+  const { formData, problems, isSubmitting, sent, handleChange, handleSubmit, writeAnother } = useContactForm();
+  const base = useId();
 
-  // Scroll to top on page load
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  const field = (name: ContactField, label: string, opts: { type?: string; auto?: string; rows?: number } = {}) => {
+    const id = `${base}-${name}`;
+    const problem = problems[name];
+    const shared = {
+      id, name, value: formData[name], onChange: handleChange, required: true, 'aria-invalid': !!problem,
+      'aria-describedby': problem ? `${id}-problem` : undefined,
+      className: `w-full rounded-lg border bg-white px-4 py-3 text-base focus:border-transparent focus:outline-none focus:ring-2 focus:ring-diplomatic-500 ${problem ? 'border-red-600' : 'border-neutral-300'}`,
+    };
+    return (
+      <div>
+        <label htmlFor={id} className="mb-1 block text-sm font-medium text-neutral-800">{label}</label>
+        {opts.rows ? <textarea {...shared} rows={opts.rows} maxLength={5000} /> : <input {...shared} type={opts.type ?? 'text'} autoComplete={opts.auto} />}
+        {problem && <p id={`${id}-problem`} className="mt-1 text-sm font-medium text-red-700">{problem}</p>}
+      </div>
+    );
+  };
 
   return (
-    <div className="page-transition-container min-h-screen flex flex-col bg-white">
-      <Navbar />
-      <main className="flex-grow pt-20">
-        {/* Header */}
-        <section className="bg-gradient-to-b from-diplomatic-50 to-white py-16 md:py-24">
-          <div className="container">
-            <div className="max-w-3xl mx-auto text-center">
-              <span className="chip-gold mb-4">{text.eyebrow}</span>
-              <h1 className="text-4xl md:text-5xl font-display font-bold mb-6 text-diplomatic-800">{text.title}</h1>
-              <p className="text-lg text-neutral-600">
-                {text.intro}
-              </p>
-            </div>
-          </div>
-        </section>
+    <PageLayout>
+      <div className="bg-white">
+        <div className="container mx-auto grid max-w-5xl gap-12 px-4 pb-20 pt-32 md:pt-36 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h1 className="font-display text-4xl font-bold text-diplomatic-900 md:text-5xl">{text.title}</h1>
+            <p className="mt-4 text-lg text-neutral-700">{text.intro}</p>
+            <CustomButton to={general.telegram_url} external size="lg" className="mt-6 w-full sm:w-auto"><Send aria-hidden /> Write on Telegram</CustomButton>
+            <ul className="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
+              <li>
+                <a href={`mailto:${general.contact_email}`} className="flex min-h-[56px] items-center gap-3 font-medium text-diplomatic-700 hover:underline">
+                  <Mail className="h-5 w-5 shrink-0" aria-hidden /> {general.contact_email}
+                </a>
+              </li>
+              <li>
+                <a href={general.instagram_url} target="_blank" rel="noopener noreferrer" className="flex min-h-[56px] items-center gap-3 font-medium text-diplomatic-700 hover:underline">
+                  <Instagram className="h-5 w-5 shrink-0" aria-hidden /> {handle(general.instagram_url)}
+                </a>
+              </li>
+            </ul>
 
-        {/* Contact Methods */}
-        <section className="py-12">
-          <div className="container">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {contactMethods.map((method, index) => (
-                <div key={index} className="diplomatic-card flex flex-col">
-                  <div className="p-3 rounded-lg bg-diplomatic-100 text-diplomatic-700 w-12 h-12 flex items-center justify-center mb-4">
-                    <method.icon size={24} />
-                  </div>
-                  <h2 className="text-xl font-display font-semibold mb-2">{method.title}</h2>
-                  <p className="text-neutral-600 text-sm mb-3">{method.description}</p>
-                  <p className="font-medium text-diplomatic-800 mb-4">{method.value}</p>
-                  <a
-                    href={method.link}
-                    className="mt-auto text-sm font-medium text-diplomatic-700 hover:text-diplomatic-800 transition-colors"
-                    target={method.icon === MapPin ? "_blank" : undefined}
-                    rel={method.icon === MapPin ? "noopener noreferrer" : undefined}
-                  >
-                    {method.action} →
-                  </a>
+            <h2 className="mt-12 font-display text-2xl font-semibold text-diplomatic-900">{text.faq_title}</h2>
+            <dl className="mt-4 space-y-5">
+              {text.faq.map(q => (
+                <div key={q.question}>
+                  <dt className="font-semibold text-neutral-900">{q.question}</dt>
+                  <dd className="mt-1 text-neutral-700">{q.answer}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </div>
-        </section>
 
-        {/* Contact Form & Map */}
-        <section className="py-16">
-          <div className="container">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-              {/* Form */}
-              <div className="bg-white rounded-2xl shadow-elegant border border-neutral-100 p-8 order-2 lg:order-1">
-                <div className="mb-8">
-                  <h2 className="text-2xl font-display font-semibold mb-2">{text.form_title}</h2>
-                  <p className="text-neutral-600">{text.form_intro}</p>
+          <section aria-labelledby={`${base}-form`} className="self-start rounded-xl border border-neutral-200 bg-diplomatic-50 p-5 sm:p-8">
+            {sent ? (
+              <div role="status">
+                <h2 id={`${base}-form`} className="font-display text-2xl font-semibold text-diplomatic-900">We have your message</h2>
+                <p className="mt-2 text-neutral-700">We will answer at the email address you gave.</p>
+                <CustomButton type="button" variant="outline" className="mt-5" onClick={writeAnother}>Write another message</CustomButton>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                <div>
+                  <h2 id={`${base}-form`} className="font-display text-2xl font-semibold text-diplomatic-900">{text.form_title}</h2>
+                  <p className="mt-1 text-neutral-700">{text.form_intro}</p>
                 </div>
-
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div>
-                      <label htmlFor="fullName" className="block text-sm font-medium text-neutral-700 mb-1">Full Name *</label>
-                      <input
-                        type="text"
-                        id="fullName"
-                        name="fullName"
-                        value={formData.fullName}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent"
-                        placeholder="Enter your name"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="email" className="block text-sm font-medium text-neutral-700 mb-1">Email Address *</label>
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent"
-                        placeholder="Enter your email"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="phone" className="block text-sm font-medium text-neutral-700 mb-1">Phone Number (optional)</label>
-                    <input
-                      type="tel"
-                      id="phone"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent"
-                      placeholder="Enter your phone number"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="subject" className="block text-sm font-medium text-neutral-700 mb-1">Subject *</label>
-                    <input
-                      type="text"
-                      id="subject"
-                      name="subject"
-                      value={formData.subject}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent"
-                      placeholder="What is this regarding?"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="message" className="block text-sm font-medium text-neutral-700 mb-1">Message *</label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      value={formData.message}
-                      onChange={handleChange}
-                      rows={5}
-                      className="w-full px-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent resize-none"
-                      placeholder="Your message..."
-                      required
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="btn-accent w-full py-3 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Send size={16} />
-                      {isSubmitting ? 'Sending...' : 'Send Message'}
-                    </button>
-                  </div>
-                </form>
-              </div>
-
-              {/* Map & Info */}
-              <div className="order-1 lg:order-2">
-                <div className="bg-white rounded-2xl shadow-elegant border border-neutral-100 overflow-hidden">
-                  {/* Conference photo (none until the venue is announced) */}
-                  {text.venue_image && (
-                    <div className="aspect-video bg-neutral-100 overflow-hidden">
-                      <img
-                        src={text.venue_image}
-                        alt={text.venue_name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-
-                  <div className="p-6">
-                    <h2 className="text-xl font-display font-semibold mb-1">Conference Venue</h2>
-                    <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-0.5 mb-3">
-                      {text.venue_name}
-                    </span>
-                    <p className="text-neutral-600 mb-5">
-                      {fill(text.venue_text)}
-                    </p>
-                    {text.venue_address && (
-                      <div className="flex items-center mb-3">
-                        <MapPin size={18} className="text-diplomatic-600 mr-2 flex-shrink-0" />
-                        <p className="text-neutral-500 text-sm">{text.venue_address}</p>
-                      </div>
-                    )}
-                    <div className="flex items-center mb-2">
-                      <Mail size={18} className="text-diplomatic-600 mr-2 flex-shrink-0" />
-                      <p className="text-neutral-700">{general.contact_email}</p>
-                    </div>
-                    <div className="flex items-center">
-                      <Phone size={18} className="text-diplomatic-600 mr-2 flex-shrink-0" />
-                      <p className="text-neutral-700">{general.contact_phone}</p>
-                    </div>
-                  </div>
+                {field('fullName', 'Your name', { auto: 'name' })}
+                {field('email', 'Email', { type: 'email', auto: 'email' })}
+                {field('subject', 'Subject')}
+                {field('message', 'Message', { rows: 5 })}
+                {/* Only bots fill this in: people never see it and can't tab to it. */}
+                <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
+                  <label>Leave this empty<input type="text" name="website" tabIndex={-1} autoComplete="off" value={formData.website} onChange={handleChange} /></label>
                 </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ Section */}
-        <section className="py-16 bg-diplomatic-50">
-          <div className="container">
-            <div className="max-w-3xl mx-auto text-center mb-12">
-              <h2 className="text-3xl font-display font-semibold mb-4">{text.faq_title}</h2>
-              <p className="text-neutral-600">
-                {text.faq_intro}
-              </p>
-            </div>
-
-            <div className="max-w-3xl mx-auto">
-              <div className="space-y-6">
-                {text.faq.map((item, index) => (
-                  <div key={index} className="bg-white rounded-xl border border-neutral-100 shadow-subtle overflow-hidden">
-                    <div className="p-5">
-                      <div className="font-display font-semibold text-lg mb-2">{item.question}</div>
-                      <p className="text-neutral-600">{item.answer}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="text-center mt-10">
-                <p className="text-neutral-600 mb-4">
-                  {text.faq_footer}
-                </p>
-                <a href={`mailto:${general.contact_email}`} className="btn-primary inline-flex items-center gap-2">
-                  <Mail size={16} /> Email Us
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+                <CustomButton type="submit" size="lg" disabled={isSubmitting} className="w-full">{isSubmitting ? 'Sending…' : 'Send message'}</CustomButton>
+              </form>
+            )}
+          </section>
+        </div>
+      </div>
+    </PageLayout>
   );
-};
-
-export default Contact;
+}

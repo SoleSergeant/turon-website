@@ -9,6 +9,8 @@
 --  7. who staff may email, and how many a day (used by the send-email function)
 --  8. the pg_cron log is trimmed
 --  9. two-step sign-in: once an admin has it on, admin access needs the code
+-- 10. a graded position paper can't be changed or deleted by its delegate
+-- 11. Vibe / Research / team applications always use the account's own email
 
 -- 1. Debate -------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.trg_debate_guard()
@@ -334,6 +336,50 @@ BEGIN
     IF position(needle IN src) = 0 THEN RAISE EXCEPTION '% is not the expected version', f; END IF;
     EXECUTE replace(src, needle, needle || ' AND public.two_step_ok()');
   END LOOP;
+END $$;
+
+-- 10. Position papers ------------------------------------------------------------------------
+-- guard_fields (054) keeps the grade out of the delegate's hands; this closes the paper once it is graded.
+CREATE OR REPLACE FUNCTION public.trg_graded_paper_lock()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NOT NULL
+     AND (OLD.score IS NOT NULL OR OLD.feedback IS NOT NULL OR OLD.chair_feedback IS NOT NULL OR OLD.reviewed_at IS NOT NULL)
+     AND NOT (public.is_academic_staff() OR public.is_chair_of(OLD.committee_id)) THEN
+    RAISE EXCEPTION 'Your paper has been reviewed, so it can''t be changed any more.' USING ERRCODE = 'P0001';
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.trg_graded_paper_lock() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS graded_lock ON public.position_papers;
+CREATE TRIGGER graded_lock BEFORE UPDATE OR DELETE ON public.position_papers
+  FOR EACH ROW EXECUTE FUNCTION public.trg_graded_paper_lock();
+
+-- Papers are private files now, so the row holds the file's path (their own) instead of a public link.
+DO $$
+DECLARE
+  src text := pg_get_functiondef('public.trg_position_papers_guard()'::regprocedure);
+  old_part text := $o$NEW.file_url !~* '^https://'$o$;
+BEGIN
+  IF src LIKE '%position_papers/%' THEN RETURN; END IF;
+  IF position(old_part IN src) = 0 THEN RAISE EXCEPTION 'trg_position_papers_guard() is not the expected version'; END IF;
+  EXECUTE replace(src, old_part, old_part || $n$
+     AND NEW.file_url NOT LIKE 'position_papers/' || NEW.application_id || '\_%'$n$);
+END $$;
+
+-- 11. The account's email wins over a typed one, so nobody applies in someone else's name -----
+DO $$
+DECLARE
+  src text := pg_get_functiondef('public.program_clean_profile(jsonb, text)'::regprocedure);
+  old_part text := $o$coalesce(v_out ->> 'email', nullif(btrim(p_auth_email), ''))$o$;
+BEGIN
+  IF position(old_part IN src) > 0 THEN
+    EXECUTE replace(src, old_part, $n$coalesce(nullif(btrim(p_auth_email), ''), v_out ->> 'email')$n$);
+  ELSIF position($n$coalesce(nullif(btrim(p_auth_email), ''), v_out ->> 'email')$n$ IN src) = 0 THEN
+    RAISE EXCEPTION 'program_clean_profile() is not the expected version';
+  END IF;
 END $$;
 
 NOTIFY pgrst, 'reload schema';

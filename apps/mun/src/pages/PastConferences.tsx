@@ -89,7 +89,8 @@ export default function PastConferences() {
                       src={`/${season.photos?.[0]?.url || 'seasons/placeholder.jpg'}`} 
                       alt={season.title}
                       className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" 
-                      loading="lazy"
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={index === 0 ? 'high' : 'auto'}
                       onError={(e) => {
                         const img = e.currentTarget as HTMLImageElement;
                         // Fallback to path without leading slash if absolute path fails

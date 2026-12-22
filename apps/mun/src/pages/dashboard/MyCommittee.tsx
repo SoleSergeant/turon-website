@@ -283,10 +283,10 @@ function MyCommittee() {
                     <CheckCircle className="h-5 w-5 text-desk-pass" aria-hidden />
                     <p className="flex-1 font-medium">Submitted{paper.submitted_at ? ` on ${new Date(paper.submitted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}.</p>
                     <PrivateFileLink value={paper.file_url} className="desk-btn-quiet"><FileText className="h-4 w-4" aria-hidden /> Open</PrivateFileLink>
-                    <label className="desk-btn-quiet cursor-pointer">
+{!graded && (<label className="desk-btn-quiet cursor-pointer">
                       <Upload className="h-4 w-4" aria-hidden /> {uploading ? 'Uploading…' : 'Replace'}
                       <input type="file" accept={ACCEPT} className="sr-only" disabled={uploading} onChange={e => handlePaperUpload(e.target.files?.[0])} />
-                    </label>
+                    </label>)}
                   </div>
                 ) : (
                   <label className="flex cursor-pointer flex-col items-center rounded-lg border border-dashed border-desk-line-strong bg-desk-paper px-4 py-8 text-center hover:border-desk-navy">

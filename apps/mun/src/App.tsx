@@ -174,7 +174,7 @@ const CrashScreen = () => (
 // Page titles for the public site. Pages that set their own <Seo> (home,
 // team, seasons) override this, since theirs mounts later.
 const PAGE_TITLES: Record<string, string> = {
-  '/about': 'About', '/event-updates': 'Event updates', '/committees': 'Committees',
+  '/about': 'About', '/event-updates': 'Updates', '/committees': 'Committees',
   '/register': 'Register', '/register/delegate': 'Delegate application',
   '/register/chair': 'Chair application', '/register/volunteer': 'Volunteer application',
   '/login': 'Sign in', '/signup': 'Create an account', '/reset-password': 'Reset password',
@@ -193,7 +193,7 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/resources': 'Materials to help TuronMUN delegates prepare: country research, resolution templates and a diplomatic glossary.',
   '/contact': 'Contact the TuronMUN team in Fergana, Uzbekistan by email, phone or Instagram, or send a message through the form.',
   '/past-conferences': 'Every TuronMUN season since 2024: where it was held, how many delegates and committees, and photos from the day.',
-  '/event-updates': 'Updates for the next TuronMUN season: committees, schedule and announcements.',
+  '/event-updates': 'News about the next TuronMUN season: dates, venue and applications.',
   '/schedule': 'The TuronMUN conference schedule: sessions, breaks and ceremonies, day by day.',
   '/awards': 'TuronMUN awards: the delegates recognised for their work in committee.',
 };

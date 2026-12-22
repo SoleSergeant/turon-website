@@ -69,6 +69,7 @@ test('debater registers', async () => {
   await page.getByLabel('Why do you want to join? *').fill('I want to argue well.');
   await page.getByLabel('How did you hear about us? *').selectOption('Telegram');
   await page.getByLabel(/I agree to follow the tournament rules/).check();
+  await page.getByLabel(/I am 16 or older/).check();
   await page.getByRole('button', { name: 'Submit registration' }).click();
   await settle(page, 1200);
   assert.equal(sql(`SELECT status FROM debate_registrations WHERE full_name = '${NAME}'`), 'pending');

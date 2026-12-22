@@ -23,10 +23,7 @@ const toDateInput = (iso?: string | null) => {
 const toOpenISO = (date: string) => (date ? new Date(`${date}T00:00:00`).toISOString() : null);
 // Deadline is INCLUSIVE — applications close at the END of the chosen day (local 23:59:59)
 const toDeadlineISO = (date: string) => (date ? new Date(`${date}T23:59:59`).toISOString() : null);
-import PersonalInfoStep from '@/components/registration/PersonalInfoStep';
-import PreferencesStep from '@/components/registration/PreferencesStep';
-import CommitteePreferencesStep from '@/components/registration/CommitteePreferencesStep';
-import EssayStep from '@/components/registration/EssayStep';
+import { questionsForStep } from '@/lib/defaultQuestions';
 import AdditionalInfoStep from '@/components/registration/AdditionalInfoStep';
 import RegistrationSteps from '@/components/registration/RegistrationSteps';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
@@ -44,7 +41,7 @@ const BLANK_FORM_DATA = {
   dietaryRestrictions: '', medicalConditions: '', emergencyContact: '',
   emergencyPhone: '', feeAgreement: '', discountEligibility: [] as string[],
   finalConfirmation: false, hasIELTS: 'no', hasSAT: 'no',
-  ieltsScore: '', satScore: '', agreeToTerms: false, photo: null as File | null,
+  ieltsScore: '', satScore: '', agreeToTerms: false, guardianConsent: false, photo: null as File | null,
 };
 
 // ── Custom Questions Live Editor Step ──────────────────────────────────────────
@@ -431,27 +428,18 @@ const FormPreviewModal: React.FC<{
           <RegistrationSteps currentStep={Math.min(step, 5)} labels={stepLabels} />
           <div className="max-w-3xl mx-auto mt-6">
             {[1, 2, 3, 4].includes(step) && (() => {
-              const stepQs = formQuestions.filter(q => q.step === step).sort((a, b) => a.order - b.order);
               const labels = stepLabels ?? ['Personal Info','Experience','Committees','Essays','Details'];
-              if (stepQs.length > 0) {
-                return (
-                  <DynamicFormStep
-                    step={step}
-                    stepTitle={`Page ${step} — ${labels[step - 1]}`}
-                    questions={stepQs}
-                    formData={formData}
-                    handleChange={handleChange}
-                    nextStep={noop}
-                    prevStep={noop}
-                    isFirst={step === 1}
-                  />
-                );
-              }
-              // Fallback if migration not yet run
-              if (step === 1) return <PersonalInfoStep formData={formData} handleChange={handleChange} nextStep={noop} />;
-              if (step === 2) return <PreferencesStep formData={formData} handleChange={handleChange} nextStep={noop} prevStep={noop} />;
-              if (step === 3) return <CommitteePreferencesStep formData={formData} handleChange={handleChange} nextStep={noop} prevStep={noop} />;
-              if (step === 4) return <EssayStep formData={formData} handleChange={handleChange} nextStep={noop} prevStep={noop} />;
+              return (
+                <DynamicFormStep
+                  stepTitle={`Page ${step} — ${labels[step - 1]}`}
+                  questions={questionsForStep(formType, formQuestions, step)}
+                  formData={formData}
+                  handleChange={handleChange}
+                  nextStep={noop}
+                  prevStep={noop}
+                  isFirst={step === 1}
+                />
+              );
             })()}
 
             {/* Last step — submit (always disabled in preview) */}

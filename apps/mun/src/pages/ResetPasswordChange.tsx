@@ -96,7 +96,7 @@ const ResetPasswordChange = () => {
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
       <Navbar />
-      <main className="flex-grow pt-20 pb-12 flex items-center justify-center">
+      <main className="flex-grow pt-28 pb-16 flex items-center justify-center">
         <div className="container mx-auto px-4">
           <motion.div
             variants={containerVariants}
@@ -168,7 +168,7 @@ const ResetPasswordChange = () => {
                       name="password"
                       value={formData.password}
                       onChange={handleChange}
-                      className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
+                      className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                       placeholder="••••••••"
                       required
                       disabled={isLoading}
@@ -177,7 +177,7 @@ const ResetPasswordChange = () => {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-md absolute right-1 top-[3px] text-neutral-500 hover:text-neutral-700"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md absolute right-1 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-700"
                       disabled={isLoading}
                     >
                       {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -201,7 +201,7 @@ const ResetPasswordChange = () => {
                       name="confirmPassword"
                       value={formData.confirmPassword}
                       onChange={handleChange}
-                      className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
+                      className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                       placeholder="••••••••"
                       required
                       disabled={isLoading}
@@ -210,22 +210,12 @@ const ResetPasswordChange = () => {
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-md absolute right-1 top-[3px] text-neutral-500 hover:text-neutral-700"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md absolute right-1 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-700"
                       disabled={isLoading}
                     >
                       {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
                   </div>
-                </div>
-
-                {/* Password Requirements */}
-                <div className="p-4 bg-diplomatic-50 border border-diplomatic-200 rounded-lg">
-                  <p className="text-sm text-diplomatic-700 font-medium mb-2">Password Requirements:</p>
-                  <ul className="text-xs text-diplomatic-600 space-y-1">
-                    <li>✓ At least 8 characters</li>
-                    <li>✓ Mix of uppercase and lowercase letters</li>
-                    <li>✓ Include numbers and special characters for better security</li>
-                  </ul>
                 </div>
 
                 {/* Submit Button */}

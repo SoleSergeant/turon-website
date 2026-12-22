@@ -5,6 +5,9 @@
 @tailwind utilities;
  
 @layer base {
+  /* Hidden screen-reader labels inside a scrolling table stay inside it, instead of widening the page. */
+  .overflow-x-auto { position: relative; }
+
   :root {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
@@ -15,7 +18,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
  
-    --primary: 219 53% 27%;
+    --primary: 220 99% 30%; /* Turon blue #013399 */
     --primary-foreground: 210 40% 98%;
  
     --secondary: 39 93% 54%;
@@ -86,7 +89,7 @@
     @apply bg-background text-foreground;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
-    background-color: #0a1a30;
+    background-color: #001644;
   }
   /* The page backdrop. On its own fixed layer so scrolling doesn't repaint it
      (background-attachment: fixed on body did, on every frame). */
@@ -96,9 +99,9 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image: radial-gradient(circle at top left, rgba(23, 56, 115, 0.35), transparent 55%),
+    background-image: radial-gradient(circle at top left, rgba(1, 51, 153, 0.35), transparent 55%),
       radial-gradient(circle at bottom right, rgba(247, 163, 28, 0.2), transparent 55%),
-      linear-gradient(to bottom, #050f1d, #0a1a30);
+      linear-gradient(to bottom, #000d2b, #001644);
   }
   
   /* Fix for the white line at page boundaries */

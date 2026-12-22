@@ -57,17 +57,17 @@ const SponsorsSection = () => {
                 className="flex items-stretch"
                 style={{ gap: `${SLIDE_GAP_PX}px`, animation: `marquee ${MARQUEE_DURATION_S}s linear infinite`, animationPlayState: paused ? 'paused' : 'running' }}
               >
-                {marqueeItems.map((logo, idx) => (
+                {marqueeItems.map((logo, idx) => {
+                  const Tile = (logo.url ? motion.a : motion.div) as typeof motion.a;
+                  return (
                   <div
                     key={`${logo.name}-${idx}`}
                     // The list is drawn twice for the endless scroll: hide the copy from screen readers
                     aria-hidden={idx >= sponsorLogos.length || undefined}
                     className="min-w-0 flex-[0_0_70%] sm:flex-[0_0_40%] md:flex-[0_0_28%] lg:flex-[0_0_20%]"
                   >
-                    <motion.a
-                      href={logo.url || undefined}
-                      target={logo.url ? '_blank' : undefined}
-                      rel={logo.url ? 'noreferrer' : undefined}
+                    <Tile
+                      {...(logo.url ? { href: logo.url, target: '_blank', rel: 'noreferrer' } : {})}
                       className="group block"
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
@@ -90,9 +90,10 @@ const SponsorsSection = () => {
                       <p className="mt-3 text-center text-sm font-medium leading-snug text-white/80 group-hover:text-white">
                         {logo.name}
                       </p>
-                    </motion.a>
+                    </Tile>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

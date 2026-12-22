@@ -152,17 +152,17 @@ export default {
 					900: '#3d0018',
 				},
 				diplomatic: {
-					50: '#eef0f6',
-					100: '#d8dce9',
-					200: '#b0b8d3',
-					300: '#8895bd',
-					400: '#5f71a7',
-					500: '#3b5091',
-					600: '#173873', // Our primary blue color #173873
-					700: '#132e5c',
-					800: '#0f2446',
-					900: '#0a1a30',
-					950: '#050f1d',
+					50: '#eef3fc',
+					100: '#dce6f9',
+					200: '#b3c7ee',
+					300: '#86a3df',
+					400: '#4f75c8',
+					500: '#1f4fb0',
+					600: '#013399', // Turon blue
+					700: '#012a7d',
+					800: '#001f60',
+					900: '#001644',
+					950: '#000d2b',
 				},
 				// Updated gold palette with #f7a31c as the primary gold color
 				gold: {
@@ -170,7 +170,7 @@ export default {
 					100: '#fdf2d6',
 					200: '#fbe5ad',
 					300: '#fad485',
-					400: '#f7a31c', // Our secondary yellow color #f7a31c
+					400: '#f6a81c', // Turon gold
 					500: '#e68a0c',
 					600: '#c26a09',
 					700: '#9c4d0c',

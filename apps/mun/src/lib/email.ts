@@ -103,10 +103,10 @@ const layout = (bodyHtml: string, cta?: { label: string; href: string }, brand?:
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
-        <tr><td style="background:#0a1a30;padding:20px 28px;color:#f7a31c;font-size:20px;font-weight:700;letter-spacing:.5px">${escapeHtml(brand?.name ?? 'TuronMUN')}</td></tr>
+        <tr><td style="background:#013399;padding:20px 28px;color:#f7a31c;font-size:20px;font-weight:700;letter-spacing:.5px">${escapeHtml(brand?.name ?? 'TuronMUN')}</td></tr>
         <tr><td style="padding:28px;font-size:15px;line-height:1.6">
           ${bodyHtml}
-          ${cta ? `<p style="margin:24px 0 0"><a href="${cta.href}" style="display:inline-block;background:#f7a31c;color:#0a1a30;text-decoration:none;font-weight:600;padding:10px 20px;border-radius:8px">${escapeHtml(cta.label)}</a></p>` : ''}
+          ${cta ? `<p style="margin:24px 0 0"><a href="${cta.href}" style="display:inline-block;background:#f7a31c;color:#013399;text-decoration:none;font-weight:600;padding:10px 20px;border-radius:8px">${escapeHtml(cta.label)}</a></p>` : ''}
         </td></tr>
         <tr><td style="padding:16px 28px;background:#f9fafb;color:#6b7280;font-size:12px">${escapeHtml(brand?.name ?? 'TuronMUN')} · Fergana, Uzbekistan · <a href="${brand?.url ?? SITE_URL}" style="color:#6b7280">${(brand?.url ?? SITE_URL).replace(/^https?:\/\//, '')}</a>${noReply ? `<br>This address doesn't receive replies. For questions, contact us through ${escapeHtml((brand?.url ?? SITE_URL).replace(/^https?:\/\//, ''))}.` : ''}</td></tr>
       </table>

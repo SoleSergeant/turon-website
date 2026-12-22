@@ -32,6 +32,8 @@ set(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="/debate/manifest.w
 set(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="/debate/apple-touch-icon.png" />');
 set(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#013399" />');
 
+html = html.replace('</head>', '  <link rel="preload" as="image" type="image/svg+xml" href="/debate/podium.svg" />\n</head>');
+
 mkdirSync('dist/debat', { recursive: true });
 writeFileSync('dist/debat/index.html', html);
 console.log('debate-meta: wrote dist/debat/index.html');

@@ -31,6 +31,10 @@ test('academics open the delegate form', async () => {
 
 test('delegate registers through all five steps (two committees: two preferences)', async () => {
   const { ctx, page } = await open('delegate3@test.local', 'https://mun.turon.one/register/delegate');
+  // Nothing filled in: each missing answer is named beside its field, and the first one gets the focus.
+  await page.getByRole('button', { name: 'Next Step' }).click();
+  assert.equal(await page.getByLabel(/Institution/).getAttribute('aria-invalid'), 'true');
+  assert.ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-invalid') === 'true'), 'focus on the first problem');
   await page.getByLabel('Full Name *').fill(NAME);
   await page.getByLabel('Telegram Username *').fill('@dilnoza');
   await page.getByLabel(/Institution/).fill('Fergana School 7');
@@ -47,7 +51,8 @@ test('delegate registers through all five steps (two committees: two preferences
   await page.getByRole('button', { name: 'Next Step' }).click();
   await page.getByLabel(/Yes - I am aware/).check();
   await page.getByRole('checkbox', { name: /I confirm that all information/ }).click();
-  await page.getByRole('checkbox', { name: /I agree to the Terms/ }).click();
+  await page.getByRole('checkbox', { name: /I agree to the Privacy Policy/ }).click();
+  assert.equal(await page.locator('[name=guardianConsent]').count(), 0, '17 years old: no parent question');
   await shot(page, 'mun-02-step5');
   await page.getByRole('button', { name: /Submit/ }).click();
   await toast(page, 'Application Submitted');

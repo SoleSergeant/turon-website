@@ -4,6 +4,8 @@ import Footer from '../components/Footer';
 import CommitteeCard from '../components/CommitteeCard';
 import { motion } from 'framer-motion';
 import { Globe, FileBarChart, Landmark, Shield } from 'lucide-react';
+import ApplyButton from '@/components/ApplyButton';
+import { useFormSettings } from '@/hooks/useFormSettings';
 import { useCommittees } from '../hooks/useCommittees';
 import { useContent, useFill, rich } from '@/content/store';
 
@@ -11,6 +13,7 @@ const Committees = () => {
   const text = useContent('pages');
   const fill = useFill();
   const { committees } = useCommittees();
+  const { isEffectivelyClosed: closed } = useFormSettings('delegate');
   
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -80,18 +83,13 @@ const Committees = () => {
             <motion.div
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3, delay: 0.2 }}
-              className="glass-panel p-8 text-center max-w-3xl mx-auto"
+              className="mx-auto max-w-3xl rounded-2xl border border-diplomatic-100 bg-white p-8 text-center"
             >
-              <h2 className="text-2xl font-display font-semibold mb-4">{text.committees_cta_title}</h2>
+              <h2 className="text-2xl font-display font-semibold mb-4">{closed ? text.committees_closed_title : text.committees_cta_title}</h2>
               <p className="mb-6 text-neutral-600">
-                {fill(text.committees_cta_text)}
+                {fill(closed ? text.committees_closed_text : text.committees_cta_text)}
               </p>
-              <a 
-                href="/register" 
-                className="btn-primary bg-diplomatic-700 hover:bg-diplomatic-800 transition-colors duration-200"
-              >
-                {text.committees_cta_button}
-              </a>
+<ApplyButton size="lg" label={text.committees_cta_button} />
             </motion.div>
           </div>
         </div>

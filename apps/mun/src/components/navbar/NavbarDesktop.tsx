@@ -242,7 +242,7 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
                   "text-sm font-medium h-10 px-4 rounded-md transition-all duration-300 flex items-center gap-2",
                   scrolled
                     ? "text-white hover:text-gold-400 hover:bg-white/10"
-                    : "text-diplomatic-800 hover:text-diplomatic-900 hover:bg-diplomatic-50"
+                    : isHomePage ? "text-white hover:bg-white/10" : "text-diplomatic-800 hover:text-diplomatic-900 hover:bg-diplomatic-50"
                 )}
               >
                 <LogIn size={16} />

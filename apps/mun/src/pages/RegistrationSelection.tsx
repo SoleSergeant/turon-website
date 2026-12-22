@@ -53,7 +53,7 @@ const RegistrationSelection = () => {
                 <h1 className="text-4xl md:text-6xl font-display font-bold text-white mb-4">
                   {fill(text.title)}
                 </h1>
-                <p className="text-white/60 text-lg max-w-xl mx-auto">
+                <p className="text-white/85 text-lg max-w-xl mx-auto">
                   {fill(allClosed ? text.intro_closed : text.intro_open)}
                 </p>
               </motion.div>
@@ -85,20 +85,20 @@ const RegistrationSelection = () => {
                     <Users className={`w-7 h-7 ${!delegateClosed ? 'text-white' : 'text-white/60'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">Delegate</h2>
-                  <p className="text-white/50 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5">
                     {fill(text.delegate_description)}
                   </p>
 
                   {loading ? (
                     <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
                   ) : delegateClosed ? (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white/50 text-xs font-semibold">
-                      <Bell className="w-3 h-3" /> Coming Soon
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold">
+                      <Bell className="w-3 h-3" /> Not open yet
                     </span>
                   ) : (
                     <div className="space-y-2">
                       {delegateSettings?.deadline && (
-                        <p className="text-white/40 text-xs flex items-center gap-1">
+                        <p className="text-white/75 text-xs flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           Deadline: {new Date(delegateSettings.deadline).toLocaleDateString()}
                         </p>
@@ -127,20 +127,20 @@ const RegistrationSelection = () => {
                     <Shield className={`w-7 h-7 ${!chairClosed ? 'text-white' : 'text-white/60'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">Chair</h2>
-                  <p className="text-white/50 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5">
                     {fill(text.chair_description)}
                   </p>
 
                   {loading ? (
                     <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
                   ) : chairClosed ? (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white/50 text-xs font-semibold">
-                      <Bell className="w-3 h-3" /> Coming Soon
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold">
+                      <Bell className="w-3 h-3" /> Not open yet
                     </span>
                   ) : (
                     <div className="space-y-2">
                       {chairSettings?.deadline && (
-                        <p className="text-white/40 text-xs flex items-center gap-1">
+                        <p className="text-white/75 text-xs flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           Deadline: {new Date(chairSettings.deadline).toLocaleDateString()}
                         </p>
@@ -160,21 +160,21 @@ const RegistrationSelection = () => {
                 <motion.div
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.4 }}
-                  className="relative backdrop-blur-lg bg-white/5 border border-white/30 hover:bg-white/10 hover:border-white/40 rounded-3xl p-8 transition-all"
+                  className={`relative backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${allClosed || !text.observer_url ? 'border-white/10' : 'border-white/30 hover:bg-white/10 hover:border-white/40'}`}
                 >
                   <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-6">
-                    <Eye className="w-7 h-7 text-white" />
+                    <Eye className={`w-7 h-7 ${allClosed || !text.observer_url ? 'text-white/60' : 'text-white'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">{text.observer_title}</h2>
-                  <p className="text-white/50 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5">
                     {fill(text.observer_description)}
                   </p>
                   {/* Observers follow the delegate form: no link to an old season's form while applications are closed */}
                   {loading ? (
                     <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
                   ) : allClosed || !text.observer_url ? (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white/50 text-xs font-semibold">
-                      <Bell className="w-3 h-3" /> Coming Soon
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold">
+                      <Bell className="w-3 h-3" /> Not open yet
                     </span>
                   ) : (
                   <a

@@ -96,16 +96,16 @@ const Signup = () => {
   };
 
   const features = [
-    'Access exclusive MUN resources',
-    'Register for conferences',
-    'Track your delegate progress',
-    'Connect with other diplomats'
+    'Apply as a delegate or chair',
+    'Follow your application',
+    'See your committee, country and schedule',
+    'Download your certificates'
   ];
 
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
       <Navbar />
-      <main className="flex-grow pt-20 pb-12">
+      <main className="flex-grow pt-28 pb-16">
         <div className="container mx-auto px-4">
           <motion.div
             variants={containerVariants}
@@ -141,7 +141,7 @@ const Signup = () => {
             <motion.div variants={itemVariants}>
               <div className="text-center mb-8 lg:text-left">
                 <h1 className="text-4xl font-bold text-diplomatic-900 mb-2">Create Account</h1>
-                <p className="text-neutral-600">Join our community of young diplomats</p>
+                <p className="text-neutral-600">One account for TuronMUN and Turon Debate</p>
               </div>
 
               {/* Error Message */}
@@ -185,8 +185,8 @@ const Signup = () => {
                         name="fullName"
                         value={formData.fullName}
                         onChange={handleChange}
-                        className="w-full pl-10 pr-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
-                        placeholder="John Doe"
+                        className="w-full pl-10 pr-4 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
+                        placeholder="First and last name"
                         required
                       />
                     </div>
@@ -205,7 +205,7 @@ const Signup = () => {
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
-                        className="w-full pl-10 pr-4 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
+                        className="w-full pl-10 pr-4 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                         placeholder="your@email.com"
                         required
                       />
@@ -225,7 +225,7 @@ const Signup = () => {
                         name="password"
                         value={formData.password}
                         onChange={handleChange}
-                        className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
+                        className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                         placeholder="••••••••"
                         required
                       />
@@ -233,7 +233,7 @@ const Signup = () => {
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-md absolute right-1 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-700 transition-colors"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-md absolute right-1 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-700 transition-colors"
                       >
                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                       </button>
@@ -253,7 +253,7 @@ const Signup = () => {
                         name="confirmPassword"
                         value={formData.confirmPassword}
                         onChange={handleChange}
-                        className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
+                        className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                         placeholder="••••••••"
                         required
                       />
@@ -261,7 +261,7 @@ const Signup = () => {
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-md absolute right-1 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-700 transition-colors"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-md absolute right-1 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-700 transition-colors"
                       >
                         {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                       </button>

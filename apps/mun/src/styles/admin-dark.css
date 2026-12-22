@@ -26,7 +26,6 @@ html.admin-theme.dark .bg-violet-50 { background-color: rgba(167, 139, 250, 0.1)
 html.admin-theme.dark .bg-white { background-color: var(--a-surface); }
 html.admin-theme.dark .bg-yellow-100 { background-color: rgba(250, 204, 21, 0.16); }
 html.admin-theme.dark .bg-yellow-50 { background-color: rgba(250, 204, 21, 0.1); }
-html.admin-theme.dark .border-amber-100 { border-color: rgba(251, 191, 36, 0.18); }
 html.admin-theme.dark .border-amber-200 { border-color: rgba(251, 191, 36, 0.28); }
 html.admin-theme.dark .border-amber-300 { border-color: rgba(251, 191, 36, 0.4); }
 html.admin-theme.dark .border-emerald-200 { border-color: rgba(52, 211, 153, 0.28); }
@@ -37,7 +36,6 @@ html.admin-theme.dark .border-gray-400 { border-color: #4b5462; }
 html.admin-theme.dark .border-gray-50 { border-color: #1f2630; }
 html.admin-theme.dark .border-green-200 { border-color: rgba(74, 222, 128, 0.28); }
 html.admin-theme.dark .border-green-300 { border-color: rgba(74, 222, 128, 0.4); }
-html.admin-theme.dark .border-neutral-300 { border-color: #353e4d; }
 html.admin-theme.dark .border-orange-200 { border-color: rgba(251, 146, 60, 0.28); }
 html.admin-theme.dark .border-orange-300 { border-color: rgba(251, 146, 60, 0.4); }
 html.admin-theme.dark .border-panel-100 { border-color: rgba(123, 148, 194, 0.18); }
@@ -73,8 +71,6 @@ html.admin-theme.dark .text-green-600 { color: #4ade80; }
 html.admin-theme.dark .text-green-700 { color: #86efac; }
 html.admin-theme.dark .text-green-800 { color: #bbf7d0; }
 html.admin-theme.dark .text-green-900 { color: #bbf7d0; }
-html.admin-theme.dark .text-neutral-600 { color: #a7afba; }
-html.admin-theme.dark .text-neutral-700 { color: #c1c7d0; }
 html.admin-theme.dark .text-orange-500 { color: #fb923c; }
 html.admin-theme.dark .text-orange-600 { color: #fb923c; }
 html.admin-theme.dark .text-orange-700 { color: #fdba74; }
@@ -130,7 +126,6 @@ html.admin-theme.dark .hover\:bg-gray-50:hover { background-color: #1b212b; }
 html.admin-theme.dark .hover\:bg-gray-800:hover { background-color: #1f2937; }
 html.admin-theme.dark .hover\:bg-green-600:hover { background-color: #16a34a; }
 html.admin-theme.dark .hover\:bg-green-700:hover { background-color: #15803d; }
-html.admin-theme.dark .hover\:bg-neutral-50:hover { background-color: #1b212b; }
 html.admin-theme.dark .hover\:bg-orange-50:hover { background-color: rgba(251, 146, 60, 0.1); }
 html.admin-theme.dark .hover\:bg-orange-800:hover { background-color: #9a3412; }
 html.admin-theme.dark .hover\:bg-panel-100:hover { background-color: rgba(123, 148, 194, 0.16); }

@@ -1,192 +1,106 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { useCommittees } from '@/hooks/useCommittees';
-import { prefPosition, prefRequired } from '@/lib/committeePrefs';
+import { fieldProblems } from '@/lib/requiredFields';
 import type { FormQuestion } from '@/hooks/useFormSettings';
 
 interface DynamicFormStepProps {
-  step: number;
   stepTitle: string;
   stepSubtitle?: string;
   questions: FormQuestion[];       // all questions for this step (visible + hidden)
   formData: Record<string, any>;
   handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
-  photoFile?: File | null;
-  updatePhotoFile?: (file: File | null) => void;
   nextStep: () => void;
   prevStep: () => void;
   isFirst?: boolean;
-  isLast?: boolean;
 }
 
-// ── Committee Select Widget ──────────────────────────────────────────────────
-const CommitteeSelectField: React.FC<{
-  q: FormQuestion;
-  value: string;
-  handleChange: DynamicFormStepProps['handleChange'];
-  exclude: string[];
-  committees: ReturnType<typeof useCommittees>['committees'];
-  loading: boolean;
-}> = ({ q, value, handleChange, exclude, committees, loading }) => {
-  const available = committees.filter(c => c.name === value || !exclude.includes(c.name));
+const fieldCls = (problem?: string) =>
+  `w-full rounded-lg border px-4 py-3 text-base focus:border-transparent focus:outline-none focus:ring-2 focus:ring-diplomatic-300 ${problem ? 'border-red-600' : 'border-neutral-300'}`;
 
-  return (
-    <div>
-      <label htmlFor={q.name} className="block text-sm font-medium text-neutral-700 mb-1">
-        {q.label} {q.required && <span className="text-red-500">*</span>}
-      </label>
-      {loading ? (
-        <div className="h-12 bg-neutral-100 animate-pulse rounded-lg" />
-      ) : (
-        <select
-          id={q.name} name={q.name} value={value} onChange={handleChange}
-          required={q.required}
-          className="w-full px-4 py-3 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-diplomatic-300 focus:border-transparent transition-all"
-        >
-          <option value="">{q.placeholder ?? `Select ${q.label.toLowerCase()}`}</option>
-          {available.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
-        </select>
-      )}
-      {q.helpText && <p className="text-xs text-neutral-500 mt-1">{q.helpText}</p>}
-    </div>
-  );
-};
-
-// ── Photo Upload Widget ──────────────────────────────────────────────────────
-const PhotoUploadField: React.FC<{
-  q: FormQuestion;
-  photoFile: File | null | undefined;
-  updatePhotoFile: ((f: File | null) => void) | undefined;
-}> = ({ q, photoFile, updatePhotoFile }) => (
-  <div>
-    <label className="block text-sm font-medium text-neutral-700 mb-1">
-      {q.label} {q.required && <span className="text-red-500">*</span>}
-    </label>
-    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-neutral-300 rounded-lg cursor-pointer hover:bg-neutral-50 transition-colors">
-      <div className="flex flex-col items-center justify-center gap-1 text-neutral-500">
-        {photoFile
-          ? <p className="text-sm font-medium text-green-600">{photoFile.name}</p>
-          : <>
-              <svg className="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <p className="text-sm">Click to upload photo</p>
-            </>
-        }
-      </div>
-      <input type="file" accept="image/*" className="hidden"
-        onChange={e => updatePhotoFile?.(e.target.files?.[0] ?? null)} />
-    </label>
-    {q.helpText && <p className="text-xs text-neutral-500 mt-1">{q.helpText}</p>}
-  </div>
-);
-
-// ── Single Field Renderer ────────────────────────────────────────────────────
+/** One question: label, control, help text and the problem beside it. */
 const FormField: React.FC<{
   q: FormQuestion;
-  formData: Record<string, any>;
+  value: string;
+  problem?: string;
   handleChange: DynamicFormStepProps['handleChange'];
-  photoFile?: File | null;
-  updatePhotoFile?: (f: File | null) => void;
-  excludeCommittees: string[];
-  committeeList: ReturnType<typeof useCommittees>;
-}> = ({ q, formData, handleChange, photoFile, updatePhotoFile, excludeCommittees, committeeList }) => {
-  if (!q.visible) return null;
-
-  const sharedCls = 'w-full px-4 py-3 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-diplomatic-300 focus:border-transparent transition-all';
-
-  if (q.widget === 'committee_select') {
-    return (
-      <CommitteeSelectField
-        q={q} value={formData[q.name] ?? ''}
-        handleChange={handleChange} exclude={excludeCommittees}
-        committees={committeeList.committees} loading={committeeList.loading}
-      />
-    );
-  }
-
-  if (q.widget === 'photo_upload') {
-    return null; // photo upload removed — not required for applications
-  }
-
+  committees: ReturnType<typeof useCommittees>;
+  exclude: string[];
+}> = ({ q, value, problem, handleChange, committees, exclude }) => {
+  const isCommittee = q.widget === 'committee_select';
+  const described = [q.helpText ? `${q.name}-help` : '', problem ? `${q.name}-problem` : ''].filter(Boolean).join(' ') || undefined;
+  const shared = {
+    id: q.name, name: q.name, value, onChange: handleChange, required: q.required,
+    'aria-invalid': !!problem, 'aria-describedby': described,
+  };
+  const options = isCommittee
+    ? committees.committees.filter(c => c.name === value || !exclude.includes(c.name)).map(c => c.name)
+    : q.options ?? [];
   return (
     <div>
-      <label htmlFor={q.name} className="block text-sm font-medium text-neutral-700 mb-1">
+      <label htmlFor={q.name} className="mb-1 block text-sm font-medium text-neutral-700">
         {q.label}
-        {q.required && <span className="text-red-500"> *</span>}
-        {!q.required && <span className="text-neutral-400 text-xs font-normal ml-1">(Optional)</span>}
+        {q.required ? <span className="text-red-600"> *</span> : <span className="ml-1 text-xs font-normal text-neutral-500">(Optional)</span>}
       </label>
-
-      {q.type === 'textarea' ? (
-        <textarea
-          id={q.name} name={q.name}
-          value={formData[q.name] ?? ''} onChange={handleChange}
-          rows={4} required={q.required}
-          placeholder={q.placeholder ?? ''}
-          className={`${sharedCls} resize-none`}
-        />
-      ) : q.type === 'select' ? (
-        <select
-          id={q.name} name={q.name}
-          value={formData[q.name] ?? ''} onChange={handleChange}
-          required={q.required}
-          className={sharedCls}
-        >
+      {isCommittee && committees.loading ? (
+        <div className="h-12 animate-pulse rounded-lg bg-neutral-100" />
+      ) : isCommittee || q.type === 'select' ? (
+        <select {...shared} className={fieldCls(problem)}>
           <option value="">{q.placeholder ?? `Select ${q.label.toLowerCase()}`}</option>
-          {(q.options ?? []).map(opt => <option key={opt} value={opt.toLowerCase().replace(/\s+/g, '-') === opt ? opt : opt}>{opt}</option>)}
+          {options.map(o => <option key={o} value={o}>{o}</option>)}
         </select>
+      ) : q.type === 'textarea' ? (
+        <textarea {...shared} rows={5} placeholder={q.placeholder ?? ''} className={fieldCls(problem)} />
       ) : (
         <input
-          type={q.type} id={q.name} name={q.name}
-          value={formData[q.name] ?? ''} onChange={handleChange}
-          required={q.required} readOnly={q.readonly}
-          placeholder={q.placeholder ?? ''}
-          className={`${sharedCls} ${q.readonly ? 'bg-neutral-50 text-neutral-500 cursor-not-allowed' : ''}`}
+          {...shared} type={q.type} readOnly={q.readonly} placeholder={q.placeholder ?? ''}
+          className={`${fieldCls(problem)} ${q.readonly ? 'bg-neutral-50 text-neutral-600' : ''}`}
         />
       )}
-
-      {q.helpText && <p className="text-xs text-neutral-500 mt-1">{q.helpText}</p>}
+      {q.helpText && <p id={`${q.name}-help`} className="mt-1 text-sm text-neutral-600">{q.helpText}</p>}
+      {problem && <p id={`${q.name}-problem`} className="mt-1 text-sm font-medium text-red-700">{problem}</p>}
     </div>
   );
 };
 
-// ── Main Component ───────────────────────────────────────────────────────────
+/**
+ * One page of an application form. "Next Step" always works: when something is
+ * missing it stays on the page, says so beside each field and moves to the first one.
+ */
 const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
-  step, stepTitle, stepSubtitle, questions,
-  formData, handleChange, photoFile, updatePhotoFile,
-  nextStep, prevStep, isFirst = false,
+  stepTitle, stepSubtitle, questions, formData, handleChange, nextStep, prevStep, isFirst = false,
 }) => {
-  const committeeList = useCommittees({ fallback: false });
-  const committeeCount = committeeList.committees.length;
-  const hasCommitteeQs = questions.some(q => q.visible && q.widget === 'committee_select');
-  // Preferences beyond the number of committees are not asked (see lib/committeePrefs.ts).
-  const visible = questions
-    .filter(q => q.visible && (q.widget !== 'committee_select' || committeeList.loading || prefPosition(q.name) === 0 || prefRequired(q.name, committeeCount)))
+  const committees = useCommittees({ fallback: false });
+  const committeeCount = committees.committees.length;
+  const [tried, setTried] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+
+  const asked = questions
+    .filter(q => q.visible && q.widget !== 'photo_upload') // photos are not part of the application
     .sort((a, b) => a.order - b.order);
+  const committeeQs = asked.filter(q => q.widget === 'committee_select');
+  // Never ask for more preferences than there are committees (see lib/committeePrefs.ts).
+  const visible = asked.filter(q => q.widget !== 'committee_select' || committees.loading || committeeQs.indexOf(q) < committeeCount);
+  const chosen = committeeQs.map(q => formData[q.name]).filter(Boolean);
+  const noCommittees = committeeQs.length > 0 && !committees.loading && committeeCount === 0;
 
-  // For committee_select deduplication
-  const selectedCommittees = [
-    formData.committee_preference1,
-    formData.committee_preference2,
-    formData.committee_preference3,
-  ].filter(Boolean);
+  const problems = fieldProblems(visible.filter(q => q.required), formData);
+  const shown = tried ? problems : {};
+  const count = Object.keys(shown).length;
 
-  const isValid = () =>
-    !(hasCommitteeQs && (committeeList.loading || committeeCount === 0)) &&
-    visible
-      .filter(q => q.required && q.widget !== 'photo_upload')
-      .every(q => {
-        const val = formData[q.name];
-        if (typeof val === 'boolean') return true;
-        return val !== undefined && val !== null && String(val).trim() !== '' && val !== 'Not Selected';
-      });
+  const next = () => {
+    const first = Object.keys(problems)[0];
+    if (!first) { nextStep(); return; }
+    setTried(true);
+    card.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+  };
 
   return (
-    <div className="bg-white rounded-xl shadow-elegant p-8 border border-neutral-100">
-      <h2 className="text-2xl font-display font-semibold mb-2">{stepTitle}</h2>
-      {stepSubtitle && <p className="text-neutral-600 mb-6">{stepSubtitle}</p>}
+    <div ref={card} className="rounded-xl border border-neutral-200 bg-white p-5 shadow-elegant sm:p-8">
+      <h2 className="mb-2 font-display text-2xl font-semibold">{stepTitle}</h2>
+      {stepSubtitle && <p className="mb-6 text-neutral-600">{stepSubtitle}</p>}
 
-      {hasCommitteeQs && !committeeList.loading && committeeCount === 0 && (
+      {noCommittees && (
         <p role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           Committees have not been announced yet. Please check back soon.
         </p>
@@ -194,22 +108,24 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
       <div className="space-y-6">
         {visible.map(q => (
           <FormField
-            key={q.id} q={q} formData={formData} handleChange={handleChange} committeeList={committeeList}
-            photoFile={photoFile} updatePhotoFile={updatePhotoFile}
-            excludeCommittees={selectedCommittees.filter(v => v !== formData[q.name])}
+            key={q.id} q={q} value={formData[q.name] ?? ''} problem={shown[q.name]} handleChange={handleChange}
+            committees={committees} exclude={chosen.filter(v => v !== formData[q.name])}
           />
         ))}
       </div>
 
-      <div className="mt-8 flex justify-between">
+      <p aria-live="polite" className="mt-6 text-sm font-medium text-red-700 empty:hidden">
+        {count > 0 ? `${count} ${count === 1 ? 'answer still needs' : 'answers still need'} your attention.` : ''}
+      </p>
+      <div className="mt-6 flex justify-between">
         {!isFirst ? (
           <button type="button" onClick={prevStep}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:border-gray-400 hover:shadow-md">
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50">
             <ArrowLeft size={16} /> Back
           </button>
         ) : <div />}
-        <button type="button" onClick={nextStep} disabled={!isValid()}
-          className={`btn-primary flex items-center gap-2 ${!isValid() ? 'opacity-50 cursor-not-allowed' : 'hover:bg-diplomatic-700'}`}>
+        <button type="button" onClick={next} disabled={noCommittees || (committeeQs.length > 0 && committees.loading)}
+          className="btn-primary min-h-[44px]">
           Next Step <ArrowRight size={16} />
         </button>
       </div>

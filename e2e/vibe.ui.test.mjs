@@ -72,6 +72,7 @@ test('captain creates an account on the apply page and applies as a team', async
   await page.getByLabel(/Why does this problem matter/).fill('Buses are often late');
   await page.getByLabel(/What skills does your team bring/).fill('Code and design');
   await page.getByLabel('Some of us do').check();
+  await page.getByLabel(/I am 16 or older/).check();
   await page.getByRole('button', { name: 'Send application' }).click();
   await page.getByText('Under review').waitFor({ timeout: 15000 });
   S.code = (await page.locator('[aria-label^="Team code"]').first().innerText()).trim();
@@ -87,6 +88,7 @@ test('teammate signs up and joins with the code (lower-case, spaces)', async () 
   await page.getByLabel('Team code').fill(` ${S.code.toLowerCase().slice(0, 3)} ${S.code.toLowerCase().slice(3)} `);
   await page.getByLabel('Phone').fill('+998 90 444 55 66');
   await page.getByLabel(/School/).fill('School 21');
+  await page.getByLabel(/I am 16 or older/).check();
   await page.getByRole('button', { name: 'Join the team' }).click();
   await page.getByText('Route Finders').first().waitFor({ timeout: 15000 });
   await page.getByText('Kamola Captain').waitFor();
@@ -101,9 +103,9 @@ test('reviewer finds the team, reads it and accepts', async () => {
   await page.getByText('timur@test.local').waitFor();
   // Owner-only tools are not shown to reviewers.
   assert.equal(await page.getByRole('button', { name: /Export|CSV/i }).count(), 0, 'CSV export is owner-only');
-  assert.equal(await page.getByRole('button', { name: /Email|Send decision/i }).count(), 0, 'decision emails are owner-only');
-  await page.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Back to pending' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /Email their results|Send decision/i }).count(), 0, 'decision emails are owner-only');
+  await page.getByRole('dialog').getByRole('button', { name: /^Accept/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Undo' }).waitFor();
   await settle(page, 600);
   assert.equal(sql(`SELECT status FROM program_applications WHERE team_name = 'Route Finders'`), 'accepted');
   await shot(page, 'vibe-05-accepted');

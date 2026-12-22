@@ -1,8 +1,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
-import { CustomButton } from '@/components/ui/custom-button';
+import ApplyButton from '@/components/ApplyButton';
 import { SeasonData } from '@/data/seasonsData';
 import { useContent, useFill, rich } from '@/content/store';
 
@@ -37,10 +36,7 @@ const CallToAction: React.FC<CallToActionProps> = ({ selectedSeason }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.4 }}
           >
-            <CustomButton variant="accent" size="lg" to="/register">
-              <Sparkles className="mr-2 h-5 w-5" />
-              {text.cta_button}
-            </CustomButton>
+            <ApplyButton variant="accent" size="lg" label={text.cta_button} />
           </motion.div>
         </motion.div>
       </motion.section>

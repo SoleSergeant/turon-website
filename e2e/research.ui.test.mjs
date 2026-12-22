@@ -43,6 +43,9 @@ test('student creates an account and applies alone (no team name, no code)', asy
   await page.getByLabel(/What question or topic/).fill('How much water does cotton farming use in Fergana?');
   await page.getByLabel(/Why does it interest you/).fill('My family farms cotton.');
   await page.getByRole('button', { name: 'Send application' }).click();
+  await page.getByText(/confirm the age and parent/).waitFor();
+  await page.getByLabel(/I am 16 or older/).check();
+  await page.getByRole('button', { name: 'Send application' }).click();
   await page.getByText('Under review').waitFor({ timeout: 15000 });
   assert.equal(await page.locator('[aria-label^="Team code"]').count(), 0);
   await shot(page, 'research-02-applied');
@@ -65,8 +68,8 @@ test('Vibe staff cannot see Research applications; Research reviewer rejects', a
   await page.getByRole('button', { name: /Sabina Student/ }).click();
   await page.getByText('the canals are drying').waitFor();
   await page.getByRole('dialog').getByLabel(/Internal note/).fill('Good topic, too broad for now.');
-  await page.getByRole('dialog').getByRole('button', { name: 'Reject', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Back to pending' }).waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: /^Reject/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Undo' }).waitFor();
   assert.equal(sql(`SELECT status FROM program_applications WHERE project = 'research'`), 'rejected');
   noProblems(ctx);
 });

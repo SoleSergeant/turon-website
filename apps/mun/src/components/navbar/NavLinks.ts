@@ -1,14 +1,16 @@
 import { usePastSeasons } from '@/content/seasons';
 import { usePublicPages } from '@/hooks/usePublicPages';
+import { useContent } from '@/content/store';
 
 export const navLinks = [
   { name: 'Home', path: '/' },
   { name: 'About', path: '/about' },
   {
-    name: 'Event Updates',
-    path: '/event-updates',
+    name: 'Conference',
+    path: '/committees',
     hasDropdown: true,
     dropdownItems: [
+      { name: 'Updates', path: '/event-updates' },
       { name: 'Committees', path: '/committees' },
       { name: 'Schedule', path: '/schedule' },
       { name: 'Resources', path: '/resources' },
@@ -25,10 +27,12 @@ export const navLinks = [
 export function useNavLinks() {
   const seasons = usePastSeasons();
   const pages = usePublicPages();
+  const { updates_items } = useContent('pages');
   // Pages that have nothing public yet stay out of the menu.
   const hidden = new Set<string>([
     ...(pages.schedule ? [] : ['/schedule']),
     ...(pages.awards ? [] : ['/awards']),
+    ...(updates_items?.length ? [] : ['/event-updates']),
   ]);
   return navLinks
     .filter(link => !hidden.has(link.path))

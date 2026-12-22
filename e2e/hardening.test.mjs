@@ -203,3 +203,34 @@ test('once two-step is on, a password alone gives no admin access; the code does
   assert.ok((await b.rpc('add_admin_membership', { p_email: 'x@test.local', p_full_name: 'X', p_project: 'vibe', p_role: 'desk' })).error);
   assert.ok((await b.rpc('my_memberships')).data.length > 0, 'the panel can still see that a code is needed');
 });
+
+// ── Position papers and program emails ─────────────────────────────────
+test('a delegate cannot grade a paper, and cannot change or delete it once graded', async () => {
+  const app = sql(`SELECT id FROM applications WHERE email = '${T('delegate1')}' LIMIT 1`);
+  assert.ok(app, 'fixture: delegate1 has an application');
+  sqlRaw(`DELETE FROM position_papers WHERE application_id = '${app}'`);
+  const committee = sql('SELECT id FROM committees LIMIT 1');
+  const me = await as(T('delegate1'));
+  const ins = await me.from('position_papers').insert({ application_id: app, committee_id: committee, title: 'Mine', score: 100, chair_feedback: 'Great', status: 'approved' }).select('id').single();
+  assert.ifError(ins.error);
+  const row = () => sql(`SELECT title || '|' || coalesce(score::text, '-') || '|' || coalesce(chair_feedback, '-') || '|' || status FROM position_papers WHERE id = '${ins.data.id}'`);
+  assert.equal(row(), 'Mine|-|-|submitted');
+  assert.ifError((await me.from('position_papers').update({ title: 'Mine, v2' }).eq('id', ins.data.id)).error);
+  assert.ifError((await (await as(T('owner'))).from('position_papers').update({ score: 60, chair_feedback: 'Fine' }).eq('id', ins.data.id)).error);
+  assert.match((await me.from('position_papers').update({ title: 'Swapped' }).eq('id', ins.data.id)).error?.message ?? '', /reviewed/);
+  assert.match((await me.from('position_papers').delete().eq('id', ins.data.id)).error?.message ?? '', /reviewed/);
+  assert.equal(row(), 'Mine, v2|60|Fine|submitted');
+});
+
+test('a program application uses the account email, whatever was typed', () => {
+  assert.equal(sql(`SELECT program_clean_profile('{"full_name":"A B","email":"someone@else.test"}'::jsonb, 'Me@Test.local') ->> 'email'`), 'me@test.local');
+});
+
+test('a delegate submits an uploaded paper by its path, but not a path from another application', async () => {
+  const me = await as(T('delegate1'));
+  sqlRaw(`DELETE FROM position_papers WHERE application_id = '${F.app1}'`);
+  const paper = (file_url) => me.from('position_papers').insert({ application_id: F.app1, committee_id: F.committee, file_url, status: 'submitted' });
+  assert.ok((await paper(`position_papers/${F.app2}_1.pdf`)).error, "someone else's file");
+  assert.ok((await paper('javascript:alert(1)')).error, 'not a file');
+  assert.ifError((await paper(`position_papers/${F.app1}_1.pdf`)).error);
+});

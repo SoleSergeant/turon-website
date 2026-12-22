@@ -55,7 +55,7 @@ const OpenRole = ({ r, onOpen, branch }: { r: TeamRole; onOpen: (r: TeamRole) =>
   >
     {branch && <span aria-hidden className="absolute -left-[18px] -top-3 h-[calc(50%+12px)] w-3 rounded-bl-md border-b-2 border-l-2 border-[#DCE3F3]" />}
     <span className="text-[15px] font-bold leading-snug">{r.name}</span>
-    <span className="col-start-1 text-[13px] font-medium opacity-90">Open role</span>
+    <span className="col-start-1 text-[13px] font-medium">Open role</span>
     <ArrowRight aria-hidden className="col-start-2 row-span-2 row-start-1 h-5 w-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
   </button>
 );

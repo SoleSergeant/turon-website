@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useCommittees } from '@/hooks/useCommittees';
-import { preferencesProblem } from '@/lib/committeePrefs';
+import { consentNote } from '@/lib/consent';
 import { motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -21,7 +20,6 @@ const Registration = () => {
   const { user } = useAuth();
   const { settings: formSettings, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('delegate');
   const [step, setStep] = useState(1);
-  const { committees, loading: committeesLoading } = useCommittees({ fallback: false });
 
   // Past delegate → welcome note and returning discount. The server applies
   // the same rule when the application is saved (059), so this is display only.
@@ -35,7 +33,6 @@ const Registration = () => {
   }, [user?.id]);
   const returningDiscount = pastDelegate ? (formSettings?.returning_discount ?? 0) : 0;
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [alreadyApplied, setAlreadyApplied] = useState(false);
   const [checkingApplication, setCheckingApplication] = useState(true);
 
@@ -80,6 +77,7 @@ const Registration = () => {
     ieltsScore: '',
     satScore: '',
     agreeToTerms: false,
+    guardianConsent: false,
   });
 
   // Autosave the form to localStorage so applicants can resume after a refresh.
@@ -120,11 +118,12 @@ const Registration = () => {
       ieltsScore: '7.5',
       satScore: '1450',
       agreeToTerms: true,
+      guardianConsent: true,
     });
     setStep(5); // Skip directly to file upload step
     toast({
       title: "Test Data Loaded",
-      description: "Skipped to step 5 for file upload testing.",
+      description: "Skipped to step 5.",
     });
   };
 
@@ -216,89 +215,11 @@ const Registration = () => {
     };
   };
 
-  const nextStep = () => {
-    // Validate current step before proceeding
-    if (step === 1) {
-      if (!formData.fullName || !formData.email || !formData.telegramUsername || !formData.institution || !formData.dateOfBirth || !formData.countryAndCity) {
-        toast({
-          title: "Missing Information",
-          description: "Please fill in all required fields",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    if (step === 2) {
-      if (!formData.experience) {
-        toast({
-          title: "Missing Experience",
-          description: "Please select your MUN experience level",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    if (step === 3) {
-      const problem = committeesLoading ? 'Committees are still loading.' : preferencesProblem(formData, committees.length);
-      if (problem) {
-        toast({
-          title: "Missing Committees",
-          description: problem,
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    if (step === 4) {
-      if (!formData.issueInterest) {
-        toast({
-          title: "Essay Required",
-          description: "Please complete the essay question",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    if (step === 5) {
-      if (formData.feeAgreement !== 'Yes' || !formData.finalConfirmation || !formData.agreeToTerms) {
-        toast({
-          title: "Missing Confirmation",
-          description: "Please agree to the fee and terms to proceed",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    setStep(step + 1);
-  };
+  // Each page checks its own answers (DynamicFormStep, AdditionalInfoStep).
+  const nextStep = () => setStep(step + 1);
 
   const prevStep = () => {
     setStep(step - 1);
-  };
-
-  const uploadFile = async (file: File, folder: string): Promise<string | null> => {
-    try {
-      const fileExt = (file.name.split('.').pop() || '').toLowerCase();
-      const fileName = `${crypto.randomUUID()}.${fileExt}`;
-      const filePath = `${folder}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('applications')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      // The bucket is private: keep the path, staff get a short-lived link (lib/privateFile.ts).
-      return filePath;
-    } catch (error) {
-      console.error(`Upload failed for ${folder}:`, error);
-      return null;
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -310,13 +231,6 @@ const Registration = () => {
     setIsSubmitting(true);
 
     try {
-      // Upload files
-      let photoUrl = null;
-
-      if (photoFile) {
-        photoUrl = await uploadFile(photoFile, 'photos');
-      }
-
       // Calculate final fee
       const fee = calculateFee();
 
@@ -359,7 +273,7 @@ const Registration = () => {
           // column defaults aren't reliably set in production.
           status: 'pending',
           payment_status: 'pending',
-          photo_url: photoUrl,
+          photo_url: null,
           ielts_certificate_url: null,
           sat_certificate_url: null,
           certificate_url: null,
@@ -372,7 +286,7 @@ Previous MUNs: ${formData.previousMUNs || 'N/A'}
 Telegram: ${formData.telegramUsername}
 Phone: ${formData.phone}
 Country/City: ${formData.countryAndCity}
-Photo URL: ${photoUrl || 'N/A'}
+${consentNote(formData.guardianConsent, formData.dateOfBirth)}
           `.trim(),
         } as any)
         .select();
@@ -384,17 +298,11 @@ Photo URL: ${photoUrl || 'N/A'}
 
       toast({
         title: "Application Submitted!",
-        description: "Your registration has been submitted successfully. Check your email for further instructions.",
+        description: "We have your application. You can follow it on your dashboard.",
       });
 
       // Move to confirmation step
       setStep(6);
-
-      // Redirect to dashboard after 5 seconds
-      setTimeout(() => {
-        navigate('/dashboard');
-      }, 5000);
-
     } catch (error: any) {
       console.error('Error submitting application:', error);
       toast({
@@ -450,10 +358,10 @@ Photo URL: ${photoUrl || 'N/A'}
         <Navbar />
         <main className="flex-grow pt-20 pb-12 flex items-center justify-center">
           <div className="text-center max-w-lg mx-auto px-6">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <AlertCircle className="w-8 h-8 text-red-500" />
+            <div className="w-16 h-16 bg-diplomatic-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <AlertCircle className="w-8 h-8 text-diplomatic-600" />
             </div>
-            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Applications Closed</h2>
+            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Applications are not open</h2>
             <p className="text-neutral-600 mb-6">
               {closedReason ?? 'Delegate applications are not currently open.'}
             </p>
@@ -508,8 +416,6 @@ Photo URL: ${photoUrl || 'N/A'}
           nextStep={nextStep}
           prevStep={prevStep}
           handleSubmit={handleSubmit}
-          photoFile={photoFile}
-          updatePhotoFile={setPhotoFile}
           stepLabels={formSettings?.step_labels}
           formQuestions={formSettings?.form_questions}
         />

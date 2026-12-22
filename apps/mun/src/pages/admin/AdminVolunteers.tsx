@@ -152,7 +152,7 @@ const AdminVolunteers: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 bg-gray-50 rounded-lg p-1 border border-gray-200">
+          <div className="flex flex-wrap items-center gap-1.5 bg-gray-50 rounded-lg p-1 border border-gray-200">
             <Filter size={14} className="text-gray-400 ml-1.5" />
             {STATUSES.map(s => (
               <button key={s} onClick={() => setStatusFilter(s)}

@@ -7,6 +7,7 @@ import { type EventData } from '@/lib/debateEvent';
 import DebateResults from '@/components/admin/DebateResults';
 import { useContent } from '@/content/store';
 import { youtubeId, youtubeEmbedUrl } from '@/lib/youtube';
+import { debateInfo } from '@/lib/debateInfo';
 import DebateLayout, { useDebateRegistrationOpen, focusRing, primaryButton, headingCls } from './DebateLayout';
 import { useDebatePath } from './paths';
 
@@ -58,6 +59,7 @@ function VideoFacade({ id, title }: { id: string; title: string }) {
 export default function DebateLanding() {
   const d = useContent('debate');
   const { open, deadline } = useDebateRegistrationOpen();
+  const { telegram_url } = useContent('general');
   const videoId = youtubeId(d.video_url);
   const path = useDebatePath();
 
@@ -153,7 +155,10 @@ export default function DebateLanding() {
                 )}
               </>
             ) : (
-              <p role="status" className="max-w-md rounded-xl border border-slate-200 bg-white px-5 py-4 text-center text-slate-700 shadow-sm">{d.closed_message}</p>
+              <>
+                <p role="status" className="max-w-md rounded-xl border border-slate-200 bg-white px-5 py-4 text-center text-slate-700 shadow-sm">{d.closed_message}</p>
+                <a href={telegram_url} target="_blank" rel="noopener noreferrer" className={`${primaryButton} px-8 py-4 text-lg`}>Get notified on Telegram</a>
+              </>
             )}
           </div>
         </div>
@@ -171,7 +176,7 @@ export default function DebateLanding() {
       {d.info.length > 0 && (
         <section aria-label="Key details" className="bg-debate-blue text-white">
           <dl className="container mx-auto grid grid-cols-2 divide-white/15 px-4 md:grid-cols-4 md:divide-x">
-            {d.info.map(item => (
+            {debateInfo(d.info).map(item => (
               <div key={item.label} className="px-3 py-7 text-center sm:py-8">
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">{item.label}</dt>
                 <dd className={`${headingCls} mt-1.5 text-lg sm:text-xl`}>{item.value}</dd>

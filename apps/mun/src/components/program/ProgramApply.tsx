@@ -7,6 +7,8 @@ import {
   errorMessage,
 } from '@/lib/program';
 import { APPLICANT_STATUS, formatWhen, missingAnswers, normaliseCode, roundState, visibleAnswers, visibleQuestions } from '@/lib/programRules';
+import GuardianConsent from '@/components/GuardianConsent';
+import { CONSENT_PROBLEM, consentMissing } from '@/lib/consent';
 import ProgramSignIn from './ProgramSignIn';
 import type { ApplyTheme } from './theme';
 
@@ -40,7 +42,7 @@ const STATUS_TONE: Record<ProgramStatus, string> = {
 
 const emptyProfile = (name = '', email = ''): Profile => ({ full_name: name, email, phone: '', telegram: '', school: '', grade: '', city: '' });
 const profileOf = (m: ProgramMember | undefined, fallbackEmail: string): Profile => ({
-  full_name: m?.full_name ?? '', email: m?.email || fallbackEmail, phone: m?.phone ?? '', telegram: m?.telegram ?? '',
+  full_name: m?.full_name ?? '', email: fallbackEmail || m?.email || '', phone: m?.phone ?? '', telegram: m?.telegram ?? '',
   school: m?.school ?? '', grade: m?.grade ?? '', city: m?.city ?? '',
 });
 const trimProfile = (p: Profile): Profile => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, (v ?? '').trim()])) as unknown as Profile;
@@ -142,11 +144,12 @@ function ClosedCard({ t, round, state, updatesUrl, onSignIn }: {
 // ── Form pieces ─────────────────────────────────────────────────────────
 
 function ProfileFields({ t, value, onChange, schoolLabel }: { t: ApplyTheme; value: Profile; onChange: (p: Profile) => void; schoolLabel: string }) {
-  const field = (key: keyof Profile, label: string, opts: { required?: boolean; type?: string; auto?: string; hint?: string; placeholder?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'] } = {}) => (
+  const field = (key: keyof Profile, label: string, opts: { required?: boolean; readOnly?: boolean; type?: string; auto?: string; hint?: string; placeholder?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'] } = {}) => (
     <label className="block text-sm">
       <span className={t.label}>{label}{opts.required && <span className={t.accentText}> *</span>}</span>
       <input
         required={opts.required}
+        readOnly={opts.readOnly}
         type={opts.type ?? 'text'}
         value={value[key]}
         onChange={e => onChange({ ...value, [key]: e.target.value })}
@@ -161,7 +164,7 @@ function ProfileFields({ t, value, onChange, schoolLabel }: { t: ApplyTheme; val
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {field('full_name', 'Full name', { required: true, auto: 'name' })}
-      {field('email', 'Email', { required: true, type: 'email', auto: 'email' })}
+      {field('email', 'Email', { readOnly: true, type: 'email', auto: 'email', hint: 'From your account' })}
       {field('phone', 'Phone', { required: true, type: 'tel', auto: 'tel', placeholder: '+998 90 123 45 67', inputMode: 'tel' })}
       {field('telegram', 'Telegram username', { placeholder: '@username' })}
       {field('school', schoolLabel, { required: true, auto: 'organization' })}
@@ -275,6 +278,7 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
   const [teamName, setTeamName] = useState('');
   const [answers, setAnswers] = useState<Record<string, string>>(() => prefill?.(round.questions) ?? {});
   const [code, setCode] = useState('');
+  const [consent, setConsent] = useState(false);
   const { busy, run, setError, errorBox } = useAction(t);
 
   const submit = async (e: React.FormEvent) => {
@@ -287,6 +291,7 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
       const missing = missingAnswers(round.questions, answers);
       if (missing.length) { setError(`Please answer: ${missing.join('; ')}`); return; }
     }
+    if (consentMissing(consent)) { setError(CONSENT_PROBLEM); return; }
     const ok = await run(() => mode === 'apply'
       ? applyToRound(round.id, teams ? teamName.trim() : null, visibleAnswers(round.questions, answers), trimProfile(profile))
       : joinTeam(normaliseCode(code), trimProfile(profile)));
@@ -344,6 +349,8 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
           </div>
         </section>
       )}
+
+      <GuardianConsent checked={consent} onChange={setConsent} className={`text-sm ${t.body}`} linkClass={t.link} />
 
       {errorBox}
       <button type="submit" disabled={busy} className={`${t.primary} w-full sm:w-auto`}>

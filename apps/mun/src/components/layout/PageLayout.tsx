@@ -17,7 +17,7 @@ const PageLayout: React.FC<PageLayoutProps> = ({
     <div className="min-h-screen flex flex-col">
       <Navbar />
       
-      <main className="flex-grow">
+      <main className="flex-grow bg-white">
         <div className="min-h-[calc(100vh-64px-80px)]">
           {children}
         </div>

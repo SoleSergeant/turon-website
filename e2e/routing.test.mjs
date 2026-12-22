@@ -10,7 +10,7 @@ import { resolve } from './vercel-sim.mjs';
 const STRICT = /^default-src 'self'; script-src 'self'/;
 // The React app's policy: enforced (it was report-only until 2026-11-30). Supabase is the local
 // proxy here (vercel-sim swaps in api.turon.test for the live project's host).
-const APP = /^default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-[^']+'; .*connect-src 'self' https:\/\/api\.turon\.test wss:\/\/api\.turon\.test .*object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'$/;
+const APP = /^default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-[^']+'; .*connect-src 'self' https:\/\/api\.turon\.test wss:\/\/api\.turon\.test; .*object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'$/;
 const served = (r) => r.file && r.file.split('/dist')[1];
 
 const cases = [

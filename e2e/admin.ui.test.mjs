@@ -151,7 +151,7 @@ test('View as: owner previews a Vibe reviewer; decisions are not saved; exit ret
   // Same pages as a real reviewer: owner-only buttons are gone.
   assert.equal(await page.getByRole('button', { name: /Export|CSV/i }).count(), 0);
   await page.getByRole('button', { name: /Bus Busters/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Accept/ }).click();
   await toast(page, 'Preview: not saved');
   assert.equal(sql(`SELECT status FROM program_applications WHERE id = '${F.vibeApp}'`), 'pending', 'nothing reached the database');
   await shot(page, 'admin-viewas-blocked');
@@ -177,8 +177,8 @@ test('a real decision updates Today and the menu counts without a reload', async
   await settle(page, 800);
   assert.match(await vibeCount(), new RegExp(`${before}`));
   await page.getByRole('button', { name: /Bus Busters/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Back to pending' }).waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: /^Accept/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Undo' }).waitFor();
   assert.equal(sql(`SELECT status FROM program_applications WHERE id = '${F.vibeApp}'`), 'accepted');
   await page.waitForFunction((n) => {
     const a = [...document.querySelectorAll('nav[aria-label="Admin menu"] a')].find((x) => x.textContent?.startsWith('Applications'));

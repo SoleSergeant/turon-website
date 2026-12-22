@@ -4,6 +4,8 @@ import { CheckCircle2, Clock, XCircle, Hourglass, Loader2, Pencil, LogOut, Users
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useContent } from '@/content/store';
+import GuardianConsent from '@/components/GuardianConsent';
+import { CONSENT_PROBLEM, consentMissing } from '@/lib/consent';
 import DebateLayout, { useDebateRegistrationOpen, inputCls, primaryButton, focusRing, headingCls } from './DebateLayout';
 import { useDebatePath } from './paths';
 import { useSideStats } from './sides';
@@ -77,6 +79,7 @@ export default function DebateRegister() {
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const sideStats = useSideStats();
@@ -114,6 +117,7 @@ export default function DebateRegister() {
     if (sideStats.sides.length > 0 && !form.preferred_side) { setError('Please choose the side you would like to be on.'); return; }
     if (!form.motivation?.trim()) { setError('Please tell us why you want to join.'); return; }
     if (!form.agreed_to_rules) { setError('Please agree to the rules to continue.'); return; }
+    if (!existing && consentMissing(guardianConsent, form.date_of_birth)) { setError(CONSENT_PROBLEM); return; }
     setError(null);
     setSaving(true);
     const payload = {
@@ -391,6 +395,10 @@ export default function DebateRegister() {
             />
             <span>{d.rules_label} <span className="text-debate-maroon">*</span></span>
           </label>
+
+          {!existing && (
+            <GuardianConsent dateOfBirth={form.date_of_birth} checked={guardianConsent} onChange={setGuardianConsent} className="text-sm text-slate-700" linkClass="font-medium text-debate-blue underline underline-offset-2" />
+          )}
 
           <div ref={errorRef} aria-live="polite">{error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}</div>
 
