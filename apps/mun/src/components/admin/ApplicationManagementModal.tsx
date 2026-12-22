@@ -1,6 +1,8 @@
 import React from 'react';
 import { isChairApplication } from '@/lib/applications';
 import { safeHref } from '@/lib/safeUrl';
+import { PrivateFileLink, PrivateImage } from '@/components/PrivateFile';
+import { hasFile } from '@/lib/storedPath';
 import {
   X,
   Mail,
@@ -140,9 +142,9 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
 
   const getUrlFromNotes = (label: string): string | null => {
     if (!application.notes) return null;
-    const regex = new RegExp(`${label}:?\\s*(https?:\\/\\/[^\\s\\n\\r]+)`, 'i');
+    const regex = new RegExp(`${label}:?[ \\t]*(\\S+)`, 'i');
     const match = application.notes.match(regex);
-    return match ? match[1].trim() : null;
+    return match && hasFile(match[1]) ? match[1] : null;
   };
 
   // Resolved values
@@ -491,16 +493,15 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                     {/* Photo */}
                     {photoUrl && (
                       <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                        <img src={photoUrl} alt="Applicant"
+                        <PrivateImage value={photoUrl} alt="Applicant"
                           className="w-12 h-12 rounded-lg object-cover border border-gray-200"
-                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                         />
                         <div className="flex-1">
                           <span className="text-xs font-semibold text-gray-700">Applicant Photo</span>
-                          <a href={photoUrl} target="_blank" rel="noopener noreferrer"
+                          <PrivateFileLink value={photoUrl}
                             className="block text-xs text-purple-600 hover:underline mt-0.5 flex items-center gap-1">
                             View Full Size <ExternalLink size={10} />
-                          </a>
+                          </PrivateFileLink>
                         </div>
                       </div>
                     )}
@@ -519,10 +520,10 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                             </span>
                           )}
                         </div>
-                        <a href={ieltsUrl} target="_blank" rel="noopener noreferrer"
+                        <PrivateFileLink value={ieltsUrl}
                           className="mt-2 inline-flex items-center gap-1 text-xs text-green-700 hover:underline font-medium">
                           <ExternalLink size={12} /> Open Document
-                        </a>
+                        </PrivateFileLink>
                       </div>
                     )}
 
@@ -540,10 +541,10 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                             </span>
                           )}
                         </div>
-                        <a href={satUrl} target="_blank" rel="noopener noreferrer"
+                        <PrivateFileLink value={satUrl}
                           className="mt-2 inline-flex items-center gap-1 text-xs text-panel-700 hover:underline font-medium">
                           <ExternalLink size={12} /> Open Document
-                        </a>
+                        </PrivateFileLink>
                       </div>
                     )}
 
@@ -554,10 +555,10 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                           <FileText size={16} className="text-gray-600" />
                           <span className="text-sm font-semibold text-gray-800">Certificate</span>
                         </div>
-                        <a href={certUrl} target="_blank" rel="noopener noreferrer"
+                        <PrivateFileLink value={certUrl}
                           className="mt-2 inline-flex items-center gap-1 text-xs text-gray-700 hover:underline font-medium">
                           <ExternalLink size={12} /> Open Document
-                        </a>
+                        </PrivateFileLink>
                       </div>
                     )}
                   </div>

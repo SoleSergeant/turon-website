@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
 import { getFlagUrl, useFlagOverrides } from '@/hooks/useFlagOverrides';
 import { getCurrentSeason } from '@/lib/season';
+import { PrivateFileLink } from '@/components/PrivateFile';
 
 interface PositionPaperRow {
   id?: string;
@@ -163,12 +164,11 @@ function MyCommittee() {
         .from('applications')
         .upload(path, file, { upsert: true });
       if (upErr) throw upErr;
-      const { data: { publicUrl } } = supabase.storage.from('applications').getPublicUrl(path);
       const payload: any = {
         id: (positionPaperRecord as any)?.id,
         application_id: (application as any).id,
         committee_id: (application as any).assigned_committee_id,
-        file_url: publicUrl,
+        file_url: path,
         status: 'submitted',
         submitted_at: new Date().toISOString(),
       };
@@ -282,7 +282,7 @@ function MyCommittee() {
                   <div className="flex flex-wrap items-center gap-3">
                     <CheckCircle className="h-5 w-5 text-desk-pass" aria-hidden />
                     <p className="flex-1 font-medium">Submitted{paper.submitted_at ? ` on ${new Date(paper.submitted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}.</p>
-                    <a href={paper.file_url} target="_blank" rel="noopener noreferrer" className="desk-btn-quiet"><FileText className="h-4 w-4" aria-hidden /> Open</a>
+                    <PrivateFileLink value={paper.file_url} className="desk-btn-quiet"><FileText className="h-4 w-4" aria-hidden /> Open</PrivateFileLink>
                     <label className="desk-btn-quiet cursor-pointer">
                       <Upload className="h-4 w-4" aria-hidden /> {uploading ? 'Uploading…' : 'Replace'}
                       <input type="file" accept={ACCEPT} className="sr-only" disabled={uploading} onChange={e => handlePaperUpload(e.target.files?.[0])} />

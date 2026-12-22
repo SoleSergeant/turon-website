@@ -58,9 +58,9 @@ const AdminAwards = () => {
     try {
       const ext = file.name.split('.').pop();
       const path = `awards/${award.id}.${ext}`;
-      const { error: upErr } = await supabase.storage.from('applications').upload(path, file, { upsert: true });
+      const { error: upErr } = await supabase.storage.from('committees').upload(path, file, { upsert: true });
       if (upErr) throw upErr;
-      const { data: { publicUrl } } = supabase.storage.from('applications').getPublicUrl(path);
+      const { data: { publicUrl } } = supabase.storage.from('committees').getPublicUrl(path);
       const bust = `${publicUrl}?t=${Date.now()}`;
       const { error } = await supabase.from('committee_awards')
         .update({ photo_url: bust }).eq('id', award.id);

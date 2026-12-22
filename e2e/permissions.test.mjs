@@ -28,9 +28,9 @@ before(async () => { Object.assign(F, await fixtures()); });
 
 // ── Who sees rows in each table ────────────────────────────────────────
 const SEES = {
-  applications: ['owner', 'mun.lead', 'mun.academics', 'mun.logistics', 'mun.desk', 'chair', 'delegate1'],
+  applications: ['owner', 'mun.lead', 'mun.academics', 'chair', 'delegate1'],
   contact_messages: ['owner', 'mun.lead', 'mun.academics'],
-  volunteer_applications: ['owner', 'mun.lead', 'mun.academics', 'mun.logistics', 'mun.desk', 'volunteer'],
+  volunteer_applications: ['owner', 'mun.lead', 'mun.academics', 'mun.logistics', 'volunteer'],
   debate_registrations: ['owner', 'debate.lead', 'debate.reviewer', 'debater1'],
   program_applications: ['owner', 'vibe.lead', 'vibe.reviewer', 'research.lead', 'research.reviewer'],
   program_members: ['owner', 'vibe.lead', 'vibe.reviewer', 'research.lead', 'research.reviewer', 'captain', 'mate1'],

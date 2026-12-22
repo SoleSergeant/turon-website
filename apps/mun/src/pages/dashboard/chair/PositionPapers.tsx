@@ -6,7 +6,9 @@ import { useOutletContext } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
-import { safeHref } from '@/lib/safeUrl';
+import { PrivateFileLink } from '@/components/PrivateFile';
+import { openPrivateFile } from '@/lib/privateFile';
+import { hasFile } from '@/lib/storedPath';
 interface PositionPapersProps {
   committees: any[];
   applications: any[];
@@ -55,9 +57,8 @@ export default function ChairPositionPapers() {
 
   const handleDownload = (paper: any) => {
     // Papers are uploaded files (PDF/DOC) — open the file directly.
-    const fileUrl = safeHref(paper.file_url);
-    if (fileUrl) {
-      window.open(fileUrl, '_blank', 'noopener,noreferrer');
+    if (hasFile(paper.file_url)) {
+      openPrivateFile(paper.file_url).catch(() => toast({ title: "Couldn't open the file", description: 'Reload the page and try again.', variant: 'destructive' }));
       return;
     }
     // Fallback for any legacy text-only papers
@@ -221,16 +222,13 @@ export default function ChairPositionPapers() {
                     </span>
                   </div>
 
-                  {safeHref(paper.file_url) ? (
-                    <a
-                      href={safeHref(paper.file_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
+                  {hasFile(paper.file_url) ? (
+                    <PrivateFileLink
+                      value={paper.file_url}
                       className="inline-flex items-center gap-2 mb-3 px-3 py-1.5 bg-[#FFB733]/10 border border-desk-gold text-desk-navy rounded-lg text-xs font-medium hover:bg-[#FFB733]/20 transition-colors"
                     >
                       <FileText className="w-3.5 h-3.5" /> Open uploaded document
-                    </a>
+                    </PrivateFileLink>
                   ) : (
                     <p className="text-desk-ink2 mb-3 line-clamp-3">{paper.content || 'No file uploaded yet.'}</p>
                   )}
@@ -316,15 +314,13 @@ export default function ChairPositionPapers() {
                       {statusLabel(selectedPaper.status)}
                     </span>
                   </div>
-                  {safeHref(selectedPaper.file_url) ? (
-                    <a
-                      href={safeHref(selectedPaper.file_url)}
-                      target="_blank"
-                      rel="noreferrer"
+                  {hasFile(selectedPaper.file_url) ? (
+                    <PrivateFileLink
+                      value={selectedPaper.file_url}
                       className="inline-flex items-center gap-2 px-4 py-2 bg-[#FFB733]/20 text-desk-navy rounded-lg text-sm font-medium hover:bg-[#FFB733]/30 transition-colors"
                     >
                       <FileText className="w-4 h-4" /> Open uploaded document
-                    </a>
+                    </PrivateFileLink>
                   ) : (
                     <p className="text-desk-ink2 whitespace-pre-wrap">{selectedPaper.content || 'No file uploaded.'}</p>
                   )}

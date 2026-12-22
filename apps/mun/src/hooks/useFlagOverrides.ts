@@ -105,10 +105,10 @@ export function useFlagOverrides() {
       const ext = (file.name.split('.').pop() || 'png').toLowerCase();
       const path = `flags/${slugify(countryName)}-${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage
-        .from('applications')
+        .from('committees')
         .upload(path, file, { upsert: true, contentType: file.type || undefined });
       if (upErr) throw upErr;
-      const { data } = supabase.storage.from('applications').getPublicUrl(path);
+      const { data } = supabase.storage.from('committees').getPublicUrl(path);
       const publicUrl = data.publicUrl;
 
       const { error: rowErr } = await (supabase as any).from('country_flag_overrides')

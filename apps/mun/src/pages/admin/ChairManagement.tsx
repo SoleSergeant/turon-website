@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { useAdminRole } from '@/hooks/useAdminRole';
 import StatTiles from '@/components/admin/StatTiles';
 import { supabase } from '@/integrations/supabase/client';
 import { isChairApplication } from '@/lib/applications';
@@ -51,6 +52,7 @@ interface Committee {
 
 const ChairManagement = () => {
   const { toast } = useToast();
+  const { isOwner } = useAdminRole();
   const [chairs, setChairs] = useState<Chair[]>([]);
   const [committees, setCommittees] = useState<Committee[]>([]);
   const [loading, setLoading] = useState(true);
@@ -430,7 +432,8 @@ const ChairManagement = () => {
         .from('admin_users')
         .update({
           full_name: formData.full_name,
-          email: formData.email.trim().toLowerCase(),
+          // Admin access follows the email, so only owners may change it (086).
+          ...(isOwner ? { email: formData.email.trim().toLowerCase() } : {}),
           role: formData.role,
           committee_id: formData.committee_id || null,
         })
@@ -1123,10 +1126,13 @@ const ChairManagement = () => {
                     <input
                       type="email"
                       required
+                      readOnly={!isOwner}
+                      aria-describedby={isOwner ? undefined : 'chair-email-note'}
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-panel-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-panel-500 read-only:bg-gray-50 read-only:text-gray-500"
                     />
+                    {!isOwner && <p id="chair-email-note" className="mt-1 text-xs text-gray-500">Only an owner can change the sign-in email.</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>

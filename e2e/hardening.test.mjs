@@ -3,8 +3,9 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { as, sql, sqlRaw, ids, API, ANON } from './lib/db.mjs';
+import { as, sql, sqlRaw, ids, API, ANON, PASSWORD } from './lib/db.mjs';
 import { fixtures } from './lib/fixtures.mjs';
+import { totp } from './lib/totp.mjs';
 
 const { createClient } = createRequire(new URL('../apps/mun/package.json', import.meta.url))('@supabase/supabase-js');
 const F = {};
@@ -177,4 +178,28 @@ test('daily email allowance counts what was sent', async () => {
   sql(`INSERT INTO activity_log (actor_email, action, entity, summary, details) VALUES ('${T('mun.academics')}', 'email_sent', 'email', 'x', '{"recipients":["a@b.c","d@e.f"]}')`);
   assert.equal((await (await as(T('mun.academics'))).rpc('email_allowance_left')).data, 298);
   assert.equal((await (await as(T('owner'))).rpc('email_allowance_left')).data, null);
+});
+
+// ── Two-step sign-in ───────────────────────────────────────────────────
+test('once two-step is on, a password alone gives no admin access; the code does', async () => {
+  const fresh = async () => {
+    const c = createClient(API, ANON, { auth: { persistSession: false } });
+    assert.ifError((await c.auth.signInWithPassword({ email: T('vibe.lead'), password: PASSWORD })).error);
+    return c;
+  };
+  const role = async (c) => (await c.rpc('has_project_role', { p_project: 'vibe', p_roles: ['lead'] })).data;
+  const a = await fresh();
+  assert.equal(await role(a), true, 'not set up yet: works as before');
+  const en = await a.auth.mfa.enroll({ factorType: 'totp' });
+  assert.ifError(en.error);
+  assert.equal(await role(await fresh()), true, 'started but not confirmed: still works');
+  const code = totp(en.data.totp.secret);
+  assert.ifError((await a.auth.mfa.challengeAndVerify({ factorId: en.data.id, code })).error);
+  assert.equal(await role(a), true);
+  const b = await fresh();
+  assert.equal(await role(b), false, 'password only');
+  assert.equal((await b.rpc('two_step_ok')).data, false);
+  assert.equal((await b.from('program_applications').select('id')).data?.length ?? 0, 0);
+  assert.ok((await b.rpc('add_admin_membership', { p_email: 'x@test.local', p_full_name: 'X', p_project: 'vibe', p_role: 'desk' })).error);
+  assert.ok((await b.rpc('my_memberships')).data.length > 0, 'the panel can still see that a code is needed');
 });

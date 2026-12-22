@@ -8,6 +8,7 @@
 --  6. contact form: limit per visitor
 --  7. who staff may email, and how many a day (used by the send-email function)
 --  8. the pg_cron log is trimmed
+--  9. two-step sign-in: once an admin has it on, admin access needs the code
 
 -- 1. Debate -------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.trg_debate_guard()
@@ -304,6 +305,35 @@ BEGIN
     PERFORM cron.schedule('trim-cron-log', '17 22 * * *',
       $job$DELETE FROM cron.job_run_details WHERE start_time < now() - interval '3 days'$job$);
   END IF;
+END $$;
+
+-- 9. Two-step sign-in ------------------------------------------------------------------------
+-- True when the account has no authenticator app set up, or this sign-in passed the code.
+-- Someone who hasn't set it up is not locked out; someone who has can't be let in by a password alone.
+CREATE OR REPLACE FUNCTION public.two_step_ok()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce(auth.jwt() ->> 'aal', '') = 'aal2' OR NOT EXISTS (
+    SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = auth.uid() AND f.status = 'verified');
+$$;
+REVOKE ALL ON FUNCTION public.two_step_ok() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.two_step_ok() TO authenticated;
+
+-- Every admin check goes through these functions, so the rule is added inside them.
+-- my_memberships() stays as it is: the panel needs it to know that it should ask for the code.
+DO $$
+DECLARE
+  f regprocedure;
+  src text;
+  needle text := $n$email = lower(auth.jwt() ->> 'email')$n$;
+BEGIN
+  FOREACH f IN ARRAY ARRAY['public.is_owner()', 'public.has_project_role(text, text[])', 'public.is_any_admin()',
+    'public.is_project_member(text)', 'public.has_admin_role(text[])', 'public.is_any_lead()',
+    'public.add_admin_membership(text, text, text, text)', 'public.remove_admin_membership(uuid)']::regprocedure[] LOOP
+    src := pg_get_functiondef(f);
+    IF src LIKE '%two_step_ok%' THEN CONTINUE; END IF;
+    IF position(needle IN src) = 0 THEN RAISE EXCEPTION '% is not the expected version', f; END IF;
+    EXECUTE replace(src, needle, needle || ' AND public.two_step_ok()');
+  END LOOP;
 END $$;
 
 NOTIFY pgrst, 'reload schema';

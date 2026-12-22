@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminRole, AdminRole } from '@/hooks/useAdminRole';
 import { canLegacy, homePath, showsToday, type Access, type Level } from '@/lib/adminNav';
 import { adminPath } from '@/lib/adminPath';
+import TwoStepGate from './TwoStepGate';
 
 interface AdminRouteProps {
   children: React.ReactNode;
@@ -37,7 +38,7 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children, project, roles, allow
   const allowed = project && roles
     ? can(project, roles)
     : canLegacy(memberships, allow ?? ['sg', 'academics', 'logistics']);
-  if (allowed) return <>{children}</>;
+  if (allowed) return <TwoStepGate>{children}</TwoStepGate>;
 
   return <SendHome memberships={memberships} pathname={pathname} />;
 };
@@ -66,7 +67,7 @@ export const TodayRoute: React.FC<{ children: React.ReactNode }> = ({ children }
       </div>
     );
   }
-  if (showsToday(memberships)) return <>{children}</>;
+  if (showsToday(memberships)) return <TwoStepGate>{children}</TwoStepGate>;
   return <SendHome memberships={memberships} pathname={pathname} />;
 };
 

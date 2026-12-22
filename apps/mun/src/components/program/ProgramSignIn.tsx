@@ -15,7 +15,7 @@ const GoogleIcon = () => (
  * TuronMUN and Turon Debate sites). Google and email links come back to
  * `returnTo` through /auth/callback?next=…
  */
-export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to apply' }: { t: ApplyTheme; returnTo: string; intro?: string; title?: string }) {
+export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to apply', existingOnly = false }: { t: ApplyTheme; returnTo: string; intro?: string; title?: string; /** Staff pages: no "Create an account". */ existingOnly?: boolean }) {
   const { login, signup, signInWithGoogle, resetPassword } = useAuth();
   const [mode, setMode] = useState<Mode>('signin');
   const [fullName, setFullName] = useState('');
@@ -136,7 +136,7 @@ export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to 
       <div className={`mt-5 space-y-2 text-center text-sm ${t.muted}`}>
         {mode === 'signin' ? (
           <>
-            <p>New here? <button type="button" onClick={() => setMode('signup')} className={`font-semibold ${t.link}`}>Create an account</button></p>
+            {!existingOnly && <p>New here? <button type="button" onClick={() => setMode('signup')} className={`font-semibold ${t.link}`}>Create an account</button></p>}
             <p><button type="button" onClick={() => setMode('reset')} className={`${t.link} font-medium`}>Forgot your password?</button></p>
           </>
         ) : (

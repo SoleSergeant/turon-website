@@ -5,6 +5,7 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import ProgramSignIn from '@/components/program/ProgramSignIn';
 import { TEAM_THEME } from '@/components/program/theme';
 import { TeamBrand, TeamHead } from './TeamShell';
+import TwoStepGate from '@/components/admin/TwoStepGate';
 
 const Spinner = () => (
   <div className="flex min-h-screen items-center justify-center bg-[#F3F6FB]">
@@ -27,7 +28,7 @@ const OwnerOnly = ({ children }: { children: React.ReactNode }) => {
   const { isRealOwner, loading } = useAdminRole();
   const { user, logout } = useAuth();
   if (loading) return <Spinner />;
-  if (isRealOwner) return <>{children}</>;
+  if (isRealOwner) return <TwoStepGate>{children}</TwoStepGate>;
   return (
     <Frame>
       <div className={TEAM_THEME.card}>
@@ -49,7 +50,7 @@ export default function TeamAdminGate({ children, returnTo }: { children: React.
     return (
       <Frame>
         <h1 className={`${TEAM_THEME.heading} mb-4 text-3xl`}>Team admin</h1>
-        <ProgramSignIn t={TEAM_THEME} returnTo={returnTo} title="Sign in" intro="Use the owner account." />
+        <ProgramSignIn t={TEAM_THEME} returnTo={returnTo} title="Sign in" intro="Use the owner account." existingOnly />
       </Frame>
     );
   }

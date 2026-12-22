@@ -12,6 +12,8 @@ docker info >/dev/null 2>&1 || { (dockerd > "$E2E/.state/dockerd.log" 2>&1 &); f
 cd "$WS"
 [ -f supabase/config.toml ] || supabase init --force >/dev/null
 sed -i 's/^project_id.*/project_id = "turontest"/' supabase/config.toml
+# Two-step sign-in is on for hosted projects, off in a fresh local one.
+sed -i '/^\[auth.mfa.totp\]/,/^\[/ s/ = false/ = true/' supabase/config.toml
 sed -i 's|^site_url = .*|site_url = "https://mun.turon.one"|' supabase/config.toml
 sed -i 's|^additional_redirect_urls = .*|additional_redirect_urls = ["https://*.turon.one/**", "https://turon.one/**"]|' supabase/config.toml
 sed -i 's/^email_sent = .*/email_sent = 1000/; s/^sign_in_sign_ups = .*/sign_in_sign_ups = 10000/; s/^token_verifications = .*/token_verifications = 10000/' supabase/config.toml

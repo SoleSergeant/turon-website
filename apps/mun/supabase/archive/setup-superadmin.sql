@@ -5,7 +5,7 @@
 
 -- Create superadmin user
 INSERT INTO admin_users (email, password_hash, full_name, role) VALUES
-('numonovsamandarferps@gmail.com', '$2b$10$K7L/gGXvMZo0pEMZFMfZJ.QCkQjZBOGc.bZFRZEOZYEMHaWMKHXbG', 'Saman Numonov', 'superadmin')
+('numonovsamandarferps@gmail.com', 'removed', 'Saman Numonov', 'superadmin')
 ON CONFLICT (email) DO NOTHING;
 
 -- Update existing admin to superadmin if needed

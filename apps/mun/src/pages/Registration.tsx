@@ -283,21 +283,18 @@ const Registration = () => {
 
   const uploadFile = async (file: File, folder: string): Promise<string | null> => {
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
+      const fileExt = (file.name.split('.').pop() || '').toLowerCase();
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
       const filePath = `${folder}/${fileName}`;
 
-      const { data, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from('applications')
         .upload(filePath, file);
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('applications')
-        .getPublicUrl(filePath);
-
-      return publicUrl;
+      // The bucket is private: keep the path, staff get a short-lived link (lib/privateFile.ts).
+      return filePath;
     } catch (error) {
       console.error(`Upload failed for ${folder}:`, error);
       return null;

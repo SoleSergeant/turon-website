@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { sql, PASSWORD, anon } from './lib/db.mjs';
 import { fixtures } from './lib/fixtures.mjs';
 import { settle, shot, close } from './lib/browser.mjs';
+import { totp } from './lib/totp.mjs';
 import { open, closeContexts, noProblems, toast } from './lib/ui.mjs';
 
-const MAILPIT = 'http://127.0.0.1:54324';
+const MAILPIT = process.env.MAILPIT || 'http://127.0.0.1:54324';
 before(async () => { await fixtures(); await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' }); });
 after(async () => { await closeContexts(); await close(); });
 
@@ -31,13 +32,13 @@ test('admin sign-in sends each level to its first page; non-admins are refused',
     const { page } = await open(null, 'https://admin.turon.one/');
     await page.getByLabel('Email').fill(email);
     await page.locator('input[type=password]').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL((u) => u.pathname === path, { timeout: 15000 });
   }
   const { page } = await open(null, 'https://admin.turon.one/');
   await page.getByLabel('Email').fill('nobody@test.local');
   await page.locator('input[type=password]').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByText(/not an admin|no admin|access|not allowed|permission/i).first().waitFor();
   assert.equal(new URL(page.url()).pathname, '/');
 });
@@ -88,4 +89,38 @@ test('Vibe lead adds a desk member; the Level list offers only Reviewer and Desk
   await toast(page, 'Access removed');
   assert.equal(sql(`SELECT count(*) FROM admin_memberships WHERE email = 'dina.desk@test.local'`), '0');
   noProblems(ctx);
+});
+
+test('two-step sign-in: an owner sets it up with an app, and the next sign-in asks for the code', async () => {
+  const signIn = async () => {
+    const { ctx, page } = await open(null, 'https://admin.turon.one/');
+    await page.getByLabel('Email').fill('vibe.lead@test.local');
+    await page.locator('input[type=password]').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    return { ctx, page };
+  };
+  const first = await signIn();
+  await first.page.getByRole('button', { name: 'Not now' }).waitFor();
+  await first.page.getByRole('button', { name: 'Set it up' }).click();
+  const secret = await first.page.locator('code').innerText();
+  await first.page.getByRole('img', { name: /QR code/ }).locator('svg').waitFor();
+  await first.page.getByLabel('6-digit code').fill(totp(secret));
+  await first.page.getByRole('button', { name: 'Turn on two-step sign-in' }).click();
+  await first.page.waitForURL((u) => u.pathname.startsWith('/vibe/'));
+  await first.page.getByRole('heading', { name: /scan this/i }).waitFor({ state: 'detached' });
+  noProblems(first.ctx);
+
+  const second = await signIn();
+  await second.page.getByRole('heading', { name: 'Enter your code' }).waitFor();
+  assert.equal(await second.page.getByRole('navigation').count(), 0, 'no admin menu before the code');
+  await second.page.getByLabel('6-digit code').fill('000000');
+  await second.page.getByRole('button', { name: 'Continue' }).click();
+  await second.page.getByRole('alert').waitFor();
+  // A code works once: wait for the next one.
+  const used = totp(secret);
+  while (totp(secret) === used) await new Promise((r) => setTimeout(r, 1000));
+  await second.page.getByLabel('6-digit code').fill(totp(secret));
+  await second.page.getByRole('button', { name: 'Continue' }).click();
+  await second.page.getByRole('heading', { name: 'Enter your code' }).waitFor({ state: 'detached' });
+  await second.page.getByRole('navigation').first().waitFor();
 });

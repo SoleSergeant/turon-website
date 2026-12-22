@@ -11,10 +11,10 @@
 
 INSERT INTO admin_users (email, password_hash, full_name, role) VALUES
 -- Chair users for each committee
-('chair.ecosoc@turonmun.com', '$2b$10$K7L/gGXvMZo0pEMZFMfZJ.QCkQjZBOGc.bZFRZEOZYEMHaWMKHXbG', 'Dr. Sarah Mitchell', 'chair'),
-('chair.unhrc@turonmun.com', '$2b$10$K7L/gGXvMZo0pEMZFMfZJ.QCkQjZBOGc.bZFRZEOZYEMHaWMKHXbG', 'Prof. James Chen', 'chair'),
-('chair.wto@turonmun.com', '$2b$10$K7L/gGXvMZo0pEMZFMfZJ.QCkQjZBOGc.bZFRZEOZYEMHaWMKHXbG', 'Dr. Maria Rodriguez', 'chair'),
-('chair.unga@turonmun.com', '$2b$10$K7L/gGXvMZo0pEMZFMfZJ.QCkQjZBOGc.bZFRZEOZYEMHaWMKHXbG', 'Amb. John Smith', 'chair')
+('chair.ecosoc@turonmun.com', 'removed', 'Dr. Sarah Mitchell', 'chair'),
+('chair.unhrc@turonmun.com', 'removed', 'Prof. James Chen', 'chair'),
+('chair.wto@turonmun.com', 'removed', 'Dr. Maria Rodriguez', 'chair'),
+('chair.unga@turonmun.com', 'removed', 'Amb. John Smith', 'chair')
 ON CONFLICT (email) DO NOTHING;
 
 -- Assign chairs to committees

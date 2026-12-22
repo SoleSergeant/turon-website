@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import CommitteeCard from '../components/CommitteeCard';
-import NewsletterForm from '../components/NewsletterForm';
 import { motion } from 'framer-motion';
 import { Globe, FileBarChart, Landmark, Shield } from 'lucide-react';
 import { useCommittees } from '../hooks/useCommittees';

@@ -5,7 +5,8 @@ import { Empty, Flag as FlagImg, Loading } from '@/components/desk/Desk';
 import { useOutletContext } from 'react-router-dom';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 
-import { safeHref } from '@/lib/safeUrl';
+import { PrivateFileLink } from '@/components/PrivateFile';
+import { hasFile } from '@/lib/storedPath';
 interface DelegatesProps {
   committees: any[];
   applications: any[];
@@ -157,15 +158,13 @@ export default function ChairDelegates() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {safeHref(viewingPaper.file_url) && (
-                    <a
-                      href={safeHref(viewingPaper.file_url)}
-                      target="_blank"
-                      rel="noreferrer"
+                  {hasFile(viewingPaper.file_url) && (
+                    <PrivateFileLink
+                      value={viewingPaper.file_url}
                       className="px-3 py-1.5 bg-desk-gold-wash text-desk-gold-ink rounded-lg text-xs font-bold hover:bg-desk-gold-wash transition-colors"
                     >
                       Open file
-                    </a>
+                    </PrivateFileLink>
                   )}
                   <button
                     onClick={() => setViewingPaper(null)}

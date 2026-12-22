@@ -57,18 +57,6 @@ interface Stats {
 const ACADEMIC: Role[] = ['sg', 'academics'];
 const STATUS_LABEL: Record<string, string> = { pending: 'Pending', approved: 'Accepted', rejected: 'Rejected', waitlisted: 'Waitlisted' };
 
-const APP_COLUMNS = 'id, status, payment_status, payment_amount, assigned_committee_id, application_type, checked_in_at, created_at';
-
-/** Runs a select; when an optional column is missing (migration not applied) retries without it. */
-async function selectWithOptional(table: string, base: string, optional: string, season: Awaited<ReturnType<typeof getCurrentSeason>>) {
-  const run = (cols: string) => inSeason((supabase.from(table as any) as any).select(cols), season);
-  const first = await run(`${base}, ${optional}`);
-  if (!first.error) return { rows: (first.data || []) as any[], hasOptional: true };
-  const second = await run(base);
-  if (second.error) throw second.error;
-  return { rows: (second.data || []) as any[], hasOptional: false };
-}
-
 const AdminDashboard = () => {
   const { role, fullName, loading: roleLoading } = useAdminRole();
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -81,7 +69,12 @@ const AdminDashboard = () => {
       try {
         const season = await getCurrentSeason();
         const [apps, seats, messages, volunteers, recentApps] = await Promise.all([
-          selectWithOptional('applications', APP_COLUMNS, 'decision_emailed_at', season),
+          // Numbers only (migration 086): logistics can't read whole applications.
+          (async () => {
+            const { data, error: statsError } = await supabase.rpc('mun_application_stats');
+            if (statsError) throw statsError;
+            return { rows: data ?? [] };
+          })(),
           (async () => {
             const r = await supabase.from('country_assignments').select('application_id, notified_at');
             if (!r.error) return { rows: (r.data || []) as any[], hasOptional: true };
@@ -102,9 +95,7 @@ const AdminDashboard = () => {
 
         setSnap({
           pendingReview: delegates.filter(a => !a.status || a.status === 'pending').length,
-          decisionsUnsent: apps.hasOptional
-            ? delegates.filter(a => (a.status === 'approved' || a.status === 'rejected') && !a.decision_emailed_at).length
-            : null,
+          decisionsUnsent: delegates.filter(a => (a.status === 'approved' || a.status === 'rejected') && !a.decision_emailed_at).length,
           unpaid: approved.filter(a => a.payment_status !== 'paid').length,
           paidNoSeat: (seats as any).failed ? null : approved.filter(a => a.payment_status === 'paid' && !seatedIds.has(a.id)).length,
           seatsUnannounced: seats.hasOptional ? seats.rows.filter(s => !s.notified_at).length : null,

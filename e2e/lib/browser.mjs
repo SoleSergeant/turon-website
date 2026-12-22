@@ -79,7 +79,10 @@ function watch(ctx, page) {
 // Signed-in page for `email` on `origin`, by putting a real session into localStorage
 // the way supabase-js stores it (key sb-<first host label>-auth-token = sb-api-auth-token).
 const tokens = {};
+// The two-step set-up offered to owners and leads is skipped, as after "Not now"
+// (it has its own test in shared.ui.test.mjs).
 export async function signedIn(ctx, email, origin) {
+  await ctx.addInitScript(() => { try { sessionStorage.setItem('turon-two-step-later', '1'); } catch { /* ignore */ } });
   if (!tokens[email]) {
     const { data, error } = await anon().auth.signInWithPassword({ email, password: PASSWORD });
     if (error) throw new Error(`sign in ${email}: ${error.message}`);

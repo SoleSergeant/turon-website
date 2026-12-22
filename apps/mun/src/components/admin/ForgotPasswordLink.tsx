@@ -34,7 +34,7 @@ export default function ForgotPasswordLink({ email, subdomain }: { email: string
       type="button"
       onClick={send}
       disabled={busy}
-      className="text-sm font-medium text-diplomatic-700 hover:underline disabled:opacity-60"
+      className="text-sm font-medium text-[#013399] hover:underline disabled:opacity-60"
     >
       {busy ? 'Sending…' : 'Forgot password?'}
     </button>

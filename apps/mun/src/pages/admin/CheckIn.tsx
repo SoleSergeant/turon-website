@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { downloadCsv, datedFilename } from '@/lib/csv';
-import { getCurrentSeason, inSeason } from '@/lib/season';
 import { useToast } from '@/hooks/use-toast';
 import {
   Search, CheckCircle2, AlertTriangle, Undo2,
@@ -18,8 +17,6 @@ interface Person {
   kind: PersonKind;
   id: string;                       // application.id OR admin_users.id
   full_name: string;
-  email: string;
-  photo_url?: string | null;
   committee_id: string | null;
   // delegate-only
   country?: string | null;
@@ -28,18 +25,14 @@ interface Person {
   role?: string;                    // 'chair' | 'co_chair'
   // common
   checked_in_at: string | null;
-  checked_in_by: string | null;
 }
 
 interface Committee { id: string; name: string }
-interface Assignment { application_id: string; country?: string | null; country_name?: string | null }
 
 const CheckIn = () => {
   const { toast } = useToast();
   const [people, setPeople] = useState<Person[]>([]);
   const [committees, setCommittees] = useState<Committee[]>([]);
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [adminId, setAdminId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [hideArrived, setHideArrived] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -51,55 +44,15 @@ const CheckIn = () => {
   const fetchAll = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: admin } = await supabase.from('admin_users').select('id').eq('email', user?.email).single();
-      setAdminId((admin as any)?.id ?? null);
-
-      const season = await getCurrentSeason();
-      const [{ data: dels }, { data: chairs }, { data: comms }, { data: asgs }] = await Promise.all([
-        // Delegates: accepted AND allocated to a committee.
-        inSeason(supabase.from('applications')
-          .select('id, full_name, email, country, photo_url, payment_status, assigned_committee_id, checked_in_at, checked_in_by'), season)
-          .eq('status', 'approved')
-          .not('assigned_committee_id', 'is', null)
-          .order('full_name'),
-        // Chairs/co-chairs assigned to a committee.
-        supabase.from('admin_users')
-          .select('id, full_name, email, role, committee_id, checked_in_at, checked_in_by')
-          .in('role', ['chair', 'co_chair'])
-          .eq('is_active', true)
-          .not('committee_id', 'is', null)
-          .order('full_name'),
+      // The door list comes from mun_checkin_list() (migration 086): names, committee,
+      // seat and payment only. The desk can't read whole applications.
+      const [list, comms] = await Promise.all([
+        supabase.rpc('mun_checkin_list'),
         supabase.from('committees').select('id, name'),
-        supabase.from('country_assignments').select('application_id, country, country_name'),
       ]);
-
-      const delegatePeople: Person[] = ((dels as any) || []).map((d: any) => ({
-        kind: 'delegate',
-        id: d.id,
-        full_name: d.full_name,
-        email: d.email,
-        photo_url: d.photo_url,
-        committee_id: d.assigned_committee_id,
-        country: d.country,
-        payment_status: d.payment_status,
-        checked_in_at: d.checked_in_at,
-        checked_in_by: d.checked_in_by,
-      }));
-      const chairPeople: Person[] = ((chairs as any) || []).map((c: any) => ({
-        kind: 'chair',
-        id: c.id,
-        full_name: c.full_name || c.email,
-        email: c.email,
-        committee_id: c.committee_id,
-        role: c.role,
-        checked_in_at: c.checked_in_at,
-        checked_in_by: c.checked_in_by,
-      }));
-
-      setPeople([...delegatePeople, ...chairPeople].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')));
-      setCommittees((comms as any) || []);
-      setAssignments((asgs as any) || []);
+      if (list.error) throw list.error;
+      setPeople((list.data as Person[]) ?? []);
+      setCommittees(comms.data ?? []);
     } catch (err: any) {
       if (!quiet) toast({ title: 'Error loading check-in list', description: err.message, variant: 'destructive' });
     } finally {
@@ -120,13 +73,9 @@ const CheckIn = () => {
 
   const committeeName = (id: string | null | undefined) =>
     committees.find(c => c.id === id)?.name || 'Unassigned';
-  const assignedCountry = (appId: string) => {
-    const a = assignments.find(x => x.application_id === appId);
-    return a?.country || a?.country_name || null;
-  };
   const displayLocation = (p: Person) => {
     if (p.kind === 'delegate') {
-      return assignedCountry(p.id) || p.country || '—';
+      return p.country || '—';
     }
     return p.role === 'co_chair' ? 'Co-Chair' : 'Chair';
   };
@@ -143,14 +92,13 @@ const CheckIn = () => {
     return people.filter(p => {
       if (hideArrived && p.checked_in_at) return false;
       if (!q) return true;
-      const loc = (p.kind === 'delegate' ? assignedCountry(p.id) || p.country || '' : roleLabel(p)).toLowerCase();
+      const loc = (p.kind === 'delegate' ? p.country || '' : roleLabel(p)).toLowerCase();
       const comm = committeeName(p.committee_id).toLowerCase();
       return (p.full_name || '').toLowerCase().includes(q)
-        || (p.email || '').toLowerCase().includes(q)
         || loc.includes(q)
         || comm.includes(q);
     });
-  }, [people, search, hideArrived, assignments, committees]);
+  }, [people, search, hideArrived, committees]);
 
   // Goes through set_check_in() (migration 036) so the registration desk
   // doesn't need UPDATE rights on whole tables.
@@ -185,7 +133,7 @@ const CheckIn = () => {
     try {
       const nowIso = new Date().toISOString();
       await setCheckIn(selected, true);
-      setPeople(prev => prev.map(p => p.id === selected.id ? { ...p, checked_in_at: nowIso, checked_in_by: adminId } : p));
+      setPeople(prev => prev.map(p => p.id === selected.id ? { ...p, checked_in_at: nowIso } : p));
       toast({ title: 'Checked in', description: `${selected.full_name} — hand them their badge.` });
       setSelected(null);
     } catch (err: any) {
@@ -199,7 +147,7 @@ const CheckIn = () => {
     if (!(await confirmAction(`Undo check-in for ${p.full_name}?`, { title: 'Undo check-in', confirmLabel: 'Undo check-in', danger: true }))) return;
     try {
       await setCheckIn(p, false);
-      setPeople(prev => prev.map(x => x.id === p.id ? { ...x, checked_in_at: null, checked_in_by: null } : x));
+      setPeople(prev => prev.map(x => x.id === p.id ? { ...x, checked_in_at: null } : x));
       toast({ title: 'Check-in reverted', description: p.full_name });
       setSelected(null);
     } catch (err: any) {
@@ -208,12 +156,11 @@ const CheckIn = () => {
   };
 
   const exportCSV = () => {
-    const rows = [['Type', 'Name', 'Email', 'Committee', 'Country / Role', 'Status', 'Checked in at']];
+    const rows = [['Type', 'Name', 'Committee', 'Country / Role', 'Status', 'Checked in at']];
     people.forEach(p => {
       rows.push([
         roleLabel(p),
         p.full_name,
-        p.email,
         committeeName(p.committee_id),
         displayLocation(p) || '',
         p.checked_in_at ? 'Arrived' : 'No-show',
@@ -297,7 +244,7 @@ const CheckIn = () => {
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, email, country, committee, or 'chair'…"
+              placeholder="Search by name, country, committee, or 'chair'…"
               className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-panel-500"
             />
           </div>
@@ -324,13 +271,11 @@ const CheckIn = () => {
                   key={`${p.kind}-${p.id}`}
                   className={`border rounded-lg p-3 flex items-center gap-3 ${isIn ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'}`}
                 >
-                  {p.photo_url ? (
-                    <img src={p.photo_url} alt="" className="w-12 h-12 rounded-full object-cover border" />
-                  ) : (
+                  
                     <div className={`w-12 h-12 rounded-full flex items-center justify-center ${p.kind === 'chair' ? 'bg-purple-100 text-purple-500' : 'bg-gray-100 text-gray-400'}`}>
                       {p.kind === 'chair' ? <Shield className="h-5 w-5" /> : <Users className="h-5 w-5" />}
                     </div>
-                  )}
+
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="font-semibold text-gray-900 truncate">{p.full_name}</p>
@@ -377,15 +322,13 @@ const CheckIn = () => {
               </div>
 
               <div className="p-8 text-center space-y-4">
-                {selected.photo_url ? (
-                  <img src={selected.photo_url} alt="" className="w-24 h-24 rounded-full object-cover border-4 border-amber-100 mx-auto" />
-                ) : (
+                
                   <div className={`w-24 h-24 rounded-full mx-auto flex items-center justify-center ${
                     selected.kind === 'chair' ? 'bg-purple-100 text-purple-600' : 'bg-gray-100 text-gray-400'
                   }`}>
                     {selected.kind === 'chair' ? <Shield className="h-10 w-10" /> : <Users className="h-10 w-10" />}
                   </div>
-                )}
+
                 <div>
                   <p className="text-3xl font-bold text-gray-900 leading-tight">{selected.full_name}</p>
                   <p className="text-xl text-gray-700 mt-1">
@@ -403,7 +346,6 @@ const CheckIn = () => {
                       </>
                     )}
                   </p>
-                  <p className="text-xs text-gray-400 mt-2">{selected.email}</p>
                 </div>
 
                 {selected.kind === 'delegate' && selected.payment_status !== 'paid' && (

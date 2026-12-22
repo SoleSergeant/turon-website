@@ -125,7 +125,7 @@ export default function MyApplication() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8">
               {[
-                { label: 'Full name (used on certificates)', value: application?.full_name, editable: true },
+                { label: 'Full name (used on certificates)', value: application?.full_name, editable: (application?.status || 'pending') === 'pending' },
                 { label: 'Email', value: application?.email },
                 { label: 'Phone', value: application?.phone },
                 { label: 'School or university', value: application?.institution },

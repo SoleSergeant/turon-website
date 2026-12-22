@@ -2324,6 +2324,39 @@ export type Database = {
           team_position: string
         }[]
       }
+      allowed_email_recipients: {
+        Args: { p_emails: string[]; p_kind: string }
+        Returns: { email: string }[]
+      }
+      email_allowance_left: { Args: never; Returns: number }
+      mun_application_stats: {
+        Args: never
+        Returns: {
+          application_type: string
+          assigned_committee_id: string
+          checked_in_at: string
+          created_at: string
+          decision_emailed_at: string
+          id: string
+          payment_amount: number
+          payment_status: string
+          status: string
+        }[]
+      }
+      mun_checkin_list: {
+        Args: never
+        Returns: {
+          checked_in_at: string
+          committee_id: string
+          country: string
+          full_name: string
+          id: string
+          kind: string
+          payment_status: string
+          role: string
+        }[]
+      }
+      two_step_ok: { Args: never; Returns: boolean }
       my_memberships: {
         Args: never
         Returns: {

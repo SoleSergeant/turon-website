@@ -21,6 +21,8 @@
 //   message_reply                                                    MUN lead / academics
 //   custom                                                           MUN lead / academics / logistics, debate lead / reviewer
 //   anything else                                                    owner only
+// Owners may write to anyone; staff only to people in their own project
+// (allowed_email_recipients()) and at most 300 a day (email_allowance_left()).
 // Each recipient gets their own copy (nobody sees the other addresses), and
 // every call is written to activity_log.
 //
@@ -138,11 +140,23 @@ Deno.serve(async (req) => {
   }
 
   const all = Array.isArray(body.messages) ? body.messages : [];
-  const messages = all.filter(m => isEmail(m?.to) && typeof m.subject === 'string' && m.subject && typeof m.html === 'string' && m.html);
+  const valid = all.filter(m => isEmail(m?.to) && typeof m.subject === 'string' && m.subject && typeof m.html === 'string' && m.html);
+  if (valid.length > MAX_PER_CALL) return json({ error: `At most ${MAX_PER_CALL} messages per call` }, 400);
+  const [allowed, left] = await Promise.all([
+    asCaller.rpc('allowed_email_recipients', { p_kind: kind, p_emails: valid.map(m => m.to) }),
+    asCaller.rpc('email_allowance_left'),
+  ]);
+  if (allowed.error || left.error) return json({ error: 'Could not check who you may write to' }, 500);
+  const known = new Set((allowed.data as { email: string }[]).map(r => r.email));
+  const messages = valid.filter(m => known.has(m.to.trim().toLowerCase()));
   // Reported back so the panel only marks people who were actually emailed.
   const skipped = all.filter(m => !messages.includes(m)).map(m => m?.to ?? '');
-  if (messages.length === 0) return json({ error: 'No valid email addresses', skipped }, 400);
-  if (messages.length > MAX_PER_CALL) return json({ error: `At most ${MAX_PER_CALL} messages per call` }, 400);
+  if (messages.length === 0) {
+    return json({ error: valid.length ? 'You can only email people in your own project' : 'No valid email addresses', skipped }, valid.length ? 403 : 400);
+  }
+  if (typeof left.data === 'number' && messages.length > left.data) {
+    return json({ error: `You can send ${left.data} more email${left.data === 1 ? '' : 's'} today. Ask an owner to send the rest.`, skipped }, 429);
+  }
 
   const replyTo = account.noReply ? undefined : Deno.env.get('EMAIL_REPLY_TO');
   const client = new SMTPClient({

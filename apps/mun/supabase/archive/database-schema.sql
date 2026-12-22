@@ -240,7 +240,7 @@ CREATE TRIGGER update_announcements_updated_at BEFORE UPDATE ON announcements FO
 
 -- Insert default admin user (password: admin123)
 INSERT INTO admin_users (email, password_hash, full_name, role) VALUES
-('admin@turonmun.com', '$2b$10$K7L/gGXvMZo0pEMZFMfZJ.QCkQjZBOGc.bZFRZEOZYEMHaWMKHXbG', 'System Administrator', 'admin');
+('admin@turonmun.com', 'removed', 'System Administrator', 'admin');
 
 -- Insert default committees
 INSERT INTO committees (name, abbreviation, description, topics, max_delegates) VALUES
