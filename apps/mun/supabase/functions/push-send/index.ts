@@ -8,13 +8,21 @@
 // Then call it once (any POST) so the key exists before the first person subscribes.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { accessToken, sendFcm, type ServiceAccount } from './fcm.ts';
 import { message } from './messages.ts';
 import { newVapidKey, sendPush, type Device, type VapidKey } from './webpush.ts';
 
 const CONTACT = 'mailto:contact@turon.one';
 
+const hostOf = (endpoint: string) => (endpoint.startsWith('fcm:') ? 'Firebase' : new URL(endpoint).host);
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+/** A bad secret must not stop the browsers' notifications. */
+function firebaseAccount(): ServiceAccount | null {
+  try { return JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') ?? 'null'); } catch { return null; }
+}
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -32,16 +40,24 @@ Deno.serve(async (req) => {
     const due = (await call('push_claim') ?? []) as (Device & { topic: string; n: number })[];
     const dead: string[] = [];
     let sent = 0;
+    // Phones with the Android app (088). One sign-in with Google for the whole batch.
+    const firebase = firebaseAccount();
+    const access = firebase && due.some(d => d.endpoint.startsWith('fcm:')) ? accessToken(firebase) : null;
+    access?.catch(() => {}); // reported once per phone below
     await Promise.all(due.map(async d => {
       const body = message(d.topic, d.n);
       if (!body) return;
       try {
-        const status = await sendPush(d, body, key!, CONTACT, d.topic);
-        if (status === 404 || status === 410) dead.push(d.endpoint);
+        const phone = d.endpoint.startsWith('fcm:');
+        if (phone && !firebase) throw new Error('FCM_SERVICE_ACCOUNT is missing or unreadable');
+        const status = phone ? await sendFcm(firebase!, await access!, d.endpoint.slice(4), body)
+          : await sendPush(d, body, key!, CONTACT, d.topic);
+        // Firebase says 404 for a wrong project too: only its own "gone" (410) removes a phone.
+        if (status === 410 || (status === 404 && !phone)) dead.push(d.endpoint);
         else if (status < 300) sent++;
-        else console.error(`push service ${new URL(d.endpoint).host} answered ${status}`);
+        else console.error(`push service ${hostOf(d.endpoint)} answered ${status}`);
       } catch (e) {
-        console.error(`push service ${new URL(d.endpoint).host}: ${(e as Error).message}`);
+        console.error(`push service ${hostOf(d.endpoint)}: ${(e as Error).message}`);
       }
     }));
     if (dead.length) await call('push_drop_dead', { p_endpoints: dead });

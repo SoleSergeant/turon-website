@@ -1,0 +1,15 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@/integrations/supabase/client": ["./src/supabase.ts"],
+      "@/lib/domains": ["./src/domains.ts"],
+      "@/*": ["../mun/src/*"]
+    }
+  },
+  "include": ["index.ts", "src", "app.config.ts"]
+}

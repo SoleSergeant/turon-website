@@ -19,11 +19,11 @@ in `src/data.ts`. Server side: migration 088 (phones' tokens, releases) and Fire
 - Two-step account: no data before the code.
 
 ## Tasks
-- [ ] 1. App skeleton, theme, icon; shared rules resolve; type check passes.
-- [ ] 2. Sign in (password, Google, code), session, log out.
-- [ ] 3. Today + tab bar by level (`appTabs()`).
-- [ ] 4. Application lists, detail, decisions, chairs' committee and role.
-- [ ] 5. Check-in with camera and by name.
-- [ ] 6. Migration 088 + `push-send` to Firebase + app side; database tests.
-- [ ] 7. Private download on the App page + new-version notice.
+- [x] 1. App skeleton, theme, icon; shared rules resolve; type check passes.
+- [x] 2. Sign in (password, Google, code), session, log out.
+- [x] 3. Today + tab bar by level (`appTabs()`).
+- [x] 4. Application lists, detail, decisions, chairs' committee and role.
+- [x] 5. Check-in with camera and by name.
+- [x] 6. Migration 088 + `push-send` to Firebase + app side; database tests.
+- [x] 7. Private download on the App page + new-version notice.
 - [ ] 8. Tests of the real screens against the local database, signed APK, start it on an emulator.

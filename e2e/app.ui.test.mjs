@@ -305,3 +305,27 @@ test('dark theme on a phone', async () => {
   await settle(page);
   await shot(page, 'app-delegate-open-dark');
 });
+
+test('the Android app: an owner adds a version, a desk downloads it, a wrong file is refused', async () => {
+  sql('DELETE FROM app_releases');
+  const desk = await open(T('mun.desk'), `${ADMIN}/app`);
+  await desk.page.getByRole('heading', { name: 'App and notifications' }).waitFor();
+  assert.equal(await desk.page.getByText('Turon Admin for Android').count(), 0, 'nothing to download yet');
+
+  const { ctx, page } = await open(T('owner'), `${ADMIN}/app`);
+  const pick = (name) => page.getByLabel('Add a new version').setInputFiles({ name, mimeType: 'application/vnd.android.package-archive', buffer: Buffer.from('test installer') });
+  await pick('something.apk');
+  await page.getByRole('button', { name: 'Give it to admins' }).click();
+  await toast(page, 'This file name has no version');
+  await pick('TuronAdmin-1.0.0-1 (1).apk');
+  await page.getByRole('button', { name: 'Give it to admins' }).click();
+  await toast(page, 'Version 1.0.0 is ready for admins');
+  noProblems(ctx);
+  await shot(page, 'app-android');
+
+  await desk.page.reload();
+  const [file] = await Promise.all([desk.page.waitForEvent('download'), desk.page.getByRole('button', { name: 'Download for Android' }).click()]);
+  assert.equal(file.suggestedFilename(), 'TuronAdmin-1.0.0.apk');
+  assert.equal(await desk.page.getByText('Add a new version').count(), 0);
+  sql('DELETE FROM app_releases');
+});

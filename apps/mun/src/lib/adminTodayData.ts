@@ -126,7 +126,7 @@ export function onTodayInvalidated(f: () => void) {
 
 export const menuCounts = (d: TodayData | null) => (d ? badgeCounts(d.items) : {});
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') { // not in the phone app
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Several writes in a row (bulk decisions) → one reload.
   window.addEventListener(DATA_CHANGED_EVENT, () => { clearTimeout(timer); timer = setTimeout(invalidateToday, 400); });
