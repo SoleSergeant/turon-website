@@ -126,6 +126,8 @@ test('project dropdown switches project; Telegram and website text live once, in
   assert.equal(await select.inputValue(), 'mun');
   await select.selectOption('debate');
   await page.waitForURL((u) => u.pathname === '/debate-home');
+  // The address changes a moment before the page does.
+  await page.getByRole('navigation', { name: 'Admin menu' }).getByRole('link', { name: 'Registrations' }).waitFor();
   assert.deepEqual(await menu(page), ['Today', 'Overview', 'Registrations', 'Check-in', 'Event day', 'Judging', 'Certificates',
     'Telegram', 'Website text', 'People and access', 'Activity log']);
   await page.getByRole('link', { name: 'Website text' }).click();
