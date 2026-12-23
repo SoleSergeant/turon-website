@@ -9,7 +9,7 @@ import { getCurrentSeason, inSeason } from '@/lib/season';
 import { isChairApplication } from '@/lib/applications';
 import { DATA_CHANGED_EVENT } from '@/lib/adminPreview';
 import { roundState, type RoundState } from '@/lib/programRules';
-import { TEAM_APPLICATIONS, type Membership } from '@/lib/adminNav';
+import { TEAM_APPLICATIONS_PATH, type Membership } from '@/lib/adminNav';
 import {
   badgeCounts, canOpen, debateHistoryAlert, failedSources, telegramAlert, visibleAlerts, waitingItems,
   type Alert, type Row, type Source, type WaitingItem,
@@ -35,7 +35,7 @@ async function load(m: Membership[]): Promise<TodayData> {
   const pending = 'status.is.null,status.eq.pending';
 
   const wantMun = may('/delegates') || may('/chairs');
-  const wantRounds = may('/vibe/applications') || may('/research/applications') || may(TEAM_APPLICATIONS);
+  const wantRounds = may('/vibe/applications') || may('/research/applications') || may(TEAM_APPLICATIONS_PATH);
   const [apps, vols, msgs, debaters, roundsRes, sender, queued, scores, saved, accepted] = await Promise.all([
     wantMun ? inSeason(db.from('applications').select('created_at, application_type'), season).or(pending) : skip,
     may('/volunteers') ? inSeason(db.from('volunteer_applications').select('created_at'), season).eq('status', 'pending') : skip,
@@ -70,7 +70,7 @@ async function load(m: Membership[]): Promise<TodayData> {
     { key: 'debate-registrations', project: 'debate', label: 'Registrations to decide', path: '/debate', action: 'Review', badge: 'debaters', rows: rowsOf(debaters) },
     { key: 'vibe-applications', project: 'vibe', label: 'Team applications to decide', path: '/vibe/applications', action: 'Review', badge: 'vibe', rows: vibeRows },
     { key: 'research-applications', project: 'research', label: 'Applications to decide', path: '/research/applications', action: 'Review', badge: 'research', rows: researchRows },
-    { key: 'team-applications', project: 'team', label: 'Applications to join the team', path: TEAM_APPLICATIONS, action: 'Review', badge: 'team', rows: teamRows },
+    { key: 'team-applications', project: 'team', label: 'Applications to join the team', path: TEAM_APPLICATIONS_PATH, action: 'Review', badge: 'team', rows: teamRows },
   ];
 
   const alerts = visibleAlerts([

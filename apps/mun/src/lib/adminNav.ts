@@ -186,11 +186,11 @@ export function showsToday(memberships: Membership[]): boolean {
 }
 
 /** Applications to join the team: reached from Today and the phone's Applications tab, not the menu (also at team.turon.one/admin). */
-export const TEAM_APPLICATIONS = '/team/applications';
+export const TEAM_APPLICATIONS_PATH = '/team/applications';
 
 /** The access rule of a page, from the menu (first match). */
 export function accessFor(path: string): Access | null {
-  if (path === TEAM_APPLICATIONS) return OWNER;
+  if (path === TEAM_APPLICATIONS_PATH) return TEAM_APPLICATIONS;
   for (const g of [...PROJECTS.flatMap(p => p.groups), ...SHARED]) {
     const t = g.tabs.find(x => x.path === path);
     if (t) return { project: t.project, roles: t.roles };

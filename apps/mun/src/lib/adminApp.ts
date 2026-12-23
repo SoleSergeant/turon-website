@@ -4,7 +4,7 @@
  * the menu (adminNav.ts), so the bar and the pages never disagree.
  */
 import {
-  accessFor, can, PROJECT_LABELS, showsToday, TEAM_APPLICATIONS, TODAY_PATH,
+  accessFor, can, PROJECT_LABELS, showsToday, TEAM_APPLICATIONS_PATH, TODAY_PATH,
   type Access, type BadgeKey, type Membership, type ProjectId,
 } from './adminNav.ts';
 
@@ -21,7 +21,7 @@ const LISTS = [
   page('/debate', PROJECT_LABELS.debate, 'debate'),
   page('/vibe/applications', PROJECT_LABELS.vibe, 'vibe'),
   page('/research/applications', PROJECT_LABELS.research, 'research'),
-  page(TEAM_APPLICATIONS, 'Turon team', null),
+  page(TEAM_APPLICATIONS_PATH, 'Turon team', null),
 ];
 const DESKS = [
   page('/check-in', PROJECT_LABELS.mun, 'mun'),

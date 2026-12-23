@@ -1,6 +1,7 @@
 import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { ageLabel, TODAY_LABELS, total, type TodayProject } from '@/lib/adminToday';
+import { PROJECT_LABELS } from '@/lib/adminNav';
+import { ageLabel, total, type TodayProject } from '@/lib/adminToday';
 import type { TodayData } from '@/lib/adminTodayData';
 import { UpdateNotice } from './release';
 import { useMe } from './session';
@@ -33,7 +34,7 @@ export function Today({ today, go }: { today: { data: TodayData | null; error: u
             <Card key={p}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PROJECT_DOT[p] }} />
-                <Txt accessibilityRole="header" bold size={17}>{TODAY_LABELS[p]}</Txt>
+                <Txt accessibilityRole="header" bold size={17}>{PROJECT_LABELS[p]}</Txt>
               </View>
               {data.items.filter(i => i.project === p).map(i => (
                 <Press key={i.key} onPress={() => open(i.path)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.line }}>
@@ -44,7 +45,7 @@ export function Today({ today, go }: { today: { data: TodayData | null; error: u
               ))}
             </Card>
           ))}
-          {data.failed.map(f => <Txt key={f.key} muted size={14}>{TODAY_LABELS[f.project]}: couldn't load {f.label.toLowerCase()}.</Txt>)}
+          {data.failed.map(f => <Txt key={f.key} muted size={14}>{PROJECT_LABELS[f.project]}: couldn't load {f.label.toLowerCase()}.</Txt>)}
         </ScrollView>
       )}
     </View>

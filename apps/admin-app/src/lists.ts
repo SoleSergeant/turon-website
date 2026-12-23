@@ -1,6 +1,6 @@
 // Every application list in one shape, so one screen shows them all. Queries, statuses and
 // decisions are the website's (pages/admin/*.tsx); what an account may read or change is up to the database.
-import { accessFor, can, PROJECT_LABELS, TEAM_APPLICATIONS, type Membership } from '@/lib/adminNav';
+import { accessFor, can, PROJECT_LABELS, TEAM_APPLICATIONS_PATH, type Membership } from '@/lib/adminNav';
 import { decideApplication, fetchRoundApplications, fetchCurrentRound, type ProgramApplication, type ProgramProject, type ProgramRound } from '@/lib/program';
 import { matchAnswers } from '@/lib/programRules';
 import { getCurrentSeason, inSeason } from '@/lib/season';
@@ -161,7 +161,7 @@ const loadProgram = (project: ProgramProject) => async (): Promise<Item[]> => {
 };
 const decideProgram = async (i: Item, d: Decision) => { await decideApplication(i.id, d); };
 
-export const TEAM_LIST = TEAM_APPLICATIONS;
+export const TEAM_LIST = TEAM_APPLICATIONS_PATH;
 const LISTS: AppList[] = [
   { path: '/delegates', label: 'Delegates', noun: 'delegate applications', load: () => loadMun(false), decide: (i, d) => save('applications', i.id, { status: toDb(d), reviewed_at: reviewed() }) },
   { path: '/chairs', label: 'Chairs', noun: 'chair applications', load: () => loadMun(true), decide: (i, d) => save('applications', i.id, { status: toDb(d), reviewed_at: reviewed() }) },

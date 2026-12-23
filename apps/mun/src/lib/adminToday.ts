@@ -11,11 +11,10 @@
  *   are queued while it is off. Switched off on purpose with nothing queued = fine.
  * - Debate "save results" only when judges scored after the last save.
  */
-import { accessFor, can, PROJECT_LABELS, type BadgeKey, type Membership, type ProjectId } from './adminNav.ts';
+import { accessFor, can, type BadgeKey, type Membership, type ProjectId } from './adminNav.ts';
 
-/** What a line on Today belongs to: a project, or the team (join applications, Owners only). */
+/** What a line on Today belongs to: a project, or the team (join applications: Owners and Directors). */
 export type TodayProject = ProjectId | 'team';
-export const TODAY_LABELS: Record<TodayProject, string> = { ...PROJECT_LABELS, team: 'Turon team' };
 
 export interface Row { created_at: string | null }
 

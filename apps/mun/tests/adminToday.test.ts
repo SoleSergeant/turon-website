@@ -39,9 +39,10 @@ test('items follow page access: academics never see volunteers, judges see nothi
   assert.ok(canOpen([{ project: 'mun', role: 'desk' }], '/check-in'));
 });
 
-test('applications to join the team: Owners only', () => {
+test('applications to join the team: Owners and Directors', () => {
   const team = [src('team-applications', 'team', '/team/applications', 'team', rows('2026-12-20T10:00:00Z', '2026-12-21T10:00:00Z'))];
   assert.deepEqual(waitingItems(team, OWNER).map(i => [i.project, i.count]), [['team', 2]]);
+  assert.equal(waitingItems(team, [{ project: 'team', role: 'director' }]).length, 1);
   for (const project of ['mun', 'debate', 'vibe', 'research'] as const) assert.deepEqual(waitingItems(team, [{ project, role: 'lead' }]), []);
 });
 

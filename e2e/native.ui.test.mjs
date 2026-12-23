@@ -220,6 +220,11 @@ test('owners decide on applications to join the team', async () => {
   await page.getByRole('button', { name: 'Accept', exact: true }).click();
   await page.getByText('Tina Team: accepted').waitFor();
   assert.equal(sql(`SELECT status FROM program_applications WHERE id = '${a}'`), 'accepted');
+  // A team Director gets the same list and no other.
+  const director = await inApp('team.director');
+  await director.getByRole('button', { name: /Tina Team/ }).waitFor();
+  assert.equal(await tab(director, 'Today').count(), 0);
+  assert.equal(await director.getByRole('button', { name: 'Volunteers' }).count(), 0);
   const lead = await inApp('mun.lead');
   await tab(lead, /Applications/).click();
   await lead.getByRole('button', { name: 'Volunteers' }).waitFor();

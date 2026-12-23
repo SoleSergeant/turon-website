@@ -6,8 +6,8 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { useContent } from '@/content/store';
 import { useDebateRegistrationOpen } from '@/pages/debate/DebateLayout';
 import { adminPath } from '@/lib/adminPath';
-import { PROJECT_KEY, visibleProjects, type ProjectId } from '@/lib/adminNav';
-import { ageLabel, TODAY_LABELS, total, type TodayProject, type WaitingItem } from '@/lib/adminToday';
+import { PROJECT_KEY, PROJECT_LABELS, visibleProjects, type ProjectId } from '@/lib/adminNav';
+import { ageLabel, total, type TodayProject, type WaitingItem } from '@/lib/adminToday';
 import { cachedToday, loadToday, onTodayInvalidated, type TodayData } from '@/lib/adminTodayData';
 import type { RoundState } from '@/lib/programRules';
 
@@ -145,7 +145,7 @@ export default function Today() {
 
         {data && (items.length > 0 || data.failed.length > 0) && (
           <div className="grid items-start gap-4 md:grid-cols-2">
-            {[...projects, { id: 'team' as const, label: TODAY_LABELS.team }].map(p => {
+            {[...projects, { id: 'team' as const, label: PROJECT_LABELS.team }].map(p => {
               const mine = items.filter(i => i.project === p.id);
               const failed = data.failed.filter(f => f.project === p.id);
               if (!mine.length && !failed.length) return null;

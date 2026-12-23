@@ -319,7 +319,7 @@ const App = () => {
           <Route path="/content" element={owner(<SiteContent />)} />
           <Route path="/homepage" element={<Navigate to="/content" replace />} />
           <Route path="/team" element={<LeaveApp to={`${TEAM_HOME}/admin/people`} />} />
-          <Route path="/team/applications" element={owner(<ProgramApplications project="team" />)} />
+          <Route path="/team/applications" element={gate('team', ['director'], <ProgramApplications project="team" />)} />
           <Route path="/team/round" element={<LeaveApp to={`${TEAM_HOME}/admin/form`} />} />
           <Route path="/check-in" element={gate('mun', ['lead', 'academics', 'logistics', 'desk'], <CheckIn />)} />
           <Route path="/debate-check-in" element={gate('debate', ['lead', 'desk'], <DebateCheckIn />)} />

@@ -14,7 +14,7 @@ import { disablePush } from '@/lib/push';
 import ViewAsDialog from '@/components/admin/ViewAsDialog';
 import { confirmLeave } from '@/hooks/useUnsavedChanges';
 import {
-  LEVEL_LABELS, PROJECT_KEY, PROJECT_LABELS, SHARED, TEAM_APPLICATIONS, TODAY_PATH, describeMemberships, homePath, locate, readProject,
+  LEVEL_LABELS, PROJECT_KEY, PROJECT_LABELS, SHARED, TEAM_APPLICATIONS_PATH, TODAY_PATH, describeMemberships, homePath, locate, readProject,
   showsToday, visibleGroups, visibleProjects, type NavGroup, type ProjectId,
 } from '@/lib/adminNav';
 import { PREVIEW_BLOCKED_EVENT, stopPreview } from '@/lib/adminPreview';
@@ -124,7 +124,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const hasToday = ready && showsToday(memberships);
   const onToday = location.pathname === TODAY_PATH;
   // Opened from Today, in no project: the menu stays as it is on Today.
-  const noProject = onToday || location.pathname === TEAM_APPLICATIONS;
+  const noProject = onToday || location.pathname === TEAM_APPLICATIONS_PATH;
   const here = locate(location.pathname, readProject());
   const projectId: ProjectId = projects.some(p => p.id === here?.project) ? here!.project
     : projects.some(p => p.id === readProject()) ? readProject() : projects[0]?.id ?? 'mun';
