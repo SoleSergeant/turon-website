@@ -212,6 +212,11 @@ test('owners decide on applications to join the team', async () => {
   const round = sql("SELECT id FROM program_rounds WHERE project = 'team' AND is_current");
   const a = sqlRaw(`INSERT INTO program_applications (round_id, project, captain_id, answers) VALUES ('${round}', 'team', '${ids[T('delegate3')]}', '{}') RETURNING id`);
   sqlRaw(`INSERT INTO program_members (application_id, round_id, user_id, is_captain, full_name, email) VALUES ('${a}', '${round}', '${ids[T('delegate3')]}', true, 'Tina Team', '${T('delegate3')}')`);
+  // A team Director gets the same list and no other.
+  const director = await inApp('team.director');
+  await director.getByRole('button', { name: /Tina Team/ }).waitFor();
+  assert.equal(await tab(director, 'Today').count(), 0);
+  assert.equal(await director.getByRole('button', { name: 'Volunteers' }).count(), 0);
   const page = await inApp('owner');
   // Straight from Today.
   await shot(page, 'native-today-team');
@@ -220,11 +225,6 @@ test('owners decide on applications to join the team', async () => {
   await page.getByRole('button', { name: 'Accept', exact: true }).click();
   await page.getByText('Tina Team: accepted').waitFor();
   assert.equal(sql(`SELECT status FROM program_applications WHERE id = '${a}'`), 'accepted');
-  // A team Director gets the same list and no other.
-  const director = await inApp('team.director');
-  await director.getByRole('button', { name: /Tina Team/ }).waitFor();
-  assert.equal(await tab(director, 'Today').count(), 0);
-  assert.equal(await director.getByRole('button', { name: 'Volunteers' }).count(), 0);
   const lead = await inApp('mun.lead');
   await tab(lead, /Applications/).click();
   await lead.getByRole('button', { name: 'Volunteers' }).waitFor();
