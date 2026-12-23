@@ -424,7 +424,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
                       to={adminPath(t.path)}
                       onClick={e => go(e, t.path)}
                       aria-current={active ? 'page' : undefined}
-                      className={`whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-sm transition-colors ${active
+                      className={`shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-sm transition-colors ${active
                           ? 'border-panel-600 font-medium text-gray-900'
                           : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800'
                         }`}

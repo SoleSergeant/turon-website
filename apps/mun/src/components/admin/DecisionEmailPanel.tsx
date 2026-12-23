@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Mail, Copy, Loader2, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { sendEmails, templates, partialResult, wasDelivered, type SendResult } from '@/lib/email';
+import { buildEmail, loadEmailTexts, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
 import { isChairApplication } from '@/lib/applications';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 
@@ -40,16 +40,13 @@ const DecisionEmailPanel: React.FC<{ applications: DecisionApp[]; onSent: () => 
     if (!(await confirmAction(`Send the ${label} email to ${list.length} delegate${list.length === 1 ? '' : 's'}?`, { title: 'Send decision emails', confirmLabel: 'Send' }))) return;
 
     setBusy(kind);
-    const messages = list.map(a =>
-      kind === 'approved'
-        ? templates.decisionAccepted({ to: a.email, name: a.full_name })
-        : templates.decisionRejected({ to: a.email, name: a.full_name }),
-    );
     // Even when a send fails partway, record who did get it so nobody is
     // emailed twice on retry.
     let result: SendResult;
     let failure: string | null = null;
     try {
+      const texts = await loadEmailTexts();
+      const messages = list.map(a => buildEmail(kind === 'approved' ? 'mun_accepted' : 'mun_rejected', a.email, { name: a.full_name }, texts));
       result = await sendEmails(messages, kind === 'approved' ? 'decision_accepted' : 'decision_rejected');
     } catch (err: any) {
       result = partialResult(err);

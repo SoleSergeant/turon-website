@@ -4,7 +4,7 @@ import { FlatList, KeyboardAvoidingView, Modal, RefreshControl, ScrollView, Styl
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { accessFor, can, type Membership } from '@/lib/adminNav';
 import { invalidateToday } from '@/lib/adminTodayData';
-import { sendEmails, templates } from '@/lib/email';
+import { buildEmail, loadEmailTexts, sendEmails } from '@/lib/email';
 import { Pills } from './Applications';
 import { useLoad } from './load';
 import { useMe } from './session';
@@ -85,7 +85,8 @@ function Detail({ m, onClose, onChange }: { m: Message; onClose: () => void; onC
     if (!reply || busy) return;
     setBusy(true); setProblem('');
     try {
-      await sendEmails([templates.messageReply({ to: m.email, name: m.full_name, originalSubject: m.subject, reply })], 'message_reply');
+      const texts = await loadEmailTexts();
+      await sendEmails([buildEmail('mun_reply', m.email, { name: m.full_name, subject: m.subject || 'Your message to TuronMUN', message: reply }, texts)], 'message_reply');
     } catch (e) { setProblem(errorText(e)); setBusy(false); return; }
     // It has gone out: from here a problem must not invite sending it twice.
     setText('');

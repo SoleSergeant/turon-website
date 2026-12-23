@@ -72,6 +72,7 @@ const AdminAnalytics = lazy(() => import("./pages/admin/Analytics"));
 const AdminAwards = lazy(() => import("./pages/admin/AdminAwards"));
 const AdminCertificates = lazy(() => import("./pages/admin/Certificates"));
 const SiteContent = lazy(() => import("./pages/admin/SiteContent"));
+const AdminEmails = lazy(() => import("./pages/admin/AdminEmails"));
 const AdminTeam = lazy(() => import("./pages/admin/AdminTeam"));
 const DebateRegistrations = lazy(() => import("./pages/admin/DebateRegistrations"));
 const CheckIn = lazy(() => import("./pages/admin/CheckIn"));
@@ -330,6 +331,7 @@ const App = () => {
           <Route path="/vibe/round" element={gate('vibe', ['lead'], <ProgramRoundSettings project="vibe" />)} />
           <Route path="/vibe/check-in" element={gate('vibe', ['lead', 'desk'], <ProgramCheckIn project="vibe" />)} />
           <Route path="/vibe-site" element={owner(<SiteContent only="vibe" />)} />
+          <Route path="/emails" element={owner(<AdminEmails />)} />
           <Route path="/launch" element={owner(<SiteContent only="launch" />)} />
           <Route path="/research/applications" element={gate('research', ['lead', 'reviewer'], <ProgramApplications project="research" />)} />
           <Route path="/research/round" element={gate('research', ['lead'], <ProgramRoundSettings project="research" />)} />

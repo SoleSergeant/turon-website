@@ -9,7 +9,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { downloadCsv, datedFilename } from '@/lib/csv';
-import { sendEmails, templates, partialResult, wasDelivered, type SendResult } from '@/lib/email';
+import { buildEmail, customEmail, loadEmailTexts, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
 import { EXPERIENCE, type DebateRegistration } from '@/pages/debate/DebateRegister';
 import { DEBATE_SITE_URL } from '@/pages/debate/paths';
 import { sideShares } from '@/pages/debate/sides';
@@ -150,12 +150,9 @@ const DebateRegistrations = () => {
     let result: SendResult;
     let failure: string | null = null;
     try {
+      const texts = await loadEmailTexts();
       result = await sendEmails(
-        untold.map(r => {
-          const status = r.status as typeof DECIDED[number];
-          const text = { subject: debate[`email_${status}_subject`], body: debate[`email_${status}_body`] };
-          return templates.debateDecision({ to: r.email, name: r.full_name, status, event: debate.name, text });
-        }),
+        untold.map(r => buildEmail(`debate_${r.status as typeof DECIDED[number]}`, r.email, { name: r.full_name, event: debate.name }, texts)),
         'debate_decision',
       );
     } catch (err: any) {
@@ -178,7 +175,7 @@ const DebateRegistrations = () => {
     const recipients = rows.filter(r => selected.has(r.id));
     setEmailBusy(true);
     try {
-      const { sent, skipped } = await sendEmails(recipients.map(r => templates.custom({ to: r.email, subject, body })), 'custom');
+      const { sent, skipped } = await sendEmails(recipients.map(r => customEmail({ to: r.email, subject, body })), 'custom');
       toast({
         title: `Email sent to ${sent}`,
         description: skipped.length ? `Skipped invalid: ${skipped.join(', ')}` : undefined,

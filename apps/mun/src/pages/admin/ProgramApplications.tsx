@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { adminPath } from '@/lib/adminPath';
 import { datedFilename, downloadCsv } from '@/lib/csv';
-import { partialResult, sendEmails, templates, wasDelivered, type SendResult } from '@/lib/email';
+import { buildEmail, loadEmailTexts, partialResult, sendEmails, wasDelivered, type SendResult } from '@/lib/email';
 import {
   PROGRAMS, decideApplication, fetchRoundApplications, fetchRounds, markDecisionEmailed, saveAdminNote,
   type ProgramApplication, type ProgramProject, type ProgramRound, type ProgramStatus,
@@ -168,10 +168,10 @@ export default function ProgramApplications({ project }: { project: ProgramProje
     let result: SendResult;
     let failure: string | null = null;
     try {
-      result = await sendEmails(recipients.map(({ a, m }) => templates.programDecision({
-        to: m.email!, name: m.full_name, status: a.status as typeof DECIDED[number], program: program.name,
-        siteUrl: program.site, applyUrl: program.apply, team: teams ? a.team_name : null,
-      })), 'program_decision');
+      const texts = await loadEmailTexts();
+      result = await sendEmails(recipients.map(({ a, m }) => buildEmail(`${project}_${a.status as typeof DECIDED[number]}`, m.email!, {
+        name: m.full_name, you: teams && a.team_name ? `your team, ${a.team_name},` : 'you',
+      }, texts)), 'program_decision');
     } catch (err) {
       result = partialResult(err);
       failure = errorMessage(err);

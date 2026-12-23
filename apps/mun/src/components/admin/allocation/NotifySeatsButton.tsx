@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Mail, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { sendEmails, templates, partialResult, wasDelivered, type SendResult } from '@/lib/email';
+import { buildEmail, loadEmailTexts, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 interface PendingSeat {
@@ -56,8 +56,9 @@ const NotifySeatsButton: React.FC = () => {
     let result: SendResult;
     let failure: string | null = null;
     try {
+      const texts = await loadEmailTexts();
       result = await sendEmails(
-        fresh.map(p => templates.seatAssigned({ to: p.email, name: p.name, committee: p.committee, country: p.country })),
+        fresh.map(p => buildEmail('mun_seat', p.email, { name: p.name, committee: p.committee, country: p.country }, texts)),
         'seat_assigned',
       );
     } catch (err: any) {

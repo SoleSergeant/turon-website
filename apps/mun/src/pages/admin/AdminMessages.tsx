@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, Mail, Trash2, Reply, Loader2, CornerDownRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { sendEmails, templates } from '@/lib/email';
+import { buildEmail, loadEmailTexts, sendEmails } from '@/lib/email';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 interface Message {
@@ -90,8 +90,9 @@ const AdminMessages = () => {
     if (!reply) return;
     setSending(true);
     try {
+      const texts = await loadEmailTexts();
       await sendEmails(
-        [templates.messageReply({ to: message.email, name: message.full_name, originalSubject: message.subject, reply })],
+        [buildEmail('mun_reply', message.email, { name: message.full_name, subject: message.subject || 'Your message to TuronMUN', message: reply }, texts)],
         'message_reply',
       );
 

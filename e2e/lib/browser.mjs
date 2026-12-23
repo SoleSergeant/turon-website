@@ -68,6 +68,7 @@ const IGNORE = [
   /Failed to load resource: net::ERR_FAILED/,
   /WebSocket connection/,
   /Download the React DevTools/,
+  /'serviceWorker' property.*sandboxed/, // Playwright's own blocker, inside the email preview (which allows no scripts)
 ];
 function watch(ctx, page) {
   const add = (kind, text) => { if (!IGNORE.some((r) => r.test(text))) ctx.problems.push(`${kind}: ${text}`.slice(0, 500)); };

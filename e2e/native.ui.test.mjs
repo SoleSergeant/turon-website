@@ -165,6 +165,7 @@ test('Vibe teams: members, answers and the decision', async () => {
 
 test('contact messages open in the app and are answered there', async () => {
   const id = sqlRaw(`INSERT INTO contact_messages (full_name, email, subject, message) VALUES ('Mira Message', 'mira@test.local', 'Fees question', 'How much is it?') RETURNING id`);
+  sql("INSERT INTO email_texts (id, subject, body) VALUES ('mun_reply', 'About: {subject}', 'Salom {name}, {message}') ON CONFLICT (id) DO UPDATE SET subject = excluded.subject, body = excluded.body");
   const page = await inApp('mun.lead');
   const bodies = [];
   let fail = true;
@@ -189,6 +190,9 @@ test('contact messages open in the app and are answered there', async () => {
   await page.getByText('Reply sent to Mira Message').waitFor();
   assert.equal(bodies.length, 1);
   assert.deepEqual([bodies[0].kind, bodies[0].messages[0].to], ['message_reply', 'mira@test.local']);
+  assert.equal(bodies[0].messages[0].subject, 'About: Fees question', 'the wording from Admin → Emails');
+  assert.match(bodies[0].messages[0].html, /Salom Mira, It is free\./);
+  sql('DELETE FROM email_texts');
   assert.equal(sql(`SELECT response_message || '|' || (responded_by IS NOT NULL) FROM contact_messages WHERE id = '${id}'`), 'It is free.|true');
   await page.getByRole('button', { name: 'Back' }).last().click();
   await page.getByRole('button', { name: 'Replied 1' }).click();

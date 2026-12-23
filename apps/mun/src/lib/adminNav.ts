@@ -163,6 +163,7 @@ export const SHARED: NavGroup[] = [
     { path: '/content', label: 'All sections', ...OWNER },
     { path: '/debate-site', label: 'Turon Debate', ...OWNER },
     { path: '/vibe-site', label: 'Vibe Turon', ...OWNER },
+    { path: '/emails', label: 'Emails', ...OWNER },
     { path: '/launch', label: 'Project launch', ...OWNER },
   ] },
   { id: 'people', label: 'People and access', icon: 'shield', tabs: [

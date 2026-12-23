@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { downloadCsv, datedFilename } from '@/lib/csv';
-import { sendEmails, templates, partialResult, wasDelivered, type SendResult } from '@/lib/email';
+import { buildEmail, customEmail, loadEmailTexts, paymentAmount, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
 import { describe, type Participation } from '@/lib/participations';
 
 /**
@@ -222,7 +222,8 @@ const Delegates = () => {
     let result: SendResult;
     let failure: string | null = null;
     try {
-      result = await sendEmails(list.map(r => templates.paymentReminder({ to: r.email, name: r.full_name, amount: r.payment_amount })), 'payment_reminder');
+      const texts = await loadEmailTexts();
+      result = await sendEmails(list.map(r => buildEmail('mun_payment', r.email, { name: r.full_name, amount: paymentAmount(r.payment_amount) }, texts)), 'payment_reminder');
     } catch (err: any) {
       result = partialResult(err);
       failure = err.message;
@@ -243,7 +244,7 @@ const Delegates = () => {
     if (!emailTo) return;
     setBusy(true);
     try {
-      const { sent, skipped } = await sendEmails(emailTo.map(r => templates.custom({ to: r.email, subject, body })), 'custom');
+      const { sent, skipped } = await sendEmails(emailTo.map(r => customEmail({ to: r.email, subject, body })), 'custom');
       toast({ title: `Email sent to ${sent}`, description: skipped.length ? `Skipped invalid: ${skipped.join(', ')}` : undefined });
       setEmailTo(null);
     } catch (err: any) {

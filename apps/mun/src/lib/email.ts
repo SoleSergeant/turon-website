@@ -1,5 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { DEBATE_URL, SITE_URL } from '@/lib/domains';
+import { emailDef, fillWords, type EmailId, type EmailText } from '@/lib/emailTexts';
+import { PROGRAMS, type ProgramProject } from '@/lib/program';
 
 /**
  * Admin-panel email. Sends through the send-email Edge Function
@@ -116,132 +118,52 @@ const layout = (bodyHtml: string, cta?: { label: string; href: string }, brand?:
 
 const firstName = (full: string) => (full || '').trim().split(/\s+/)[0] || 'there';
 
-export const templates = {
-  decisionAccepted: (p: { to: string; name: string }): OutgoingEmail => ({
-    to: p.to,
-    subject: 'Your TuronMUN application has been accepted',
-    html: layout(
-      textToHtml(
-        `Dear ${firstName(p.name)},\n\nCongratulations! Your application to TuronMUN has been accepted.\n\n` +
-        `Next step: complete your participation fee. Once your payment is confirmed you will be allocated a committee and country.\n\n` +
-        `You can follow your status any time in your delegate dashboard.\n\nBest regards,\nTuronMUN Secretariat`,
-      ),
-      { label: 'Open my dashboard', href: `${SITE_URL}/dashboard` },
-      undefined,
-      true,
-    ),
-  }),
+// ── The emails themselves: wording in emailTexts.ts, changed by Owners in Admin → Website text → Emails ──
 
-  decisionRejected: (p: { to: string; name: string }): OutgoingEmail => ({
-    to: p.to,
-    subject: 'Your TuronMUN application',
-    html: layout(
-      textToHtml(
-        `Dear ${firstName(p.name)},\n\nThank you for applying to TuronMUN. We received many strong applications this season, ` +
-        `and unfortunately we are unable to offer you a place this time.\n\n` +
-        `We hope to see you apply again in a future season.\n\nBest regards,\nTuronMUN Secretariat`,
-      ),
-      undefined,
-      undefined,
-      true,
-    ),
-  }),
+export type EmailTexts = Partial<Record<EmailId, EmailText>>;
 
-  seatAssigned: (p: { to: string; name: string; committee: string; country: string }): OutgoingEmail => ({
-    to: p.to,
-    subject: `Your TuronMUN allocation: ${p.country} in ${p.committee}`,
-    html: layout(
-      textToHtml(
-        `Dear ${firstName(p.name)},\n\nYou have been allocated to represent ${p.country} in ${p.committee}.\n\n` +
-        `Your committee page has the study guide, announcements from your chairs and the position paper upload.\n\n` +
-        `Best regards,\nTuronMUN Secretariat`,
-      ),
-      { label: 'Open my committee', href: `${SITE_URL}/dashboard/committee` },
-    ),
-  }),
+/** What Owners changed. Throws when it can't be read, so nobody gets the old wording by accident. */
+export async function loadEmailTexts(): Promise<EmailTexts> {
+  const { data, error } = await (supabase as any).from('email_texts').select('id, subject, body, button');
+  if (error) throw new Error(`Could not load the email texts (${error.message}). Nothing was sent.`);
+  return Object.fromEntries(((data ?? []) as (EmailText & { id: string })[]).map(({ id, ...t }) => [id, t]));
+}
 
-  paymentReminder: (p: { to: string; name: string; amount?: number | null }): OutgoingEmail => ({
-    to: p.to,
-    subject: 'Reminder: complete your TuronMUN participation fee',
-    html: layout(
-      textToHtml(
-        `Dear ${firstName(p.name)},\n\nYour application has been accepted, but we have not received your participation fee yet` +
-        `${p.amount ? ` (${p.amount.toLocaleString()} UZS)` : ''}.\n\n` +
-        `Committee and country allocation is only done for delegates whose payment is confirmed, so please complete it soon.\n\n` +
-        `If you have already paid, reply to this email with your receipt and we will update your status.\n\nBest regards,\nTuronMUN Secretariat`,
-      ),
-      { label: 'Open my dashboard', href: `${SITE_URL}/dashboard` },
-    ),
-  }),
-
-  /** `text`: subject and message from Site content → Turon Debate ({name}, {event} filled in here). */
-  debateDecision: (p: { to: string; name: string; status: 'approved' | 'waitlisted' | 'rejected'; event: string; text?: { subject?: string; body?: string } }): OutgoingEmail => {
-    const fill = (s: string) => s.replace(/\{name\}/g, firstName(p.name)).replace(/\{event\}/g, p.event);
-    const cta = { label: 'View my registration', href: `${DEBATE_URL}/register` };
-    const brand = { name: 'Turon Debate', url: DEBATE_URL };
-    if (p.text?.subject?.trim() && p.text?.body?.trim()) {
-      return {
-        to: p.to,
-        subject: fill(p.text.subject.trim()),
-        html: layout(textToHtml(fill(p.text.body.trim())), cta, brand, true),
-        text: fill(p.text.body.trim()),
-      };
+/** What surrounds the wording: header name, where the button leads, whether answers are read. */
+function frameOf(id: EmailId): { link?: string; brand?: { name: string; url: string }; noReply: boolean } {
+  switch (id) {
+    case 'mun_accepted': return { link: `${SITE_URL}/dashboard`, noReply: true };
+    case 'mun_rejected': return { noReply: true };
+    case 'mun_seat': return { link: `${SITE_URL}/dashboard/committee`, noReply: false };
+    case 'mun_payment': return { link: `${SITE_URL}/dashboard`, noReply: false };
+    case 'mun_reply': return { noReply: false };
+    case 'debate_approved': case 'debate_waitlisted': case 'debate_rejected':
+      return { link: `${DEBATE_URL}/register`, brand: { name: 'Turon Debate', url: DEBATE_URL }, noReply: true };
+    default: {
+      const p = PROGRAMS[id.split('_')[0] as ProgramProject];
+      return { link: p.apply, brand: { name: p.name, url: p.site }, noReply: true };
     }
-    const lines = {
-      approved: `Congratulations! Your registration for ${p.event} has been accepted. We will send the schedule and round details closer to the date.`,
-      waitlisted: `Thank you for registering for ${p.event}. All places are currently taken, so you are on the waiting list. We will email you as soon as a place opens.`,
-      rejected: `Thank you for registering for ${p.event}. Unfortunately we can't offer you a place this time. We hope to see you at a future round.`,
-    };
-    const subjects = {
-      approved: `You're in: ${p.event}`,
-      waitlisted: `${p.event}: you're on the waiting list`,
-      rejected: `Your ${p.event} registration`,
-    };
-    return {
-      to: p.to,
-      subject: subjects[p.status],
-      html: layout(
-        textToHtml(`Dear ${firstName(p.name)},\n\n${lines[p.status]}\n\nBest regards,\nThe ${p.event} team`),
-        cta,
-        brand,
-        true,
-      ),
-    };
-  },
+  }
+}
 
-  /** Vibe Turon / Turon Research decision. `url`: the apply page, where the status shows. */
-  programDecision: (p: { to: string; name: string; status: 'accepted' | 'waitlisted' | 'rejected'; program: string; siteUrl: string; applyUrl: string; team?: string | null }): OutgoingEmail => {
-    const who = p.team ? `your team, ${p.team},` : 'you';
-    const lines = {
-      accepted: `Good news: ${who} got a place at ${p.program}. We will email the schedule and details closer to the date.`,
-      waitlisted: `Thank you for applying to ${p.program}. All places are taken for now, so ${p.team ? 'your team is' : 'you are'} on the waiting list. We will email you if a place opens.`,
-      rejected: `Thank you for applying to ${p.program}. We can't offer ${p.team ? 'your team' : 'you'} a place this time. We hope you apply again.`,
-    };
-    const subjects = {
-      accepted: `${p.program}: you have a place`,
-      waitlisted: `${p.program}: you are on the waiting list`,
-      rejected: `Your ${p.program} application`,
-    };
-    const body = `Dear ${firstName(p.name)},\n\n${lines[p.status]}\n\nBest regards,\nThe ${p.program} team`;
-    return {
-      to: p.to,
-      subject: subjects[p.status],
-      html: layout(textToHtml(body), { label: 'See my application', href: p.applyUrl }, { name: p.program, url: p.siteUrl }, true),
-      text: body,
-    };
-  },
+/** True when this email can have a button (its link is fixed). */
+export const hasButton = (id: EmailId) => !!frameOf(id).link;
 
-  messageReply: (p: { to: string; name: string; originalSubject: string; reply: string }): OutgoingEmail => ({
-    to: p.to,
-    subject: `Re: ${p.originalSubject || 'Your message to TuronMUN'}`,
-    html: layout(`<p style="margin:0 0 14px">Dear ${escapeHtml(firstName(p.name))},</p>${textToHtml(p.reply)}<p style="margin:0">TuronMUN Secretariat</p>`),
-    text: p.reply,
-  }),
+/** One email, ready for sendEmails(). `values.name` is the full name; the email uses the first. */
+export function buildEmail(id: EmailId, to: string, values: { name: string } & Record<string, string>, texts: EmailTexts): OutgoingEmail {
+  const t = texts[id] ?? emailDef(id);
+  const { link, brand, noReply } = frameOf(id);
+  const v = { ...values, name: firstName(values.name) };
+  return {
+    to,
+    subject: fillWords(t.subject, v),
+    html: layout(textToHtml(fillWords(t.body, v).trim()), link && t.button.trim() ? { label: t.button.trim(), href: link } : undefined, brand, noReply),
+  };
+}
 
-  custom: (p: { to: string; subject: string; body: string }): OutgoingEmail => ({
-    to: p.to,
-    subject: p.subject,
-    html: layout(textToHtml(p.body)),
-    text: p.body,
-  }),
-};
+export const paymentAmount = (amount?: number | null) => (amount ? `(${amount.toLocaleString('en-US')} UZS)` : '');
+
+/** An email written on the spot. */
+export const customEmail = (p: { to: string; subject: string; body: string }): OutgoingEmail => ({
+  to: p.to, subject: p.subject, html: layout(textToHtml(p.body)), text: p.body,
+});
