@@ -26,6 +26,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
+import { encodeSubject, mimeParts } from './mime.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -168,9 +169,8 @@ Deno.serve(async (req) => {
         await client.send({
           from: account.from,
           to: m.to.trim(),
-          subject: oneLine(m.subject),
-          html: m.html,
-          content: m.text || 'auto',
+          subject: encodeSubject(oneLine(m.subject)),
+          mimeContent: mimeParts(m.html, m.text),
           ...(account.replyTo ? { replyTo: account.replyTo } : {}),
         });
         delivered.push(m.to);
