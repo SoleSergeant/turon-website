@@ -3,7 +3,7 @@
 // Run: node --test --test-concurrency=1 e2e/admin.ui.test.mjs   (after e2e/build.sh)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { sql } from './lib/db.mjs';
+import { sql, sqlRaw, ids } from './lib/db.mjs';
 import { fixtures } from './lib/fixtures.mjs';
 import { settle, shot, close } from './lib/browser.mjs';
 import { open, closeContexts, noProblems, toast } from './lib/ui.mjs';
@@ -79,7 +79,11 @@ test('each level lands on its home and sees only its menu; every entry opens', a
 });
 
 test('owner Today: counts match the database, grouped by project, each line opens its page', async () => {
+  const round = sql("SELECT id FROM program_rounds WHERE project = 'team' AND is_current");
+  const join = sqlRaw(`INSERT INTO program_applications (round_id, project, captain_id, answers) VALUES ('${round}', 'team', '${ids['delegate3@test.local']}', '{}') RETURNING id`);
+  sqlRaw(`INSERT INTO program_members (application_id, round_id, user_id, is_captain, full_name, email) VALUES ('${join}', '${round}', '${ids['delegate3@test.local']}', true, 'Tina Team', 'delegate3@test.local') RETURNING id`);
   const want = {
+    team: 1,
     volunteers: +sql(`SELECT count(*) FROM volunteer_applications WHERE status = 'pending' AND season = 8`),
     messages: +sql(`SELECT count(*) FROM contact_messages WHERE responded_at IS NULL`),
     vibe: +sql(`SELECT count(*) FROM program_applications a JOIN program_rounds r ON r.id = a.round_id WHERE r.project = 'vibe' AND r.is_current AND a.status = 'pending'`),
@@ -101,7 +105,22 @@ test('owner Today: counts match the database, grouped by project, each line open
   await shot(page, 'admin-today-owner');
   await row('Team applications to decide').getByRole('link').click();
   await page.waitForURL((u) => u.pathname === '/vibe/applications');
+  // Applications to join the team open in the panel itself, and a decision lowers the count.
+  await page.goto(`${ADMIN}/today`);
+  await page.getByRole('heading', { level: 3, name: /Turon team/ }).waitFor();
+  await row('Applications to join the team').getByRole('link', { name: /Review/ }).click();
+  await page.waitForURL((u) => u.pathname === '/team/applications');
+  await page.getByText('Tina Team').first().waitFor();
+  assert.equal(await page.getByRole('banner').getByText('Vibe Turon').count(), 0, 'no project named on the team page');
+  await shot(page, 'admin-team-applications');
+  sql(`UPDATE program_applications SET status = 'accepted' WHERE id = '${join}'`);
+  await page.goto(`${ADMIN}/today`);
+  await page.getByRole('heading', { level: 2, name: new RegExp(`^${sum - 1} waiting`) }).waitFor();
+  assert.equal(await page.getByText('Applications to join the team').count(), 0);
+  sql(`DELETE FROM program_applications WHERE id = '${join}'`);
   noProblems(ctx);
+  const lead = await open('mun.lead@test.local', `${ADMIN}/team/applications`);
+  await lead.page.waitForURL((u) => u.pathname !== '/team/applications');
 });
 
 test('Today alerts: Telegram only when it stopped by itself; red first', async () => {

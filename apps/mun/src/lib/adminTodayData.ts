@@ -9,7 +9,7 @@ import { getCurrentSeason, inSeason } from '@/lib/season';
 import { isChairApplication } from '@/lib/applications';
 import { DATA_CHANGED_EVENT } from '@/lib/adminPreview';
 import { roundState, type RoundState } from '@/lib/programRules';
-import type { Membership } from '@/lib/adminNav';
+import { TEAM_APPLICATIONS, type Membership } from '@/lib/adminNav';
 import {
   badgeCounts, canOpen, debateHistoryAlert, failedSources, telegramAlert, visibleAlerts, waitingItems,
   type Alert, type Row, type Source, type WaitingItem,
@@ -20,7 +20,7 @@ export interface TodayData {
   alerts: Alert[];
   failed: Source[];
   seasonName: string | null;
-  rounds: { vibe: RoundState | null; research: RoundState | null };
+  rounds: { vibe: RoundState | null; research: RoundState | null; team: RoundState | null };
   loadedAt: number;
 }
 
@@ -35,7 +35,7 @@ async function load(m: Membership[]): Promise<TodayData> {
   const pending = 'status.is.null,status.eq.pending';
 
   const wantMun = may('/delegates') || may('/chairs');
-  const wantRounds = may('/vibe/applications') || may('/research/applications');
+  const wantRounds = may('/vibe/applications') || may('/research/applications') || may(TEAM_APPLICATIONS);
   const [apps, vols, msgs, debaters, roundsRes, sender, queued, scores, saved, accepted] = await Promise.all([
     wantMun ? inSeason(db.from('applications').select('created_at, application_type'), season).or(pending) : skip,
     may('/volunteers') ? inSeason(db.from('volunteer_applications').select('created_at'), season).eq('status', 'pending') : skip,
@@ -51,13 +51,13 @@ async function load(m: Membership[]): Promise<TodayData> {
 
   const rounds = (roundsRes.error ? [] : roundsRes.data ?? []) as { id: string; project: string; opens_at: string | null; closes_at: string | null }[];
   const round = (p: string) => rounds.find(r => r.project === p) ?? null;
-  const programRows = async (p: 'vibe' | 'research'): Promise<Row[] | null> => {
+  const programRows = async (p: 'vibe' | 'research' | 'team'): Promise<Row[] | null> => {
     if (!may(`/${p}/applications`) || roundsRes.error) return null;
     const r = round(p);
     if (!r) return [];
     return rowsOf(await db.from('program_applications').select('created_at').eq('round_id', r.id).eq('status', 'pending'));
   };
-  const [vibeRows, researchRows] = await Promise.all([programRows('vibe'), programRows('research')]);
+  const [vibeRows, researchRows, teamRows] = await Promise.all([programRows('vibe'), programRows('research'), programRows('team')]);
 
   const appRows = apps.error ? null : (apps.data ?? []) as (Row & { application_type: string | null })[];
   const sources: Source[] = [
@@ -70,6 +70,7 @@ async function load(m: Membership[]): Promise<TodayData> {
     { key: 'debate-registrations', project: 'debate', label: 'Registrations to decide', path: '/debate', action: 'Review', badge: 'debaters', rows: rowsOf(debaters) },
     { key: 'vibe-applications', project: 'vibe', label: 'Team applications to decide', path: '/vibe/applications', action: 'Review', badge: 'vibe', rows: vibeRows },
     { key: 'research-applications', project: 'research', label: 'Applications to decide', path: '/research/applications', action: 'Review', badge: 'research', rows: researchRows },
+    { key: 'team-applications', project: 'team', label: 'Applications to join the team', path: TEAM_APPLICATIONS, action: 'Review', badge: 'team', rows: teamRows },
   ];
 
   const alerts = visibleAlerts([
@@ -85,6 +86,7 @@ async function load(m: Membership[]): Promise<TodayData> {
     rounds: {
       vibe: roundsRes.error ? null : roundState(round('vibe')),
       research: roundsRes.error ? null : roundState(round('research')),
+      team: roundsRes.error ? null : roundState(round('team')),
     },
     loadedAt: Date.now(),
   };

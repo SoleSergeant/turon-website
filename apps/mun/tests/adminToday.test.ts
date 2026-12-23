@@ -39,6 +39,12 @@ test('items follow page access: academics never see volunteers, judges see nothi
   assert.ok(canOpen([{ project: 'mun', role: 'desk' }], '/check-in'));
 });
 
+test('applications to join the team: Owners only', () => {
+  const team = [src('team-applications', 'team', '/team/applications', 'team', rows('2026-12-20T10:00:00Z', '2026-12-21T10:00:00Z'))];
+  assert.deepEqual(waitingItems(team, OWNER).map(i => [i.project, i.count]), [['team', 2]]);
+  for (const project of ['mun', 'debate', 'vibe', 'research'] as const) assert.deepEqual(waitingItems(team, [{ project, role: 'lead' }]), []);
+});
+
 test('a source that failed to load is reported, never counted as 0', () => {
   assert.deepEqual(failedSources(SOURCES, OWNER).map(s => s.key), ['vibe-applications']);
   assert.deepEqual(failedSources(SOURCES, [{ project: 'mun', role: 'academics' }]), []);

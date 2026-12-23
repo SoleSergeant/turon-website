@@ -14,7 +14,7 @@ import { disablePush } from '@/lib/push';
 import ViewAsDialog from '@/components/admin/ViewAsDialog';
 import { confirmLeave } from '@/hooks/useUnsavedChanges';
 import {
-  LEVEL_LABELS, PROJECT_KEY, PROJECT_LABELS, SHARED, TODAY_PATH, describeMemberships, homePath, locate, readProject,
+  LEVEL_LABELS, PROJECT_KEY, PROJECT_LABELS, SHARED, TEAM_APPLICATIONS, TODAY_PATH, describeMemberships, homePath, locate, readProject,
   showsToday, visibleGroups, visibleProjects, type NavGroup, type ProjectId,
 } from '@/lib/adminNav';
 import { PREVIEW_BLOCKED_EVENT, stopPreview } from '@/lib/adminPreview';
@@ -123,6 +123,8 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const projects = ready ? visibleProjects(memberships) : [];
   const hasToday = ready && showsToday(memberships);
   const onToday = location.pathname === TODAY_PATH;
+  // Opened from Today, in no project: the menu stays as it is on Today.
+  const noProject = onToday || location.pathname === TEAM_APPLICATIONS;
   const here = locate(location.pathname, readProject());
   const projectId: ProjectId = projects.some(p => p.id === here?.project) ? here!.project
     : projects.some(p => p.id === readProject()) ? readProject() : projects[0]?.id ?? 'mun';
@@ -134,9 +136,9 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const waiting = today ? total(today.items) : 0;
 
   useEffect(() => {
-    if (onToday) return;
+    if (noProject) return;
     try { sessionStorage.setItem(PROJECT_KEY, projectId); } catch { /* private mode: falls back to TuronMUN */ }
-  }, [projectId, onToday]);
+  }, [projectId, noProject]);
 
   // Ask before leaving a page with unsaved edits (new-tab clicks open normally).
   const go = async (e: React.MouseEvent | null, path: string, nextProject?: ProjectId) => {
@@ -224,9 +226,9 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
     <div className="mb-1.5 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-600">{text}</div>
   );
 
-  const tabs = !onToday && group && group.tabs.length > 1 ? group.tabs : [];
-  const heading = onToday ? 'Today' : group?.label ?? title;
-  const subtitle = onToday ? null
+  const tabs = !noProject && group && group.tabs.length > 1 ? group.tabs : [];
+  const heading = onToday ? 'Today' : noProject ? title : group?.label ?? title;
+  const subtitle = noProject ? null
     : project ? `${project.label}${seasonName && projectId === 'mun' ? ` · ${seasonName}` : ''}` : null;
 
   return (
@@ -283,7 +285,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
               </Link>
             )}
 
-            {onToday ? (
+            {noProject ? (
               <>
                 {sectionLabel('Projects')}
                 <ul className="space-y-0.5">

@@ -6,7 +6,7 @@ import {
   type PressableProps, type StyleProp, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from 'react-native-safe-area-context';
-import type { ProjectId } from '@/lib/adminNav';
+import type { TodayProject } from '@/lib/adminToday';
 
 const light = {
   bg: '#F3F6FB', card: '#FFFFFF', ink: '#0D1E4A', muted: '#42557E', line: '#D9E1EF', soft: '#E6ECF7',
@@ -21,7 +21,7 @@ const dark: typeof light = {
 export const useTheme = () => (useColorScheme() === 'dark' ? dark : light);
 export type Theme = typeof light;
 
-export const PROJECT_DOT: Record<ProjectId, string> = { mun: '#F6A81C', debate: '#D6336C', vibe: '#7C5CE0', research: '#1296AC' };
+export const PROJECT_DOT: Record<TodayProject, string> = { mun: '#F6A81C', debate: '#D6336C', vibe: '#7C5CE0', research: '#1296AC', team: '#3D6BD6' };
 
 export function Txt({ style, muted, size = 16, bold, color, ...rest }: TextProps & { muted?: boolean; size?: number; bold?: boolean; color?: string }) {
   const t = useTheme();

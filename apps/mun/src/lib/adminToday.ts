@@ -11,14 +11,18 @@
  *   are queued while it is off. Switched off on purpose with nothing queued = fine.
  * - Debate "save results" only when judges scored after the last save.
  */
-import { accessFor, can, type BadgeKey, type Membership, type ProjectId } from './adminNav.ts';
+import { accessFor, can, PROJECT_LABELS, type BadgeKey, type Membership, type ProjectId } from './adminNav.ts';
+
+/** What a line on Today belongs to: a project, or the team (join applications, Owners only). */
+export type TodayProject = ProjectId | 'team';
+export const TODAY_LABELS: Record<TodayProject, string> = { ...PROJECT_LABELS, team: 'Turon team' };
 
 export interface Row { created_at: string | null }
 
 /** One kind of waiting work. `rows` = the waiting rows (only created_at is read); null = couldn't load. */
 export interface Source {
   key: string;
-  project: ProjectId;
+  project: TodayProject;
   label: string;
   path: string;
   action: string;
@@ -28,7 +32,7 @@ export interface Source {
 
 export interface WaitingItem {
   key: string;
-  project: ProjectId;
+  project: TodayProject;
   label: string;
   path: string;
   action: string;
@@ -73,8 +77,8 @@ export function badgeCounts(items: WaitingItem[]): Partial<Record<BadgeKey, numb
   return out;
 }
 
-export function projectCounts(items: WaitingItem[]): Partial<Record<ProjectId, number>> {
-  const out: Partial<Record<ProjectId, number>> = {};
+export function projectCounts(items: WaitingItem[]): Partial<Record<TodayProject, number>> {
+  const out: Partial<Record<TodayProject, number>> = {};
   for (const i of items) out[i.project] = (out[i.project] ?? 0) + i.count;
   return out;
 }

@@ -4,14 +4,14 @@
  * the menu (adminNav.ts), so the bar and the pages never disagree.
  */
 import {
-  accessFor, can, PROJECT_LABELS, showsToday, TODAY_PATH,
+  accessFor, can, PROJECT_LABELS, showsToday, TEAM_APPLICATIONS, TODAY_PATH,
   type Access, type BadgeKey, type Membership, type ProjectId,
 } from './adminNav.ts';
 
 export interface AppPage { path: string; label: string; project: ProjectId | null; badge?: BadgeKey }
 export interface AppTab { id: 'home' | 'applications' | 'checkin' | 'judging'; label: string; pages: AppPage[] }
 
-const page = (path: string, label: string, project: ProjectId, badge?: BadgeKey): AppPage => ({ path, label, project, badge });
+const page = (path: string, label: string, project: ProjectId | null, badge?: BadgeKey): AppPage => ({ path, label, project, badge });
 
 const OVERVIEWS = [page('/dashboard', 'TuronMUN', 'mun'), page('/debate-home', 'Turon Debate', 'debate')];
 const LISTS = [
@@ -21,6 +21,7 @@ const LISTS = [
   page('/debate', PROJECT_LABELS.debate, 'debate'),
   page('/vibe/applications', PROJECT_LABELS.vibe, 'vibe'),
   page('/research/applications', PROJECT_LABELS.research, 'research'),
+  page(TEAM_APPLICATIONS, 'Turon team', null),
 ];
 const DESKS = [
   page('/check-in', PROJECT_LABELS.mun, 'mun'),

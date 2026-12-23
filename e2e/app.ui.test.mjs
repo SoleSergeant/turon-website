@@ -86,7 +86,7 @@ test('a tab with several lists opens a sheet with counts; Esc closes it', async 
   await page.waitForTimeout(300);
   await shot(page, 'app-sheet');
   assert.match(await sheet.getByRole('link', { name: /Delegates/ }).innerText(), /1/);
-  assert.equal(await sheet.getByRole('link').count(), 6);
+  assert.equal(await sheet.getByRole('link').count(), 7);
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
   await bar(page).getByRole('button', { name: /Applications/ }).click();

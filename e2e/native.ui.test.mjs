@@ -213,8 +213,9 @@ test('owners decide on applications to join the team', async () => {
   const a = sqlRaw(`INSERT INTO program_applications (round_id, project, captain_id, answers) VALUES ('${round}', 'team', '${ids[T('delegate3')]}', '{}') RETURNING id`);
   sqlRaw(`INSERT INTO program_members (application_id, round_id, user_id, is_captain, full_name, email) VALUES ('${a}', '${round}', '${ids[T('delegate3')]}', true, 'Tina Team', '${T('delegate3')}')`);
   const page = await inApp('owner');
-  await tab(page, /Applications/).click();
-  await page.getByRole('button', { name: 'Team', exact: true }).click();
+  // Straight from Today.
+  await shot(page, 'native-today-team');
+  await page.getByRole('button', { name: /^1 ?Applications to join the team/ }).click();
   await page.getByRole('button', { name: /Tina Team/ }).click();
   await page.getByRole('button', { name: 'Accept', exact: true }).click();
   await page.getByText('Tina Team: accepted').waitFor();

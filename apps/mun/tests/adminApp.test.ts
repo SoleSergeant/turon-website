@@ -10,7 +10,7 @@ const tabs = (x: Membership[]) => appTabs(x).map(t => `${t.label}: ${t.pages.map
 test('owner: Today, every application list, every check-in', () => {
   assert.deepEqual(tabs(m(['all', 'owner'])), [
     'Today: /today',
-    'Applications: /delegates /chairs /volunteers /debate /vibe/applications /research/applications',
+    'Applications: /delegates /chairs /volunteers /debate /vibe/applications /research/applications /team/applications',
     'Check-in: /check-in /debate-check-in /vibe/check-in',
   ]);
 });

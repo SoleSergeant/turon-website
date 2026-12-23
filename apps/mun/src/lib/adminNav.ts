@@ -8,7 +8,7 @@
 
 /** Old single-role names (admin_users.role before memberships). Kept for pages not yet moved over. */
 export type Role = 'sg' | 'academics' | 'logistics' | 'registration' | 'judge' | 'chair' | 'co_chair';
-export type BadgeKey = 'applications' | 'debaters' | 'messages' | 'vibe' | 'research';
+export type BadgeKey = 'applications' | 'debaters' | 'messages' | 'vibe' | 'research' | 'team';
 export type ProjectId = 'mun' | 'debate' | 'vibe' | 'research';
 /** Where a membership applies: one project, or 'all' (owners). */
 export type Scope = 'all' | ProjectId;
@@ -180,8 +180,12 @@ export function showsToday(memberships: Membership[]): boolean {
   return can(memberships, 'all', ['owner']) || visibleProjects(memberships).length >= 2;
 }
 
+/** Applications to join the team: reached from Today and the phone's Applications tab, not the menu (also at team.turon.one/admin). */
+export const TEAM_APPLICATIONS = '/team/applications';
+
 /** The access rule of a page, from the menu (first match). */
 export function accessFor(path: string): Access | null {
+  if (path === TEAM_APPLICATIONS) return OWNER;
   for (const g of [...PROJECTS.flatMap(p => p.groups), ...SHARED]) {
     const t = g.tabs.find(x => x.path === path);
     if (t) return { project: t.project, roles: t.roles };

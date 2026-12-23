@@ -7,7 +7,7 @@ import { useContent } from '@/content/store';
 import { useDebateRegistrationOpen } from '@/pages/debate/DebateLayout';
 import { adminPath } from '@/lib/adminPath';
 import { PROJECT_KEY, visibleProjects, type ProjectId } from '@/lib/adminNav';
-import { ageLabel, total, type WaitingItem } from '@/lib/adminToday';
+import { ageLabel, TODAY_LABELS, total, type TodayProject, type WaitingItem } from '@/lib/adminToday';
 import { cachedToday, loadToday, onTodayInvalidated, type TodayData } from '@/lib/adminTodayData';
 import type { RoundState } from '@/lib/programRules';
 
@@ -47,7 +47,8 @@ export default function Today() {
   const waiting = total(items);
   const first = (fullName || '').split(' ')[0];
 
-  const status = (p: ProjectId): string => {
+  const status = (p: TodayProject): string => {
+    if (p === 'team') return data?.rounds.team ? ROUND_TEXT[data.rounds.team] : '';
     if (p === 'mun') return data?.seasonName ?? '';
     if (p === 'debate') return debateReg.open ? 'Registration open' : 'Registration closed';
     if (p === 'vibe') {
@@ -58,10 +59,10 @@ export default function Today() {
     return data?.rounds.research ? ROUND_TEXT[data.rounds.research] : '';
   };
 
-  const open = (e: React.MouseEvent, path: string, project?: ProjectId) => {
+  const open = (e: React.MouseEvent, path: string, project?: TodayProject) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    if (project) remember(project);
+    if (project && project !== 'team') remember(project);
     navigate(adminPath(path));
   };
 
@@ -144,7 +145,7 @@ export default function Today() {
 
         {data && (items.length > 0 || data.failed.length > 0) && (
           <div className="grid items-start gap-4 md:grid-cols-2">
-            {projects.map(p => {
+            {[...projects, { id: 'team' as const, label: TODAY_LABELS.team }].map(p => {
               const mine = items.filter(i => i.project === p.id);
               const failed = data.failed.filter(f => f.project === p.id);
               if (!mine.length && !failed.length) return null;
