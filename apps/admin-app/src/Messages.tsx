@@ -86,7 +86,7 @@ function Detail({ m, onClose, onChange }: { m: Message; onClose: () => void; onC
     setBusy(true); setProblem('');
     try {
       const texts = await loadEmailTexts();
-      await sendEmails([buildEmail('mun_reply', m.email, { name: m.full_name, subject: m.subject || 'Your message to TuronMUN', message: reply }, texts)], 'message_reply');
+      await sendEmails([buildEmail('mun_reply', m.email, { name: m.full_name, subject: m.subject || 'Your message to Turon', message: reply }, texts)], 'message_reply');
     } catch (e) { setProblem(errorText(e)); setBusy(false); return; }
     // It has gone out: from here a problem must not invite sending it twice.
     setText('');

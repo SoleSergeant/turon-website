@@ -50,11 +50,11 @@ test('edit, preview, test email, save, then a reply uses it; reset brings the or
   await body.fill('Hi {name},\n\nBest regards,\nTuron');
   await page.getByText('Keep {message} in the message', { exact: false }).waitFor();
   assert.ok(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled());
-  await body.fill('Salom {name},\n\n\n\nHurmat bilan,\nTuronMUN <3');
+  await body.fill('Salom {name},\n\n\n\nHurmat bilan,\nTuron <3');
   await body.evaluate((el) => { const at = el.value.indexOf('\n\n') + 2; el.setSelectionRange(at, at); });
   await page.getByRole('button', { name: 'Insert {message}' }).click();
   assert.match(await body.inputValue(), /^Salom \{name\},\n\n\{message\}\n\nHurmat/);
-  await mail.getByText('TuronMUN <3').waitFor();
+  await mail.getByText('Turon <3').waitFor();
   await page.getByRole('button', { name: 'Send me a test' }).click();
   await page.getByText('Test sent', { exact: true }).first().waitFor();
   assert.equal(sent[0].messages[0].to, T('owner'));
@@ -77,12 +77,14 @@ test('edit, preview, test email, save, then a reply uses it; reset brings the or
   await lead.page.getByRole('button', { name: 'Send reply' }).click();
   await lead.page.getByText('Reply sent', { exact: true }).first().waitFor();
   assert.equal(out[0].messages[0].subject, 'Re: Fees');
-  assert.match(out[0].messages[0].html, /Salom Mira,.*It is free\..*Hurmat bilan,<br>TuronMUN &lt;3/s);
+  assert.match(out[0].messages[0].html, /Salom Mira,.*It is free\..*Hurmat bilan,<br>Turon &lt;3/s);
+  assert.doesNotMatch(out[0].messages[0].html, /TuronMUN|mun\.turon/, 'contact replies come from Turon itself');
+  assert.match(out[0].messages[0].html, /Turon · Fergana, Uzbekistan · <a href="https:\/\/turon\.one"/);
 
   await page.getByRole('button', { name: 'Use the original text' }).click();
   await page.getByRole('button', { name: 'Use the original', exact: true }).click();
   await page.getByText('Back to the original text').first().waitFor();
-  assert.match(await body.inputValue(), /TuronMUN Secretariat$/);
+  assert.match(await body.inputValue(), /Best regards,\nTuron$/);
   assert.equal(sql('SELECT count(*) FROM email_texts'), '0');
 });
 

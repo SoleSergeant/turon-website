@@ -52,6 +52,12 @@ const program = (project: 'vibe' | 'research' | 'team', name: string): EmailDef[
 
 export const EMAILS: EmailDef[] = [
   {
+    id: 'mun_reply', group: 'Turon', label: 'Reply to a contact message', sentFrom: 'TuronMUN → Messages, and the app',
+    subject: 'Re: {subject}', button: '', needs: ['message'],
+    words: [NAME, { word: 'message', means: 'the reply you write', sample: 'The fee will be published when applications open.' }, { word: 'subject', means: 'the subject of their message', sample: 'Question about the fee' }],
+    body: 'Dear {name},\n\n{message}\n\nBest regards,\nTuron',
+  },
+  {
     id: 'mun_accepted', group: 'TuronMUN', label: 'Accepted', sentFrom: 'TuronMUN → Applications → Acceptance emails',
     subject: 'Your TuronMUN application has been accepted', button: 'Open my dashboard', words: [NAME],
     body: 'Dear {name},\n\nCongratulations! Your application to TuronMUN has been accepted.\n\n' +
@@ -78,12 +84,6 @@ export const EMAILS: EmailDef[] = [
     body: 'Dear {name},\n\nYour application has been accepted, but we have not received your participation fee yet {amount}.\n\n' +
       'Committee and country allocation is only done for delegates whose payment is confirmed, so please complete it soon.\n\n' +
       `If you have already paid, reply to this email with your receipt and we will update your status.\n\n${MUN}`,
-  },
-  {
-    id: 'mun_reply', group: 'TuronMUN', label: 'Reply to a contact message', sentFrom: 'TuronMUN → Messages, and the app',
-    subject: 'Re: {subject}', button: '', needs: ['message'],
-    words: [NAME, { word: 'message', means: 'the reply you write', sample: 'The fee will be published when applications open.' }, { word: 'subject', means: 'the subject of their message', sample: 'Question about the fee' }],
-    body: 'Dear {name},\n\n{message}\n\nTuronMUN Secretariat',
   },
   debate('approved', "You're in: {event}", 'Congratulations! Your registration for {event} has been accepted. We will send the schedule and round details closer to the date.'),
   debate('waitlisted', "{event}: you're on the waiting list", 'Thank you for registering for {event}. All places are currently taken, so you are on the waiting list. We will email you as soon as a place opens.'),

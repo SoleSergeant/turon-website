@@ -192,6 +192,7 @@ test('contact messages open in the app and are answered there', async () => {
   assert.deepEqual([bodies[0].kind, bodies[0].messages[0].to], ['message_reply', 'mira@test.local']);
   assert.equal(bodies[0].messages[0].subject, 'About: Fees question', 'the wording from Admin → Emails');
   assert.match(bodies[0].messages[0].html, /Salom Mira, It is free\./);
+  assert.doesNotMatch(bodies[0].messages[0].html, /TuronMUN|mun\.turon/);
   sql('DELETE FROM email_texts');
   assert.equal(sql(`SELECT response_message || '|' || (responded_by IS NOT NULL) FROM contact_messages WHERE id = '${id}'`), 'It is free.|true');
   await page.getByRole('button', { name: 'Back' }).last().click();

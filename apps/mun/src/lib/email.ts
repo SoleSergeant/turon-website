@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { DEBATE_URL, SITE_URL } from '@/lib/domains';
+import { DEBATE_URL, HUB_URL, SITE_URL } from '@/lib/domains';
 import { emailDef, fillWords, type EmailId, type EmailText } from '@/lib/emailTexts';
 import { PROGRAMS, type ProgramProject } from '@/lib/program';
 
@@ -136,7 +136,7 @@ function frameOf(id: EmailId): { link?: string; brand?: { name: string; url: str
     case 'mun_rejected': return { noReply: true };
     case 'mun_seat': return { link: `${SITE_URL}/dashboard/committee`, noReply: false };
     case 'mun_payment': return { link: `${SITE_URL}/dashboard`, noReply: false };
-    case 'mun_reply': return { noReply: false };
+    case 'mun_reply': return { brand: { name: 'Turon', url: HUB_URL }, noReply: false }; // from Turon itself, not TuronMUN
     case 'debate_approved': case 'debate_waitlisted': case 'debate_rejected':
       return { link: `${DEBATE_URL}/register`, brand: { name: 'Turon Debate', url: DEBATE_URL }, noReply: true };
     default: {

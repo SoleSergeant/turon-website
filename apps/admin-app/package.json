@@ -1,7 +1,7 @@
 {
   "name": "turon-admin-app",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "main": "index.ts",
   "scripts": {
     "check": "tsc --noEmit",

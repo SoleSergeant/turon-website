@@ -92,7 +92,7 @@ const AdminMessages = () => {
     try {
       const texts = await loadEmailTexts();
       await sendEmails(
-        [buildEmail('mun_reply', message.email, { name: message.full_name, subject: message.subject || 'Your message to TuronMUN', message: reply }, texts)],
+        [buildEmail('mun_reply', message.email, { name: message.full_name, subject: message.subject || 'Your message to Turon', message: reply }, texts)],
         'message_reply',
       );
 
