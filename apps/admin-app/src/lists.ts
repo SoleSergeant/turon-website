@@ -1,7 +1,7 @@
 // Every application list in one shape, so one screen shows them all. Queries, statuses and
 // decisions are the website's (pages/admin/*.tsx); what an account may read or change is up to the database.
-import { accessFor, can, PROJECT_LABELS, type Membership, type ProjectId } from '@/lib/adminNav';
-import { decideApplication, fetchRoundApplications, fetchCurrentRound, type ProgramApplication, type ProgramRound } from '@/lib/program';
+import { accessFor, can, PROJECT_LABELS, type Access, type Membership } from '@/lib/adminNav';
+import { decideApplication, fetchRoundApplications, fetchCurrentRound, type ProgramApplication, type ProgramProject, type ProgramRound } from '@/lib/program';
 import { matchAnswers } from '@/lib/programRules';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { safeHref } from '@/lib/safeUrl';
@@ -23,7 +23,9 @@ export interface Item {
   chair?: { email: string; role: 'chair' | 'co_chair'; committee: string };
 }
 export interface AppList {
-  path: string; label: string; project: ProjectId; noun: string;
+  path: string; label: string; noun: string;
+  /** Who sees it, for a list that isn't a page of admin.turon.one. */
+  access?: Access;
   load: () => Promise<Item[]>;
   decide: (item: Item, d: Decision) => Promise<void>;
 }
@@ -153,7 +155,7 @@ function programItem(a: ProgramApplication, round: ProgramRound, teams: boolean)
   const title = (teams && str(a.team_name)) || str(lead?.full_name) || 'Unnamed';
   return { id: a.id, title, sub: teams ? `${members.length} ${members.length === 1 ? 'person' : 'people'}` : str(lead?.school), created: a.created_at, status: toStatus(a.status), search: searchable(sections, title, ...members.map(m => m.full_name)), sections };
 }
-const loadProgram = (project: 'vibe' | 'research') => async (): Promise<Item[]> => {
+const loadProgram = (project: ProgramProject) => async (): Promise<Item[]> => {
   const round = await fetchCurrentRound(project);
   if (!round) return [];
   const apps = await fetchRoundApplications(round.id);
@@ -161,18 +163,21 @@ const loadProgram = (project: 'vibe' | 'research') => async (): Promise<Item[]> 
 };
 const decideProgram = async (i: Item, d: Decision) => { await decideApplication(i.id, d); };
 
+export const TEAM_LIST = '/team/applications';
 const LISTS: AppList[] = [
-  { path: '/delegates', label: 'Delegates', project: 'mun', noun: 'delegate applications', load: () => loadMun(false), decide: (i, d) => save('applications', i.id, { status: toDb(d), reviewed_at: reviewed() }) },
-  { path: '/chairs', label: 'Chairs', project: 'mun', noun: 'chair applications', load: () => loadMun(true), decide: (i, d) => save('applications', i.id, { status: toDb(d), reviewed_at: reviewed() }) },
-  { path: '/volunteers', label: 'Volunteers', project: 'mun', noun: 'volunteer applications', load: loadVolunteers, decide: (i, d) => save('volunteer_applications', i.id, { status: toDb(d) }) },
-  { path: '/debate', label: PROJECT_LABELS.debate, project: 'debate', noun: 'registrations', load: loadDebate,
+  { path: '/delegates', label: 'Delegates', noun: 'delegate applications', load: () => loadMun(false), decide: (i, d) => save('applications', i.id, { status: toDb(d), reviewed_at: reviewed() }) },
+  { path: '/chairs', label: 'Chairs', noun: 'chair applications', load: () => loadMun(true), decide: (i, d) => save('applications', i.id, { status: toDb(d), reviewed_at: reviewed() }) },
+  { path: '/volunteers', label: 'Volunteers', noun: 'volunteer applications', load: loadVolunteers, decide: (i, d) => save('volunteer_applications', i.id, { status: toDb(d) }) },
+  { path: '/debate', label: PROJECT_LABELS.debate, noun: 'registrations', load: loadDebate,
     // As on the website: a new decision hasn't been emailed yet, and only accepted debaters keep a seat.
     decide: (i, d) => save('debate_registrations', i.id, { status: toDb(d), reviewed_at: reviewed(), decision_emailed_at: null, ...(d === 'accepted' ? {} : { team_id: null, slot: null }) }) },
-  { path: '/vibe/applications', label: PROJECT_LABELS.vibe, project: 'vibe', noun: 'applications', load: loadProgram('vibe'), decide: decideProgram },
-  { path: '/research/applications', label: PROJECT_LABELS.research, project: 'research', noun: 'applications', load: loadProgram('research'), decide: decideProgram },
+  { path: '/vibe/applications', label: PROJECT_LABELS.vibe, noun: 'applications', load: loadProgram('vibe'), decide: decideProgram },
+  { path: '/research/applications', label: PROJECT_LABELS.research, noun: 'applications', load: loadProgram('research'), decide: decideProgram },
+  // team.turon.one/admin on the website, which only owners can open.
+  { path: TEAM_LIST, label: 'Team', noun: 'applications to join the team', access: { project: 'all', roles: ['owner'] }, load: loadProgram('team'), decide: decideProgram },
 ];
 
-export const listsFor = (m: Membership[]) => LISTS.filter(l => { const a = accessFor(l.path); return !!a && can(m, a.project, a.roles); });
+export const listsFor = (m: Membership[]) => LISTS.filter(l => { const a = l.access ?? accessFor(l.path); return !!a && can(m, a.project, a.roles); });
 
 // ── Accepting a chair ──────────────────────────────────────────────────
 export async function committees(): Promise<{ id: string; name: string }[]> {

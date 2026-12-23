@@ -8,8 +8,10 @@ import { appTabs } from '@/lib/adminApp';
 import { Applications } from './Applications';
 import { CheckIn } from './CheckIn';
 import { desksFor } from './desks';
-import { listsFor } from './lists';
+import { TEAM_URL } from '@/lib/domains';
+import { listsFor, TEAM_LIST } from './lists';
 import { useLoad } from './load';
+import { Messages, MESSAGES, seesMessages } from './Messages';
 import { More } from './More';
 import { onTap } from './push';
 import { SessionProvider, useMe, useSession } from './session';
@@ -53,7 +55,9 @@ function Main() {
   const { memberships } = useMe();
   const tabs: { id: Tab; label: string }[] = [...appTabs(memberships).map(x => ({ id: x.id, label: x.id === 'home' ? 'Today' : x.label })), { id: 'more', label: 'More' }];
   const first = tabs[0].id;
-  const [tab, setTab] = useState<Tab>(first);
+  const [tab, setTab] = useState<Tab | 'messages'>(first);
+  // A tapped notification starts its screen afresh, so the new one is on it.
+  const [visit, setVisit] = useState(0);
   const [listPath, setListPath] = useState<string | null>(null);
   const [deskPath, setDeskPath] = useState<string | null>(null);
   const today = useLoad(() => loadToday(memberships, true), 'today', 60_000);
@@ -63,9 +67,11 @@ function Main() {
   const go = useCallback((path: string) => {
     if (listsFor(memberships).some(l => l.path === path)) { setListPath(path); setTab('applications'); return true; }
     if (desksFor(memberships).some(d => d.path === path)) { setDeskPath(path); setTab('checkin'); return true; }
+    if (path === MESSAGES && seesMessages(memberships)) { setTab('messages'); return true; }
     return false;
   }, [memberships]);
-  useEffect(() => onTap(url => { if (!go(url)) openUrl(url.startsWith('/') ? ADMIN + url : url); }), [go]);
+  // A notification always opens the app. What has no screen here is on Today, with a button to the website.
+  useEffect(() => onTap(url => { setVisit(v => v + 1); load(true); if (!go(url === `${TEAM_URL}/admin` ? TEAM_LIST : url)) setTab(first); }), [go, first, load]);
   // The phone's Back goes to the first tab, then leaves the app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (tab === first) return false; setTab(first); return true; });
@@ -75,12 +81,13 @@ function Main() {
   const waiting = today.data ? total(today.data.items.filter(i => listsFor(memberships).some(l => l.path === i.path))) : 0;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }}>
+      <View key={visit} style={{ flex: 1 }}>
         {tab === 'home' ? <Today today={today} go={go} />
           : tab === 'applications' ? <Applications path={listPath} onPath={setListPath} />
           : tab === 'checkin' ? <CheckIn path={deskPath} onPath={setDeskPath} />
           : tab === 'judging' ? <Judging />
-          : <More />}
+          : tab === 'messages' ? <Messages onBack={() => setTab(first)} />
+          : <More go={go} />}
       </View>
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.card, borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.line }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>

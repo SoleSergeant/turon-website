@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import type { ExpoConfig } from 'expo/config';
 
 // Android compares versionCode: raise both for every release (scripts/apk.sh prints them).
-const VERSION = '1.0.1';
-const VERSION_CODE = 2;
+const VERSION = '1.0.2';
+const VERSION_CODE = 3;
 // Firebase's file for notifications. Without it the app builds and says notifications aren't set up.
 const firebase = existsSync(join(__dirname, 'google-services.json'));
 

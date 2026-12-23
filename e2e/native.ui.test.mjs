@@ -163,6 +163,63 @@ test('Vibe teams: members, answers and the decision', async () => {
   assert.equal(sql("SELECT status FROM program_applications WHERE team_name = 'Bus Busters'"), 'waitlisted');
 });
 
+test('contact messages open in the app and are answered there', async () => {
+  const id = sqlRaw(`INSERT INTO contact_messages (full_name, email, subject, message) VALUES ('Mira Message', 'mira@test.local', 'Fees question', 'How much is it?') RETURNING id`);
+  const page = await inApp('mun.lead');
+  const bodies = [];
+  let fail = true;
+  await page.context().route(/functions\/v1\/send-email/, (r) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors });
+    if (fail) return r.fulfill({ status: 500, headers: cors, json: { error: 'Mail is down' } });
+    bodies.push(r.request().postDataJSON());
+    return r.fulfill({ headers: cors, json: { delivered: ['mira@test.local'], skipped: [] } });
+  });
+  await page.getByRole('button', { name: /Unanswered messages/ }).click();
+  await page.getByRole('button', { name: /Fees question/ }).click();
+  await page.getByText('How much is it?').last().waitFor();
+  await shot(page, 'native-message');
+  await page.getByLabel('Your reply').fill('It is free.');
+  await page.getByRole('button', { name: 'Send reply by email' }).click();
+  await page.getByText('Mail is down').waitFor();
+  assert.equal(await page.getByLabel('Your reply').inputValue(), 'It is free.', 'a reply that failed is kept');
+  assert.equal(sql(`SELECT is_read || '|' || (responded_at IS NULL) FROM contact_messages WHERE id = '${id}'`), 'true|true');
+  fail = false;
+  await page.getByRole('button', { name: 'Send reply by email' }).click();
+  await page.getByText('Reply sent to Mira Message').waitFor();
+  assert.equal(bodies.length, 1);
+  assert.deepEqual([bodies[0].kind, bodies[0].messages[0].to], ['message_reply', 'mira@test.local']);
+  assert.equal(sql(`SELECT response_message || '|' || (responded_by IS NOT NULL) FROM contact_messages WHERE id = '${id}'`), 'It is free.|true');
+  await page.getByRole('button', { name: 'Back' }).last().click();
+  await page.getByRole('button', { name: 'Replied 1' }).click();
+  await page.getByRole('button', { name: /Fees question/ }).waitFor();
+  await fits(page, 'Messages');
+  // From More too, and only for the levels that may read them.
+  await tab(page, 'More').click();
+  await page.getByRole('button', { name: 'Contact messages' }).waitFor();
+  const reviewer = await inApp('debate.reviewer');
+  await tab(reviewer, 'More').click();
+  await reviewer.getByRole('button', { name: 'Log out' }).waitFor();
+  assert.equal(await reviewer.getByRole('button', { name: 'Contact messages' }).count(), 0);
+});
+
+test('owners decide on applications to join the team', async () => {
+  const round = sql("SELECT id FROM program_rounds WHERE project = 'team' AND is_current");
+  const a = sqlRaw(`INSERT INTO program_applications (round_id, project, captain_id, answers) VALUES ('${round}', 'team', '${ids[T('delegate3')]}', '{}') RETURNING id`);
+  sqlRaw(`INSERT INTO program_members (application_id, round_id, user_id, is_captain, full_name, email) VALUES ('${a}', '${round}', '${ids[T('delegate3')]}', true, 'Tina Team', '${T('delegate3')}')`);
+  const page = await inApp('owner');
+  await tab(page, /Applications/).click();
+  await page.getByRole('button', { name: 'Team', exact: true }).click();
+  await page.getByRole('button', { name: /Tina Team/ }).click();
+  await page.getByRole('button', { name: 'Accept', exact: true }).click();
+  await page.getByText('Tina Team: accepted').waitFor();
+  assert.equal(sql(`SELECT status FROM program_applications WHERE id = '${a}'`), 'accepted');
+  const lead = await inApp('mun.lead');
+  await tab(lead, /Applications/).click();
+  await lead.getByRole('button', { name: 'Volunteers' }).waitFor();
+  assert.equal(await lead.getByRole('button', { name: 'Team', exact: true }).count(), 0);
+});
+
 test('check-in by name: once, visible, and undone', async () => {
   const page = await inApp('mun.desk');
   assert.equal(await page.getByText(T('delegate1')).count(), 0, 'a desk sees no contact details');
@@ -196,7 +253,7 @@ test('an admin with two-step sign-in must type the code before anything loads', 
 });
 
 test('a newer version is offered, and dark mode and big text fit', async () => {
-  sql("DELETE FROM app_releases; INSERT INTO app_releases (version_code, version_name, path) VALUES (2, '1.1.0', 'TuronAdmin-1.1.0-2-1.apk')");
+  sql("DELETE FROM app_releases; INSERT INTO app_releases (version_code, version_name, path) VALUES (999, '1.1.0', 'TuronAdmin-1.1.0-999-1.apk')");
   const page = await inApp('owner', { colorScheme: 'dark', viewport: { width: 320, height: 640 } });
   await page.getByText('Version 1.1.0 is ready').waitFor();
   await fits(page, 'Today at 320px');

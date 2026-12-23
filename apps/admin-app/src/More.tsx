@@ -3,6 +3,7 @@ import { Alert, Linking, Platform, ScrollView, StyleSheet, Switch, View } from '
 import { topicsFor } from '@/lib/adminApp';
 import { describeMemberships } from '@/lib/adminNav';
 import { useLoad } from './load';
+import { MESSAGES, seesMessages } from './Messages';
 import { forgetDevice, loadTopics, pushReady, saveTopics } from './push';
 import { UpdateNotice, VERSION } from './release';
 import { useMe, useSession } from './session';
@@ -13,7 +14,7 @@ const Row = ({ icon, label, onPress }: { icon: IconName; label: string; onPress:
   return <Press onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 56, borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.line }}><Icon name={icon} /><Txt style={{ flex: 1 }}>{label}</Txt></Press>;
 };
 
-export function More() {
+export function More({ go }: { go: (path: string) => boolean }) {
   const me = useMe();
   const { signOut } = useSession();
   const leave = () => {
@@ -27,6 +28,7 @@ export function More() {
         <UpdateNotice />
         <Card>
           <View style={{ padding: 16 }}><Txt bold size={18}>{me.name ?? me.email}</Txt><Txt muted size={14}>{describeMemberships(me.memberships)}</Txt></View>
+          {seesMessages(me.memberships) && <Row icon="mail-outline" label="Contact messages" onPress={() => go(MESSAGES)} />}
           <Row icon="open-outline" label="Open the full admin website" onPress={() => openUrl(ADMIN)} />
           <Row icon="log-out-outline" label="Log out" onPress={leave} />
         </Card>
