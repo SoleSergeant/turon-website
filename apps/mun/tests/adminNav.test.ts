@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PROJECTS, SHARED, TODAY_PATH, accessFor, can, canLegacy, homePath, legacyRole, locate, showsToday, visibleGroups, visibleProjects, type Membership,
+  PROJECTS, SHARED, TEAM_APPLICATIONS, TODAY_PATH, accessFor, can, canLegacy, describeMemberships, homePath, legacyRole, locate, showsToday, visibleGroups, visibleProjects, type Membership,
 } from '../src/lib/adminNav.ts';
 
 const OWNER: Membership[] = [{ project: 'all', role: 'owner' }];
@@ -94,6 +94,16 @@ test('Debate levels match the permission table', () => {
   for (const p of PROJECTS.slice(0, 3)) assert.ok(p.groups.some(g => g.label === 'Check-in' && g.tabs.length === 1), p.id);
   const r = paths([{ project: 'debate', role: 'reviewer' }]);
   assert.ok(r.includes('/debate') && r.includes('/judging') && !r.includes('/debate-day'));
+});
+
+test('a Director only has the team applications: no page in the admin panel', () => {
+  const director: Membership[] = [{ project: 'team', role: 'director' }];
+  assert.ok(can(director, TEAM_APPLICATIONS.project, TEAM_APPLICATIONS.roles));
+  assert.ok(can(OWNER, TEAM_APPLICATIONS.project, TEAM_APPLICATIONS.roles));
+  assert.ok(!can([{ project: 'mun', role: 'lead' }], TEAM_APPLICATIONS.project, TEAM_APPLICATIONS.roles));
+  assert.deepEqual(paths(director), []);
+  assert.equal(homePath(director), null);
+  assert.equal(describeMemberships(director), 'Turon team director');
 });
 
 test('homePath lands each admin on a page they can open', () => {

@@ -12,7 +12,7 @@ import { addAdminMembership, listAdminMemberships, removeAdminMembership, type M
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
 
-const SCOPES: Scope[] = ['all', 'mun', 'debate', 'vibe', 'research'];
+const SCOPES: Scope[] = ['all', 'mun', 'debate', 'vibe', 'research', 'team'];
 /** What a project lead may hand out in their own project. */
 const LEAD_LEVELS: Level[] = ['reviewer', 'desk'];
 
@@ -24,6 +24,7 @@ const chipTone: Record<Scope, string> = {
   debate: 'bg-red-50 text-red-800',
   vibe: 'bg-violet-50 text-violet-800',
   research: 'bg-teal-50 text-teal-800',
+  team: 'bg-blue-50 text-blue-800',
 };
 
 const membershipLabel = (m: { project: Scope; role: Level }) =>
@@ -167,7 +168,7 @@ const AdminAccounts = () => {
                 <span className="mt-1 block text-xs text-gray-500">Already listed? Adding gives them one more level.</span>
               </label>
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-gray-700">Project</span>
+                <span className="mb-1 block font-medium text-gray-700">Where</span>
                 <select value={form.project} onChange={e => setScope(e.target.value as Scope)} className={input}>
                   {scopes.map(s => <option key={s} value={s}>{PROJECT_LABELS[s]}</option>)}
                 </select>

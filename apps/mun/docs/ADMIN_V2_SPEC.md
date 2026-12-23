@@ -19,6 +19,7 @@ Levels per project:
 | debate   | lead, reviewer, judge, desk             |
 | vibe     | lead, reviewer, desk                    |
 | research | lead, reviewer                          |
+| team     | director (090; team.turon.one/admin)    |
 
 An **owner** passes every check in every project. MUN chairs/co-chairs stay as
 today (`admin_users.role in ('chair','co_chair')` + `committee_id`); they are
@@ -28,6 +29,8 @@ not memberships.
 |---|---|
 | Add/remove admins | owner: anyone. A project lead: only `reviewer` and `desk` in their own project (debate leads also cannot add judges or leads). |
 | Seasons, activity log, team page, all website text (`site_content`) | owner |
+| Applications to join the team: read, note, accept/waitlist/reject | owner, team director |
+| Join form and dates, team list, team rounds; add/remove directors | owner |
 | Send decision emails, export applicants (CSV) | owner |
 | Start a new application round (Vibe/Research) | owner |
 | Telegram (all `telegram_*` tables, every project) | owner |

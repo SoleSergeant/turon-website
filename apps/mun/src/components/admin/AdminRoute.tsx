@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminRole, AdminRole } from '@/hooks/useAdminRole';
-import { canLegacy, homePath, showsToday, type Access, type Level } from '@/lib/adminNav';
+import { TEAM_URL } from '@/lib/domains';
+import { can as canWith, canLegacy, homePath, showsToday, TEAM_APPLICATIONS, type Access, type Level } from '@/lib/adminNav';
 import { adminPath } from '@/lib/adminPath';
 import TwoStepGate from './TwoStepGate';
 
@@ -43,10 +44,18 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children, project, roles, allow
   return <SendHome memberships={memberships} pathname={pathname} />;
 };
 
+const ToTeamAdmin = () => {
+  useEffect(() => { window.location.replace(`${TEAM_URL}/admin`); }, []);
+  return null;
+};
+
 /** A page this admin can't open: their home (Today, or their first page), else the sign-in. */
 const SendHome = ({ memberships, pathname }: { memberships: ReturnType<typeof useAdminRole>['memberships']; pathname: string }) => {
   const home = homePath(memberships);
   if (home && home !== pathname) return <Navigate to={adminPath(home)} replace />;
+
+  // A Director has no page in this panel: their one page is on the team site.
+  if (canWith(memberships, TEAM_APPLICATIONS.project, TEAM_APPLICATIONS.roles)) return <ToTeamAdmin />;
 
   const isAdminSub = window.location.hostname.startsWith('admin.');
   const hasSubdomainParam = new URLSearchParams(window.location.search).get('subdomain') === 'admin';

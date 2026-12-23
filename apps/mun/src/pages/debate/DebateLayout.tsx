@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDebatePath } from './paths';
 import { TEAM_URL, DEBATE_URL } from '@/lib/domains';
 import MobileSectionMenu from '@/components/navbar/MobileSectionMenu';
-import { debateHomeShareTitle, debateShareDescription } from './share-copy';
+import { debateHomeShareTitle, debateHomeTitleSuffix, debateShareDescription } from './share-copy';
 
 /** Registration is open when switched on and the deadline (if any) hasn't passed. */
 export function useDebateRegistrationOpen() {
@@ -58,7 +58,8 @@ export default function DebateLayout({ title, children, nav }: {
   const { pathname } = useLocation();
   const page = pathname.replace(/^\/debat(?=\/|$)/, '').replace(/\/+$/, '') || '/';
   const canonical = `${DEBATE_URL}${page}`;
-  const pageTitle = title ? `${title} · ${d.name}` : d.name;
+  const pageTitle = title ? `${title} · ${d.name}`
+    : page === '/' ? `${d.name} · ${debateHomeTitleSuffix}` : d.name;
   const shareTitle = page === '/register' ? `Register · ${d.name}`
     : page === '/' ? debateHomeShareTitle : pageTitle;
   const description = page === '/register' ? debateShareDescription.register

@@ -63,6 +63,7 @@ export const STAFF = [
   ['vibe.desk@test.local', 'Vohid Vibe Desk', [['vibe', 'desk']]],
   ['research.lead@test.local', 'Ra\'no Research Lead', [['research', 'lead']]],
   ['research.reviewer@test.local', 'Rustam Research Reviewer', [['research', 'reviewer']]],
+  ['team.director@test.local', 'Diana Director', [['team', 'director']]],
 ];
 export const USERS = [
   'chair@test.local', 'cochair@test.local',

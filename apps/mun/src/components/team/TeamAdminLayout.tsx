@@ -2,15 +2,16 @@ import React, { useLayoutEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { ExternalLink, LogOut } from 'lucide-react';
+import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuth } from '@/hooks/useAuth';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
 import { TeamMark, teamFocus } from './TeamShell';
 import '@/styles/admin-theme.css';
 
 const TABS = [
-  { to: '/admin', label: 'Applications', end: true },
-  { to: '/admin/form', label: 'Form and dates', end: false },
-  { to: '/admin/people', label: 'Team list', end: false },
+  { to: '/admin', label: 'Applications', end: true, owners: false },
+  { to: '/admin/form', label: 'Form and dates', end: false, owners: true },
+  { to: '/admin/people', label: 'Team list', end: false, owners: true },
 ];
 
 /**
@@ -20,6 +21,8 @@ const TABS = [
  */
 const TeamAdminLayout: React.FC<{ children: React.ReactNode; title: string }> = ({ children, title }) => {
   const { user, logout } = useAuth();
+  const { isRealOwner } = useAdminRole();
+  const tabs = TABS.filter(t => isRealOwner || !t.owners); // Directors: applications only
 
   // Same light surfaces as the admin panel; this shell has no dark mode.
   useLayoutEffect(() => {
@@ -47,7 +50,7 @@ const TeamAdminLayout: React.FC<{ children: React.ReactNode; title: string }> = 
           </div>
         </div>
         <nav aria-label="Team admin" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
-          {TABS.map(t => (
+          {tabs.map(t => (
             <NavLink
               key={t.to}
               to={t.to}

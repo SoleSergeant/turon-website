@@ -1,7 +1,9 @@
 import React from 'react';
 import { Loader2, LogOut } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminRole } from '@/hooks/useAdminRole';
+import { can, TEAM_APPLICATIONS } from '@/lib/adminNav';
 import ProgramSignIn from '@/components/program/ProgramSignIn';
 import { TEAM_THEME } from '@/components/program/theme';
 import { TeamBrand, TeamHead } from './TeamShell';
@@ -24,16 +26,19 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
 );
 
 /** Checked after sign-in (keyed by user, so a fresh sign-in re-reads the access). */
-const OwnerOnly = ({ children }: { children: React.ReactNode }) => {
-  const { isRealOwner, loading } = useAdminRole();
+const Allowed = ({ children, directors }: { children: React.ReactNode; directors: boolean }) => {
+  const { isRealOwner, realMemberships, loading } = useAdminRole();
   const { user, logout } = useAuth();
   if (loading) return <Spinner />;
-  if (isRealOwner) return <TwoStepGate>{children}</TwoStepGate>;
+  const director = can(realMemberships, TEAM_APPLICATIONS.project, TEAM_APPLICATIONS.roles);
+  if (isRealOwner || (directors && director)) return <TwoStepGate>{children}</TwoStepGate>;
+  // A Director on an owners' page (form, team list): back to the applications.
+  if (director) return <Navigate to="/admin" replace />;
   return (
     <Frame>
       <div className={TEAM_THEME.card}>
-        <h1 className={`${TEAM_THEME.heading} text-2xl`}>This page is for Turon owners</h1>
-        <p className={`mt-2 ${TEAM_THEME.muted}`}>You're signed in as <span className="break-all font-medium text-[#0D1E4A]">{user?.email}</span>, which isn't an owner account. Sign in with the owner account to manage the team and its applications.</p>
+        <h1 className={`${TEAM_THEME.heading} text-2xl`}>This page is for Turon owners and directors</h1>
+        <p className={`mt-2 ${TEAM_THEME.muted}`}>You're signed in as <span className="break-all font-medium text-[#0D1E4A]">{user?.email}</span>, which doesn't have access. Sign in with the account that does, or ask an owner to add you.</p>
         <button type="button" onClick={() => logout()} className={`${TEAM_THEME.secondary} mt-5`}>
           <LogOut className="h-4 w-4" aria-hidden /> Sign out
         </button>
@@ -42,17 +47,17 @@ const OwnerOnly = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-/** team.turon.one/admin: Owners only. Not signed in → the sign-in form, back to the same page. */
-export default function TeamAdminGate({ children, returnTo }: { children: React.ReactNode; returnTo: string }) {
+/** team.turon.one/admin: owners, and Directors on the pages marked `directors` (applications). Not signed in → the sign-in form, back to the same page. */
+export default function TeamAdminGate({ children, returnTo, directors = false }: { children: React.ReactNode; returnTo: string; directors?: boolean }) {
   const { user, loading } = useAuth();
   if (loading) return <Spinner />;
   if (!user) {
     return (
       <Frame>
         <h1 className={`${TEAM_THEME.heading} mb-4 text-3xl`}>Team admin</h1>
-        <ProgramSignIn t={TEAM_THEME} returnTo={returnTo} title="Sign in" intro="Use the owner account." existingOnly />
+        <ProgramSignIn t={TEAM_THEME} returnTo={returnTo} title="Sign in" intro="For Turon owners and directors." existingOnly />
       </Frame>
     );
   }
-  return <OwnerOnly key={user.id}>{children}</OwnerOnly>;
+  return <Allowed key={user.id} directors={directors}>{children}</Allowed>;
 }

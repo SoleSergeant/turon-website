@@ -3,7 +3,7 @@
 // /debat, so Telegram/Instagram previews show the debate card. The app itself
 // is unchanged (same scripts), and every other path still gets dist/index.html.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { debateHomeShareTitle, debateShareDescription } from '../src/pages/debate/share-copy.js';
+import { debateHomeShareTitle, debateHomeTitleSuffix, debateShareDescription } from '../src/pages/debate/share-copy.js';
 
 const clean = (v, d) => (v && /^https:\/\//.test(v) ? v.replace(/\/+$/, '') : d);
 const DEBATE = clean(process.env.VITE_DEBATE_URL, 'https://debat.turon.one');
@@ -18,7 +18,7 @@ const set = (pattern, replacement) => {
   html = html.replace(pattern, replacement);
 };
 
-set(/<title>[\s\S]*?<\/title>/, `<title>${TITLE}</title>`);
+set(/<title>[\s\S]*?<\/title>/, `<title>${TITLE} · ${debateHomeTitleSuffix}</title>`);
 set(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${DESCRIPTION}"`);
 set(/<meta name="author"[^>]*>/, `<meta name="author" content="${TITLE}" />\n  <meta name="application-name" content="${TITLE}" />\n  <meta name="apple-mobile-web-app-title" content="${TITLE}" />`);
 set(/<meta property="og:site_name" content="[^"]*"/, '<meta property="og:site_name" content="Turon Debate"');

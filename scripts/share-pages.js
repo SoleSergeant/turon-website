@@ -50,7 +50,7 @@ export const sharePages = {
   ],
   debate: [
     {
-      ...page('/', 'home', 'Turon Debate', 'See how rounds are judged and how to enter the next Turon Debate tournament.', art(['Turon', 'Debate'], 'Student debate tournament')),
+      ...page('/', 'home', 'Turon Debate · Debate tournament in Fergana, Uzbekistan', 'See how rounds are judged and how to enter the next Turon Debate tournament.', art(['Turon', 'Debate'], 'Student debate tournament')),
       shareTitle: 'Debate in Fergana',
     },
     page('/register', 'register', 'Register · Turon Debate', 'Check registration for the next Turon Debate tournament in Fergana.', art(['Tournament', 'registration'], 'Enter the next Fergana tournament')),

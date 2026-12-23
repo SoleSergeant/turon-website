@@ -38,6 +38,7 @@ test('preview levels must exist in the project', () => {
   assert.ok(isValidPreview({ project: 'debate', role: 'judge' }));
   assert.ok(isValidPreview({ project: 'mun', role: 'desk' }));
   assert.ok(!isValidPreview({ project: 'research', role: 'desk' }));
+  assert.ok(!isValidPreview({ project: 'team', role: 'director' }), 'no page in this panel to preview');
   assert.ok(!isValidPreview({ project: 'all', role: 'owner' }));
   assert.ok(!isValidPreview({ project: 'mun', role: 'owner' }));
   assert.ok(!isValidPreview(null));
