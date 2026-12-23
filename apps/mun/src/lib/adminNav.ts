@@ -10,16 +10,16 @@
 export type Role = 'sg' | 'academics' | 'logistics' | 'registration' | 'judge' | 'chair' | 'co_chair';
 export type BadgeKey = 'applications' | 'debaters' | 'messages' | 'vibe' | 'research';
 export type ProjectId = 'mun' | 'debate' | 'vibe' | 'research';
-/** Where a membership applies: one project, or 'all' (owners). */
-export type Scope = 'all' | ProjectId;
-export type Level = 'owner' | 'lead' | 'academics' | 'logistics' | 'desk' | 'reviewer' | 'judge';
+/** Where a membership applies: one project, 'team' (team.turon.one/admin, not part of this menu), or 'all' (owners). */
+export type Scope = 'all' | ProjectId | 'team';
+export type Level = 'owner' | 'director' | 'lead' | 'academics' | 'logistics' | 'desk' | 'reviewer' | 'judge';
 
 export interface Membership { project: Scope; role: Level }
 /**
  * Who may open a page. `project: 'any'` means the role in any one project
  * (Admin accounts: every project lead). Owners always pass.
  */
-export interface Access { project: ProjectId | 'all' | 'any'; roles: Level[] }
+export interface Access { project: Scope | 'any'; roles: Level[] }
 
 export interface NavTab extends Access { path: string; label: string }
 export interface NavGroup { id: string; label: string; icon: string; badge?: BadgeKey; tabs: NavTab[] }
@@ -32,18 +32,20 @@ export const PROJECT_LEVELS: Record<Scope, Level[]> = {
   debate: ['lead', 'reviewer', 'judge', 'desk'],
   vibe: ['lead', 'reviewer', 'desk'],
   research: ['lead', 'reviewer'],
+  team: ['director'],
 };
 
 export const PROJECT_LABELS: Record<Scope, string> = {
-  all: 'All projects', mun: 'TuronMUN', debate: 'Turon Debate', vibe: 'Vibe Turon', research: 'Turon Research',
+  all: 'All projects', mun: 'TuronMUN', debate: 'Turon Debate', vibe: 'Vibe Turon', research: 'Turon Research', team: 'Turon team',
 };
 
 export const LEVEL_LABELS: Record<Level, string> = {
-  owner: 'Owner', lead: 'Lead', academics: 'Academics', logistics: 'Logistics', desk: 'Desk', reviewer: 'Reviewer', judge: 'Judge',
+  owner: 'Owner', director: 'Director', lead: 'Lead', academics: 'Academics', logistics: 'Logistics', desk: 'Desk', reviewer: 'Reviewer', judge: 'Judge',
 };
 
 export const LEVEL_HINTS: Record<Level, string> = {
   owner: 'Everything in every project, including accounts, website text, Telegram and emails',
+  director: 'Reads the applications to join the team and accepts, waitlists or rejects them, at team.turon.one/admin',
   lead: 'Runs the project: every page in it, and adds Reviewers and Desk',
   academics: 'Applications, chairs, committees, schedule, awards, form and fees, messages',
   logistics: 'Volunteers, overview and check-in',
@@ -173,6 +175,9 @@ export const SHARED: NavGroup[] = [
     { path: '/activity', label: 'Activity log', ...OWNER },
   ] },
 ];
+
+/** team.turon.one/admin → Applications: Directors, and owners as everywhere. The form and the team list stay with owners. */
+export const TEAM_APPLICATIONS: Access = { project: 'team', roles: ['director'] };
 
 /** The cross-project home. Owners, and anyone with pages in two or more projects. */
 export const TODAY_PATH = '/today';

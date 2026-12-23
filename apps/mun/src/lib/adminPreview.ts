@@ -31,7 +31,7 @@ export const READ_RPCS = new Set([
 export function isValidPreview(p: unknown): p is Preview {
   if (!p || typeof p !== 'object') return false;
   const { project, role } = p as Record<string, unknown>;
-  if (typeof project !== 'string' || typeof role !== 'string' || project === 'all') return false;
+  if (typeof project !== 'string' || typeof role !== 'string' || project === 'all' || project === 'team') return false;
   return (PROJECT_LEVELS[project as ProjectId] ?? []).includes(role as Level);
 }
 

@@ -368,9 +368,9 @@ const App = () => {
       );
     }
 
-    // team.turon.one: the team page, "Join the team", and its admin (Owners only).
+    // team.turon.one: the team page, "Join the team", and its admin (owners; Directors only the applications).
     if (subdomain === 'team') {
-      const teamAdmin = (path: string, page: ReactNode) => <TeamAdminGate returnTo={path}>{page}</TeamAdminGate>;
+      const teamAdmin = (path: string, page: ReactNode, directors = false) => <TeamAdminGate returnTo={path} directors={directors}>{page}</TeamAdminGate>;
       return (
         <Routes>
           <Route path="/" element={<TeamHome />} />
@@ -382,7 +382,7 @@ const App = () => {
           <Route path="/dashboard/letter" element={<TeamLetter />} />
           <Route path="/verify" element={<TeamVerify />} />
           <Route path="/verify/:code" element={<TeamVerify />} />
-          <Route path="/admin" element={teamAdmin('/admin', <ProgramApplications project="team" />)} />
+          <Route path="/admin" element={teamAdmin('/admin', <ProgramApplications project="team" />, true)} />
           <Route path="/admin/form" element={teamAdmin('/admin/form', <ProgramRoundSettings project="team" />)} />
           <Route path="/admin/people" element={teamAdmin('/admin/people', <AdminTeam />)} />
           <Route path="/auth/callback" element={<AuthCallback />} />
