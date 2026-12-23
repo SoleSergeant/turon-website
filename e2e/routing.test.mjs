@@ -189,6 +189,13 @@ test('hub variants are not reachable directly', async () => {
 
 const shareImage = html => new URL(/property="og:image" content="([^"]+)"/.exec(html)[1]);
 
+test('public homes keep the Google Search Console tag', async () => {
+  for (const host of ['turon.one', 'mun.turon.one', 'debat.turon.one', 'team.turon.one']) {
+    const { file } = await resolve(host, '/');
+    assert.equal(readFileSync(file, 'utf8').match(/name="google-site-verification"/g)?.length, 1, host);
+  }
+});
+
 test('Debate home has a descriptive title', async () => {
   const { file } = await resolve('debat.turon.one', '/');
   assert.ok(readFileSync(file, 'utf8').includes('<title>Turon Debate · Debate tournament in Fergana, Uzbekistan</title>'));
