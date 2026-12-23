@@ -189,6 +189,11 @@ test('hub variants are not reachable directly', async () => {
 
 const shareImage = html => new URL(/property="og:image" content="([^"]+)"/.exec(html)[1]);
 
+test('Debate home has a descriptive title', async () => {
+  const { file } = await resolve('debat.turon.one', '/');
+  assert.ok(readFileSync(file, 'utf8').includes('<title>Turon Debate · Debate tournament in Fergana, Uzbekistan</title>'));
+});
+
 test('Debate previews and app manifest carry only Debate branding', async () => {
   for (const path of ['/', '/register', '/certificates']) {
     const { file } = await resolve('debat.turon.one', path);
