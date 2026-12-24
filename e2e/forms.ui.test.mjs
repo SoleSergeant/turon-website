@@ -27,7 +27,7 @@ const leaveAndReturn = async (page) => {
 async function delegatePages(page, { name, extra } = {}) {
   if (name) await page.getByLabel('Full Name *').fill(name);
   await page.getByLabel('Telegram Username *').fill('@forms');
-  await page.getByLabel(/Institution/).fill('School 7');
+  await page.getByLabel('School, university or workplace *').fill('School 7');
   await page.getByLabel('Date of Birth *').fill('2009-05-05');
   await page.getByLabel('Country and City *').fill('Uzbekistan, Fergana');
   await page.getByRole('button', { name: 'Next Step' }).click();
@@ -120,7 +120,7 @@ test('delegate: extra questions and answers of several lines reach the reviewer'
 test('chair and volunteer forms name their own pages', async () => {
   const { page } = await quick('solo@test.local', `${MUN}/register/chair`);
   await page.getByLabel('Telegram Username *').fill('@solo');
-  await page.getByLabel(/Institution/).fill('School 1');
+  await page.getByLabel('School, university or workplace *').fill('School 1');
   await page.getByLabel('Country and City *').fill('Uzbekistan, Fergana');
   await page.getByRole('button', { name: 'Next Step' }).click();
   assert.match(await page.getByRole('heading', { name: /Step 2/ }).innerText(), /Role/i);

@@ -140,7 +140,7 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
               <div className="px-4 py-3 rounded-xl bg-desk-pass-wash border border-desk-pass/30 text-desk-pass flex items-start gap-3">
                 <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
-                  <p className="font-bold">Your application has been approved.</p>
+                  <p className="font-bold">Your application has been accepted.</p>
                   <p className="text-xs text-desk-ink2 mt-1">We're matching you to a committee. You'll get access to the Chair Dashboard once we assign you. We'll be in touch on Telegram.</p>
                 </div>
               </div>

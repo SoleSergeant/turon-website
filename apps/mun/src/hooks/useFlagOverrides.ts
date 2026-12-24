@@ -88,6 +88,7 @@ export function useFlagOverrides() {
         .then(map => { setOverrides(map); setLoading(false); })
         .catch(() => setLoading(false));
     } else {
+      setOverrides(cached); // it may have arrived between drawing and this effect
       setLoading(false);
     }
     return () => { listeners.delete(handler); };

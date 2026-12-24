@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { DEBATE_URL, HUB_URL, SITE_URL } from '@/lib/domains';
 import { emailDef, fillWords, type EmailId, type EmailText } from '@/lib/emailTexts';
+import { plainError } from '@/lib/plainError';
 import { PROGRAMS, type ProgramProject } from '@/lib/program';
 
 /**
@@ -125,7 +126,7 @@ export type EmailTexts = Partial<Record<EmailId, EmailText>>;
 /** What Owners changed. Throws when it can't be read, so nobody gets the old wording by accident. */
 export async function loadEmailTexts(): Promise<EmailTexts> {
   const { data, error } = await (supabase as any).from('email_texts').select('id, subject, body, button');
-  if (error) throw new Error(`Could not load the email texts (${error.message}). Nothing was sent.`);
+  if (error) throw new Error(`Could not load the email texts. ${plainError(error.message)} Nothing was sent.`);
   return Object.fromEntries(((data ?? []) as (EmailText & { id: string })[]).map(({ id, ...t }) => [id, t]));
 }
 

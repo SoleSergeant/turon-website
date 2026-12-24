@@ -25,7 +25,7 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
   };
 
   const handleDelete = async (id: string) => {
-    if (!(await confirmAction('Are you sure you want to deactivate this committee? It will be hidden from all lists.', { title: 'Deactivate committee', confirmLabel: 'Deactivate', danger: true }))) return;
+    if (!(await confirmAction('Hide this committee from every list and form? You can’t bring it back from this page.', { title: 'Deactivate committee', confirmLabel: 'Deactivate', danger: true }))) return;
 
     try {
       // Soft-delete: set is_active = false.
@@ -40,7 +40,7 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
 
       toast({
         title: "Committee deactivated",
-        description: "The committee has been hidden. You can reactivate it from the database if needed.",
+        description: "It no longer appears in any list or form.",
       });
 
       fetchCommittees();
@@ -78,8 +78,9 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
 
   return (
     <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-      <table className="w-full">
-        <thead className="bg-gray-50">
+      {/* On a phone each committee is a block, so its buttons stay on the screen. */}
+      <table className="w-full max-md:block">
+        <thead className="bg-gray-50 max-md:hidden">
           <tr>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
@@ -88,7 +89,7 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
             <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200">
+        <tbody className="divide-y divide-gray-200 max-md:block">
           {committees.map((committee) => {
             // Extract abbreviation if present
             const nameMatch = committee.name.match(/\(([^)]+)\)/);
@@ -99,8 +100,8 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
               : Globe;
 
             return (
-              <tr key={committee.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">
+              <tr key={committee.id} className="hover:bg-gray-50 max-md:block max-md:py-3">
+                <td className="px-6 py-4 md:whitespace-nowrap max-md:block max-md:px-4 max-md:py-1.5">
                   <div className="flex items-center">
                     <div className="flex-shrink-0 h-10 w-10 rounded-full bg-panel-100 flex items-center justify-center">
                       <IconComponent size={18} className="text-panel-700" />
@@ -113,10 +114,10 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 max-md:block max-md:px-4 max-md:py-1.5 max-md:empty:hidden">
                   <div className="text-sm text-gray-900 line-clamp-2">{committee.description}</div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 max-md:block max-md:px-4 max-md:py-1.5 max-md:empty:hidden">
                   <div className="text-sm text-gray-900">
                     {committee.chair && (
                       <div className="mb-1">
@@ -133,7 +134,7 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
                     )}
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 max-md:block max-md:px-4 max-md:py-1.5 max-md:empty:hidden">
                   <div className="flex flex-wrap gap-1">
                     {(committee.topics ?? []).map((topic, idx) => (
                       <span
@@ -145,18 +146,18 @@ const CommitteeList = ({ committees, onEdit, loading, fetchCommittees }: Committ
                     ))}
                   </div>
                 </td>
-                <td className="px-6 py-4 text-right text-sm font-medium whitespace-nowrap">
+                <td className="px-6 py-4 text-right text-sm font-medium whitespace-nowrap max-md:block max-md:px-3 max-md:py-0">
                   <button
                     onClick={() => onEdit(committee)}
                     aria-label={`Edit ${committee.name}`}
-                    className="text-panel-600 hover:text-panel-900 mr-3"
+                    className="p-3 text-panel-600 hover:text-panel-900"
                   >
                     <Edit size={18} />
                   </button>
                   <button
                     onClick={() => handleDelete(committee.id)}
-                    aria-label={`Delete ${committee.name}`}
-                    className="text-red-600 hover:text-red-900"
+                    aria-label={`Deactivate ${committee.name}`}
+                    className="p-3 text-red-600 hover:text-red-900"
                   >
                     <Trash2 size={18} />
                   </button>

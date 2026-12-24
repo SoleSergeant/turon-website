@@ -9,5 +9,5 @@ test('technical messages become something a person can act on', () => {
   assert.match(plainError('new row violates row-level security policy for table "x"'), /isn't allowed/i);
 });
 test('our own messages are left alone', () => {
-  for (const t of ["Côte d'Ivoire is not on UNSC's country roster. Add it in Committees first.", 'Applications are closed.', '']) assert.equal(plainError(t), t);
+  for (const t of ["Côte d'Ivoire is not on UNSC's country roster. Add it in Committees first.", 'Applications are closed.', 'Could not load it (TypeError: Failed to fetch). Nothing was sent.', '']) assert.equal(plainError(t), t);
 });

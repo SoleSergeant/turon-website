@@ -168,25 +168,25 @@ const AdminMessages = () => {
             <div className="loader w-8 h-8 border-4 border-panel-500 border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : shown.length > 0 ? (
-          <div className="grid gap-6">
+          <div className="grid grid-cols-1 gap-6">
             {shown.map((message) => (
               <Card key={message.id} className={message.is_read ? 'bg-gray-50' : 'bg-white border-l-4 border-l-panel-500'}>
-                <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                  <div>
+                <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
+                  <div className="min-w-0 break-words">
                     <CardTitle className="text-xl flex items-center gap-2">
                       {message.subject}
                       {!message.is_read && <Badge variant="default" className="ml-2">New</Badge>}
                       {message.responded_at && <Badge variant="secondary" className="ml-2">Replied</Badge>}
                     </CardTitle>
                     <CardDescription className="flex items-center mt-1">
-                      <Mail className="h-4 w-4 mr-1" />
-                      From: {message.full_name} ({message.email}){message.phone ? ` · ${message.phone}` : ''}
+                      <Mail className="h-4 w-4 mr-1 shrink-0" />
+                      <span className="min-w-0 break-words">From: {message.full_name} ({message.email}){message.phone ? ` · ${message.phone}` : ''}</span>
                     </CardDescription>
                   </div>
                   <div className="text-sm text-gray-500">{formatDate(message.created_at)}</div>
                 </CardHeader>
                 <CardContent>
-                  <div className="whitespace-pre-wrap mb-4">{message.message}</div>
+                  <div className="whitespace-pre-wrap break-words mb-4">{message.message}</div>
 
                   {message.response_message && (
                     <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
@@ -218,7 +218,7 @@ const AdminMessages = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex justify-end gap-2">
+                    <div className="flex flex-wrap justify-end gap-2">
                       {!message.is_read && (
                         <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={() => markAsRead(message.id)}>
                           <CheckCircle className="h-4 w-4" />

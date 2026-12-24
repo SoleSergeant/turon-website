@@ -33,11 +33,11 @@ test('delegate registers through all five steps (two committees: two preferences
   const { ctx, page } = await open('delegate3@test.local', 'https://mun.turon.one/register/delegate');
   // Nothing filled in: each missing answer is named beside its field, and the first one gets the focus.
   await page.getByRole('button', { name: 'Next Step' }).click();
-  assert.equal(await page.getByLabel(/Institution/).getAttribute('aria-invalid'), 'true');
+  assert.equal(await page.getByLabel('School, university or workplace *').getAttribute('aria-invalid'), 'true');
   assert.ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-invalid') === 'true'), 'focus on the first problem');
   await page.getByLabel('Full Name *').fill(NAME);
   await page.getByLabel('Telegram Username *').fill('@dilnoza');
-  await page.getByLabel(/Institution/).fill('Fergana School 7');
+  await page.getByLabel('School, university or workplace *').fill('Fergana School 7');
   await page.getByLabel('Date of Birth *').fill('2009-05-05');
   await page.getByLabel('Country and City *').fill('Uzbekistan, Fergana');
   await page.getByRole('button', { name: 'Next Step' }).click();

@@ -55,6 +55,11 @@ Each test file starts from an empty database (`resetDb()`), so they can run in a
 | `media-drive.test.mjs` | The `media-drive` function with the local database and a fake Google (`lib/fake-google.mjs`): connection, folders, names, sharing, a full or lost Drive, downloads |
 | `media.ui.test.mjs` | team.turon.one/tasks on a phone: give, upload (also over a bad connection), review, archive, download, team list, Drive settings, Home Screen and notifications |
 | `live.ui.test.mjs` | Live committee session in two browsers (chair's Command Center + a delegate's Live Session) over Realtime: session start, current speaker, speakers list additions/removals, motions, nothing from other committees |
+| `forms.ui.test.mjs` | Long forms as people use them: leaving the tab, reload, lost connection, a deadline that passes meanwhile, extra questions reaching the reviewer, applying again next season |
+| `mun-story.ui.test.mjs` | Position papers (size limit, review window), the chair's windows, and a new season starting clean for a returning delegate and chair |
+| `together.ui.test.mjs` | Two admins deciding on the same person; on a phone Back closes the person; no internet while deciding |
+| `small-things.ui.test.mjs` | Committee buttons and messages on a phone, a score typed too high, the Telegram page when the server doesn't answer |
+| `admin-calls.test.mjs` | Seats, corrections, attendance and past awards, people search, public debate numbers, called directly |
 | `layout.test.mjs` | Every hub stop fits at 1366×633, 1024×768, 768×1024, 390×664, 360×640; no sideways scrolling on the project sites at phone widths |
 
 Screenshots go to `.state/shots/` (not committed). Test accounts are `*@test.local` with the

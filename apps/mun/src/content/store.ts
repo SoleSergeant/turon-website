@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { SECTIONS, type ContentMap, type SectionKey } from './sections';
 
@@ -28,7 +28,7 @@ const load = () => {
   if (!inflight) {
     inflight = (async () => {
       const { data, error } = await supabase.from('site_content').select('key, value');
-      if (error) return; // table missing (migration 040 not applied) → defaults
+      if (error) { inflight = null; return; } // defaults for now; the next part of the site to open asks again
       const next: Overrides = {};
       (data || []).forEach(row => { next[row.key] = row.value as Record<string, unknown>; });
       overrides = next;
@@ -37,6 +37,12 @@ const load = () => {
     })();
   }
   return inflight;
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  load();
+  return () => { listeners.delete(listener); };
 };
 
 /** Resolves once site_content has loaded (or failed, leaving the defaults). */
@@ -56,13 +62,8 @@ export function getSection<K extends SectionKey>(key: K): ContentMap[K] {
 
 /** Content for one section: built-in defaults overlaid with what an admin saved. */
 export function useContent<K extends SectionKey>(key: K): ContentMap[K] {
-  const [, force] = useState(0);
-  useEffect(() => {
-    const listener = () => force(n => n + 1);
-    listeners.add(listener);
-    load();
-    return () => { listeners.delete(listener); };
-  }, []);
+  // Not useState + useEffect: text that came between drawing and the effect was missed for good.
+  useSyncExternalStore(subscribe, () => overrides);
   return getSection(key);
 }
 

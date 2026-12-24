@@ -33,6 +33,8 @@ function ScoreCard({ team, tone, data, criteria, userId, judgeName, onSaved, onD
   const max = criteria.reduce((s, c) => s + (Number(c.max) || 0), 0);
   // `?? ''`: criteria can change after the card mounts (site content loads late on a fresh phone).
   const complete = criteria.every(c => (values[c.label] ?? '') !== '');
+  // Said out loud: a typing slip (99 for 9) must not quietly become full marks.
+  const wrong = (c: { label: string; max: number }) => Number(values[c.label]) > Number(c.max) || Number(values[c.label]) < 0;
   const dirty = criteria.some(c => (values[c.label] || '') !== (mine?.scores?.[c.label] != null ? String(mine.scores[c.label]) : '')) || notes !== (mine?.notes || '');
 
   useEffect(() => { onDirty(team.id, dirty); }, [dirty, team.id, onDirty]);
@@ -64,7 +66,7 @@ function ScoreCard({ team, tone, data, criteria, userId, judgeName, onSaved, onD
       <div className="mt-4 space-y-2.5">
         {criteria.map(c => (
           <label key={c.label} className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-gray-700">{c.label}</span>
+            <span className="text-gray-700">{c.label}{wrong(c) && <span className="block text-xs font-medium text-red-700">Between 0 and {c.max}</span>}</span>
             <span className="flex items-center gap-1.5">
               <input
                 type="number"
@@ -75,7 +77,7 @@ function ScoreCard({ team, tone, data, criteria, userId, judgeName, onSaved, onD
                 value={values[c.label] ?? ''}
                 onChange={e => setValues(v => ({ ...v, [c.label]: e.target.value }))}
                 aria-label={`${c.label} for team ${team.label}, out of ${c.max}`}
-                className={`w-20 rounded-md border px-2 py-1.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-panel-600/30 ${Number(values[c.label]) > c.max ? 'border-red-400' : 'border-gray-300'}`}
+                className={`w-20 rounded-md border px-2 py-1.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-panel-600/30 ${wrong(c) ? 'border-red-400' : 'border-gray-300'}`}
               />
               <span className="w-8 text-xs text-gray-400">/{c.max}</span>
             </span>
@@ -83,11 +85,11 @@ function ScoreCard({ team, tone, data, criteria, userId, judgeName, onSaved, onD
         ))}
       </div>
 
-      <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Notes (optional, only the panel sees them)" className="mt-3 w-full rounded-md border border-gray-300 px-2.5 py-2 text-sm" />
+      <textarea aria-label={`Notes for team ${team.label}`} value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Notes (optional, only the panel sees them)" className="mt-3 w-full rounded-md border border-gray-300 px-2.5 py-2 text-sm" />
 
       <div className="mt-3 flex items-center justify-between">
         <p className="text-sm text-gray-600">Total <span className="text-lg font-semibold tabular-nums text-gray-900">{total}</span> / {max}</p>
-        <button onClick={save} disabled={saving || !complete || !dirty} className="inline-flex items-center gap-2 rounded-lg bg-panel-600 px-4 py-2 text-sm font-semibold text-white hover:bg-panel-700 disabled:opacity-40">
+        <button onClick={save} disabled={saving || !complete || criteria.some(wrong) || !dirty} className="inline-flex items-center gap-2 rounded-lg bg-panel-600 px-4 py-2 text-sm font-semibold text-white hover:bg-panel-700 disabled:opacity-40">
           {saving && <Loader2 className="h-4 w-4 animate-spin" />} {mine ? 'Update' : 'Save'}
         </button>
       </div>

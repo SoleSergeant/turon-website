@@ -172,7 +172,7 @@ const Analytics = () => {
       }, {} as Record<string, number>);
 
       const statusDistribution = [
-        { status: 'Approved', count: statusCounts['approved'] || 0, color: 'bg-green-500' },
+        { status: 'Accepted', count: statusCounts['approved'] || 0, color: 'bg-green-500' },
         { status: 'Pending', count: statusCounts['pending'] || 0, color: 'bg-yellow-500' },
         { status: 'Waitlisted', count: statusCounts['waitlisted'] || 0, color: 'bg-panel-500' },
         { status: 'Rejected', count: statusCounts['rejected'] || 0, color: 'bg-red-500' }
@@ -321,7 +321,7 @@ const Analytics = () => {
               <div>
                 <p className="text-sm text-gray-600">Acceptance Rate</p>
                 <p className="text-2xl font-semibold text-gray-900">{data.acceptanceRate}%</p>
-                <p className="text-xs text-orange-600">{data.statusDistribution.find(s => s.status === 'Approved')?.count || 0} approved</p>
+                <p className="text-xs text-orange-600">{data.statusDistribution.find(s => s.status === 'Accepted')?.count || 0} approved</p>
               </div>
               <Award className="h-8 w-8 text-orange-500" />
             </div>

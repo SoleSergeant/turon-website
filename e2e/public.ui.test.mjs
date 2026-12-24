@@ -24,6 +24,7 @@ test('while applications are closed no page sends people to the form', async () 
   }
   const { ctx, page } = await open(null, 'https://debat.turon.one/');
   await page.getByRole('banner').getByRole('link', { name: 'Get notified' }).waitFor();
+  await page.getByRole('main').getByRole('link', { name: 'Get notified on Telegram' }).first().waitFor();
   assert.equal(await page.getByRole('link', { name: /^Register/ }).count(), 0);
   noProblems(ctx);
 });
@@ -126,4 +127,25 @@ test('the team page does not jump when the people arrive', async () => {
   const cls = await page.evaluate(() => window.cls);
   assert.ok(cls < 0.1, `layout shift ${cls}`);
   await ctx.close();
+});
+
+test('website text always reaches every part of the page, many first visits at once', async () => {
+  // About 1 first visit in 27: the text came after a part of the page was drawn and before it was
+  // listening, and that part kept the built-in text for good ("Register" while registration is closed).
+  sqlRaw(`INSERT INTO site_content (key, value) VALUES ('debate', '{"intro": "The new intro", "registration_open": false}') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+  await (await open(null, 'https://debat.turon.one/register')).ctx.close(); // starts the browser and the server
+  let visits = 0, stale = 0;
+  const end = Date.now() + 30_000;
+  // A new browser profile every time: with files already in the cache it doesn't happen.
+  await Promise.all([1, 2, 3, 4].map(async () => {
+    while (Date.now() < end) {
+      const { ctx, page } = await open(null, 'https://debat.turon.one/');
+      await page.waitForTimeout(200);
+      visits++;
+      if (!(await page.getByText('The new intro').count()) || await page.getByRole('link', { name: /^Register/ }).count()) stale++;
+      await ctx.close();
+    }
+  }));
+  console.log(`${visits} first visits, ${stale} with old text`);
+    assert.equal(stale, 0);
 });

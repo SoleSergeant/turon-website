@@ -292,7 +292,7 @@ test('on a computer: the menu button in a narrow window, no bottom bar, Log out 
       else if (path === 'volunteers') await page.getByRole('button', { name: 'Open', exact: true }).first().click();
       else await page.getByText(name).first().click();
       const x = await page.getByRole('button', { name: 'Close', exact: true }).boundingBox();
-      const pill = await page.locator('.bg-panel-900 .capitalize').first().locator('..').boundingBox();
+      const pill = await page.locator('.bg-panel-900').getByText(/^(Pending|Accepted|Waitlisted|Rejected)$/).first().locator('..').boundingBox();
       const apart = pill.x + pill.width <= x.x || pill.y >= x.y + x.height;
       assert.ok(apart, `${width} ${path}: X ${JSON.stringify(x)} over label ${JSON.stringify(pill)}`);
       await settle(page);

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Loader2, LogOut } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { plainError } from '@/lib/plainError';
 import { useToast } from '@/hooks/use-toast';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 
@@ -38,6 +39,7 @@ const secondary = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm 
 export default function TelegramLogin({ onChange }: { onChange: (loggedIn: boolean) => void }) {
   const { toast } = useToast();
   const [status, setStatus] = useState<LoginStatus | null>(null);
+  const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
   const [apiId, setApiId] = useState('');
   const [apiHash, setApiHash] = useState('');
@@ -50,9 +52,11 @@ export default function TelegramLogin({ onChange }: { onChange: (loggedIn: boole
     onChange(s.logged_in);
   }, [onChange]);
 
-  useEffect(() => {
-    call({ action: 'status' }).then(apply).catch(e => toast({ title: 'Could not check the Telegram login', description: e.message, variant: 'destructive' }));
-  }, [apply, toast]);
+  const check = useCallback(() => {
+    setFailed('');
+    call({ action: 'status' }).then(apply).catch(e => setFailed(plainError(e.message)));
+  }, [apply]);
+  useEffect(check, [check]);
 
   const run = async (body: Record<string, unknown>, done?: string) => {
     setBusy(true);
@@ -74,6 +78,15 @@ export default function TelegramLogin({ onChange }: { onChange: (loggedIn: boole
     run({ action: 'logout' }, 'Logged out');
   };
 
+  if (!status && failed) {
+    return (
+      <section className="rounded-xl border bg-white p-5 shadow-sm">
+        <p className="font-semibold text-gray-900">Could not check the Telegram login</p>
+        <p className="mb-3 mt-1 text-sm text-gray-600">{failed}</p>
+        <button type="button" onClick={check} className={secondary}>Try again</button>
+      </section>
+    );
+  }
   if (!status) {
     return <section className="flex justify-center rounded-xl border bg-white p-5 shadow-sm"><Loader2 className="h-5 w-5 animate-spin text-gray-400" /></section>;
   }

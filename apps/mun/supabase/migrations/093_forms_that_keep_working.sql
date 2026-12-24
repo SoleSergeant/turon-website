@@ -1,4 +1,4 @@
--- 092: volunteers can apply again next season, and the forms' help texts speak to the applicant.
+-- 093: volunteers can apply again next season, and the forms' help texts speak to the applicant.
 
 -- One volunteer application per account AND season. The old index allowed one per account for ever,
 -- so somebody who volunteered in Season 7 got a "duplicate key" error in Season 8.
