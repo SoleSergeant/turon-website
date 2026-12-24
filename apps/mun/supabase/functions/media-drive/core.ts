@@ -36,6 +36,7 @@ class Refusal extends Error {
 }
 
 const EXT: Record<string, string> = { 'video/quicktime': 'mov', 'video/mp4': 'mp4', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp' };
+// eslint-disable-next-line no-control-regex -- control characters are what it removes
 const tidy = (s: string) => s.replace(/[\u0000-\u001f/\\]+/g, ' ').replace(/\s+/g, ' ').trim();
 /** "Recap reel v2.mov"; several photos in one version: "Recap reel v2 (2).jpg". */
 export function driveName(title: string, version: number, part: number, name: string, mime: string) {
