@@ -3,13 +3,15 @@ import { MotionConfig } from "framer-motion";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet, useLocation, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { SecretMessage, useSecretMessage } from "@/components/easter-egg/SecretMessage";
 import { useSubdomain } from "./hooks/use-subdomain";
 import { previewBase } from './lib/previewPath';
+import { analyticsUrl } from './lib/analyticsUrl';
 
 // Import animations
 import '@/styles/animations.css';
@@ -115,6 +117,16 @@ const TeamAdminGate = lazy(() => import("./components/team/TeamAdminGate"));
 const TeamDashboard = lazy(() => import("./pages/team/TeamDashboard"));
 const TeamLetter = lazy(() => import("./pages/team/TeamLetter"));
 const TeamVerify = lazy(() => import("./pages/team/TeamVerify"));
+// Media tasks (team.turon.one/tasks)
+const MediaGate = lazy(() => import("./components/media/MediaGate"));
+const MediaTasks = lazy(() => import("./pages/media/MediaTasks"));
+const MediaTaskForm = lazy(() => import("./pages/media/MediaTaskForm"));
+const MediaTaskPage = lazy(() => import("./pages/media/MediaTaskPage"));
+const MediaSubmit = lazy(() => import("./pages/media/MediaSubmit"));
+const MediaArchive = lazy(() => import("./pages/media/MediaArchive"));
+const MediaAlerts = lazy(() => import("./pages/media/MediaAlerts"));
+const MediaPeople = lazy(() => import("./pages/media/MediaPeople"));
+const MediaDrive = lazy(() => import("./pages/media/MediaDrive"));
 // Turon Research apply form (research.turon.one/apply)
 const ResearchApply = lazy(() => import("./pages/research/ResearchApply"));
 
@@ -235,6 +247,12 @@ const ScrollToTop = () => {
   }, [pathname]);
 
   return null;
+};
+
+// Vercel Web Analytics: which page views are counted, and under which address.
+const countPage = (event: BeforeSendEvent) => {
+  const url = analyticsUrl(event.url);
+  return url ? { ...event, url } : null;
 };
 
 // Certificates sits in two menus: MUN lead/academics and Debate lead.
@@ -387,6 +405,17 @@ const App = () => {
           <Route path="/admin" element={teamAdmin('/admin', <ProgramApplications project="team" />, true)} />
           <Route path="/admin/form" element={teamAdmin('/admin/form', <ProgramRoundSettings project="team" />)} />
           <Route path="/admin/people" element={teamAdmin('/admin/people', <AdminTeam />)} />
+          <Route path="/tasks" element={<MediaGate><Outlet /></MediaGate>}>
+            <Route index element={<MediaTasks />} />
+            <Route path="new" element={<MediaTaskForm key="new" />} />
+            <Route path="archive" element={<MediaArchive />} />
+            <Route path="alerts" element={<MediaAlerts />} />
+            <Route path="people" element={<MediaPeople />} />
+            <Route path="drive" element={<MediaDrive />} />
+            <Route path=":id" element={<MediaTaskPage />} />
+            <Route path=":id/edit" element={<MediaTaskForm key="edit" />} />
+            <Route path=":id/submit" element={<MediaSubmit />} />
+          </Route>
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
           <Route path="*" element={<SiteNotFound name="Turon team" buttonClass="bg-[#013399] hover:bg-[#001644] focus-visible:outline-[#013399]" />} />
@@ -520,6 +549,7 @@ const App = () => {
               </Suspense>
             </ErrorBoundary>
 
+            <Analytics beforeSend={countPage} />
             <SpeedInsights />
           </BrowserRouter>
         </TooltipProvider>

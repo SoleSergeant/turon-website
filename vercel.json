@@ -26,6 +26,16 @@
       "destination": "/vibe/index.html"
     },
     {
+      "source": "/tasks(/.*)?",
+      "has": [
+        {
+          "type": "host",
+          "value": "team\\.turon\\.one"
+        }
+      ],
+      "destination": "/tasks-app/index.html"
+    },
+    {
       "source": "/((?!assets/|hub/|research/).*)",
       "has": [
         {
@@ -166,7 +176,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://acqfxuvnhmmgblkmcpnh.supabase.co; connect-src 'self' https://acqfxuvnhmmgblkmcpnh.supabase.co wss://acqfxuvnhmmgblkmcpnh.supabase.co; frame-src https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://acqfxuvnhmmgblkmcpnh.supabase.co; connect-src 'self' https://www.googleapis.com https://acqfxuvnhmmgblkmcpnh.supabase.co wss://acqfxuvnhmmgblkmcpnh.supabase.co; frame-src https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         },
         {
           "key": "Strict-Transport-Security",
@@ -248,7 +258,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://acqfxuvnhmmgblkmcpnh.supabase.co; connect-src 'self' https://acqfxuvnhmmgblkmcpnh.supabase.co wss://acqfxuvnhmmgblkmcpnh.supabase.co; frame-src https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://acqfxuvnhmmgblkmcpnh.supabase.co; connect-src 'self' https://www.googleapis.com https://acqfxuvnhmmgblkmcpnh.supabase.co wss://acqfxuvnhmmgblkmcpnh.supabase.co; frame-src https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         },
         {
           "key": "Strict-Transport-Security",
@@ -277,7 +287,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://acqfxuvnhmmgblkmcpnh.supabase.co; connect-src 'self' https://acqfxuvnhmmgblkmcpnh.supabase.co wss://acqfxuvnhmmgblkmcpnh.supabase.co; frame-src https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://acqfxuvnhmmgblkmcpnh.supabase.co; connect-src 'self' https://www.googleapis.com https://acqfxuvnhmmgblkmcpnh.supabase.co wss://acqfxuvnhmmgblkmcpnh.supabase.co; frame-src https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         },
         {
           "key": "Strict-Transport-Security",
@@ -353,7 +363,7 @@
       ]
     },
     {
-      "source": "/(sw|admin-sw).js",
+      "source": "/(sw|admin-sw|tasks-sw).js",
       "headers": [
         {
           "key": "Cache-Control",

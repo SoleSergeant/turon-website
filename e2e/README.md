@@ -51,6 +51,9 @@ Each test file starts from an empty database (`resetDb()`), so they can run in a
 | `director.ui.test.mjs` | The team Director level (migration 090): what it may read and change in the database, its one page on team.turon.one/admin, and an owner adding one in Admin accounts |
 | `push.test.mjs` | Turon Admin notifications (migration 087): who may subscribe, who gets what, grouping, and that a failure never blocks an application |
 | `app.ui.test.mjs` | Turon Admin as a phone app: install files, bottom bar per level, cards and decisions, check-in with a simulated camera, notification settings, a push shown by the real service worker |
+| `media.test.mjs` | Media tasks (migration 091): who sees and does what, versions, notifications, reminders |
+| `media-drive.test.mjs` | The `media-drive` function with the local database and a fake Google (`lib/fake-google.mjs`): connection, folders, names, sharing, a full or lost Drive, downloads |
+| `media.ui.test.mjs` | team.turon.one/tasks on a phone: give, upload (also over a bad connection), review, archive, download, team list, Drive settings, Home Screen and notifications |
 | `live.ui.test.mjs` | Live committee session in two browsers (chair's Command Center + a delegate's Live Session) over Realtime: session start, current speaker, speakers list additions/removals, motions, nothing from other committees |
 | `layout.test.mjs` | Every hub stop fits at 1366×633, 1024×768, 768×1024, 390×664, 360×640; no sideways scrolling on the project sites at phone widths |
 

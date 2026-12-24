@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 import './lib/installPrompt.ts'
-import { isAdminWorker } from './lib/adminWorker.ts'
+import { isOurWorker } from './lib/adminWorker.ts'
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element not found");
@@ -31,12 +31,12 @@ createRoot(rootElement).render(<App />);
 
 // Kill-switch: the old service worker was retired (it cached pages and caused 503s on
 // subdomains); unregister any copy still installed in returning visitors' browsers.
-// Turon Admin's own worker (public/admin-sw.js) only shows notifications and stays.
+// Our two workers (public/admin-sw.js, public/tasks-sw.js) only show notifications and stay.
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then((registrations) => {
         registrations.forEach((registration) => {
             const worker = registration.active ?? registration.waiting ?? registration.installing;
-            if (worker && isAdminWorker(worker.scriptURL)) return;
+            if (worker && isOurWorker(worker.scriptURL)) return;
             registration.unregister();
         });
     }).catch(() => { /* storage blocked: nothing installed */ });
