@@ -50,6 +50,12 @@ const cases = [
   // team.turon.one: the React app (team page, /apply, /admin)
   ['team.turon.one', '/', 200, '/team-app/index.html', 'app', false],
   ['team.turon.one', '/roles', 200, '/page-meta/team-roles.html', 'app', false],
+  ['team.turon.one', '/tasks', 200, '/tasks-app/index.html', 'app', false],
+  ['team.turon.one', '/tasks/archive', 200, '/tasks-app/index.html', 'app', false],
+  ['team.turon.one', '/tasks/0b9f/submit', 200, '/tasks-app/index.html', 'app', false],
+  ['team.turon.one', '/tasks.webmanifest', 200, '/tasks.webmanifest', null, false],
+  ['team.turon.one', '/tasks-sw.js', 200, '/tasks-sw.js', null, false],
+  ['team.turon.one', '/icons/tasks/icon-180.png', 200, '/icons/tasks/icon-180.png', null, false],
   ['team.turon.one', '/admin', 200, '/team-app/index.html', 'app', false],
   ['team.turon.one', '/hub/assets/favicon.svg', 200, '/hub/assets/favicon.svg', null, false],
   // Vercel rewrites answer 200; the page carries <meta name="robots" content="noindex">
@@ -96,6 +102,7 @@ const cases = [
   ['turon-website-git-x.vercel.app', '/mun/register', 200, '/page-meta/mun-register.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/mun/auth/callback', 200, '/index.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/team', 200, '/team-app/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/team/tasks', 200, '/team-app/index.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/team/roles', 200, '/page-meta/team-roles.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/team/auth/callback', 200, '/team-app/index.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/roles', 307, 'https://turon-website-git-x.vercel.app/team/roles', 'app', true],
@@ -268,11 +275,13 @@ test('sealed applications share the generic card and their branded images stay g
   }
 });
 
-test("Turon Admin's worker is never cached and handles no pages", async () => {
-  for (const file of ['/admin-sw.js', '/sw.js']) {
+test('the notification workers are never cached and handle no pages', async () => {
+  for (const file of ['/admin-sw.js', '/tasks-sw.js', '/sw.js']) {
     const r = await resolve('admin.turon.one', file);
     assert.match(r.headers['Cache-Control'] ?? r.headers['cache-control'], /no-store/, file);
   }
-  const code = readFileSync((await resolve('admin.turon.one', '/admin-sw.js')).file, 'utf8');
-  assert.doesNotMatch(code, /addEventListener\(['"]fetch|caches\./, 'an earlier worker that cached pages caused 503s');
+  for (const [host, file] of [['admin.turon.one', '/admin-sw.js'], ['team.turon.one', '/tasks-sw.js']]) {
+    const code = readFileSync((await resolve(host, file)).file, 'utf8');
+    assert.doesNotMatch(code, /addEventListener\(['"]fetch|caches\./, 'an earlier worker that cached pages caused 503s');
+  }
 });

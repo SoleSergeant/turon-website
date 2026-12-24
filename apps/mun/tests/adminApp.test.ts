@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appTabs, topicsFor, TOPICS, isIos } from '../src/lib/adminApp.ts';
-import { isAdminWorker } from '../src/lib/adminWorker.ts';
+import { isOurWorker } from '../src/lib/adminWorker.ts';
 import { accessFor, type Level, type Membership, type Scope } from '../src/lib/adminNav.ts';
 
 const m = (...p: [Scope, Level][]): Membership[] => p.map(([project, role]) => ({ project, role }));
@@ -49,10 +49,12 @@ test('a topic is for exactly the levels that may open its page', () => {
 });
 
 test('only the admin host keeps its worker', () => {
-  assert.equal(isAdminWorker('https://admin.turon.one/admin-sw.js'), true);
-  assert.equal(isAdminWorker('https://admin.turon.one/sw.js'), false);
-  assert.equal(isAdminWorker('https://mun.turon.one/admin-sw.js'), false);
-  assert.equal(isAdminWorker(''), false);
+  assert.equal(isOurWorker('https://admin.turon.one/admin-sw.js'), true);
+  assert.equal(isOurWorker('https://admin.turon.one/sw.js'), false);
+  assert.equal(isOurWorker('https://mun.turon.one/admin-sw.js'), false);
+  assert.equal(isOurWorker(''), false);
+  assert.equal(isOurWorker('https://team.turon.one/tasks-sw.js'), true);
+  assert.equal(isOurWorker('https://admin.turon.one/tasks-sw.js'), false);
 });
 
 test('iPhones and iPads (which say they are a Mac) are recognised', () => {

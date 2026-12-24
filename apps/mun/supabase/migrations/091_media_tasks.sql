@@ -564,6 +564,7 @@ BEGIN
   END LOOP;
 END $$;
 GRANT SELECT, UPDATE, DELETE ON public.media_files TO service_role;
+GRANT DELETE ON public.media_versions TO service_role; -- older versions go once the work is approved (media-drive, "clean")
 GRANT SELECT ON public.media_people, public.media_tasks, public.media_versions, public.media_drive TO service_role;
 
 DO $$

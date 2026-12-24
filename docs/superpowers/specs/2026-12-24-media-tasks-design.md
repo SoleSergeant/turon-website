@@ -1,6 +1,6 @@
 # Media tasks: plan
 
-Status: waiting for the user's approval. Preview: https://claude.ai/artifact/F2RmMuQcJfquhUtoKJeTqK
+Status: approved 2026-12-24. Preview: https://claude.ai/artifact/F2RmMuQcJfquhUtoKJeTqK
 
 ## Why
 The Head or Director of Media gives tasks, the person with the task submits the work, and everything stays in one place with its caption. Everyone uses an iPhone, so there is no App Store app, but notifications must work.
@@ -27,7 +27,7 @@ A Google "service account" (a robot login) doesn't fit: reports say it has no st
 - **Tasks.** Members: their own, by status, nearest deadline first. Head and Director: everyone's, with "Needs your review" first and a New task button.
 - **New task:** what it is, what to make, person, project, deadline. Can be edited or cancelled until it is approved.
 - **Submit:** choose a video or photos, watch the upload, optional note. No caption. Nothing is sent before the upload has finished.
-- **Review:** preview, download the file or open it in Drive. Approve, or ask for changes with a comment. The Head or Director can add the caption here; it is optional. Every version is kept.
+- **Review:** preview, download the file or open it in Drive. Approve, or ask for changes with a comment. The Head or Director can add the caption here; it is optional. Older versions stay until the approval, which deletes them: files (to Drive's trash, 30 days), thumbnails, notes and comments (user's decision, 2026-12-24).
 - **Archive:** all approved work, searchable by title and caption, filter by project. Copy caption, download, open in Drive. Without a caption it says "No caption yet"; the Head or Director can add or change it at any time.
 - **Alerts:** recent notifications, and turning them on.
 

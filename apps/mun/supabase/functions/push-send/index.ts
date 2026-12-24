@@ -1,7 +1,7 @@
-// push-send: sends the notifications that are due to Turon Admin's phones and browsers.
+// push-send: sends the notifications that are due: Turon Admin's (phones and browsers) and the media team's.
 //
 // Called by pg_cron through public.push_tick() (migration 087). The database decides what
-// is due and who may have it (push_claim), so an extra call from anywhere finds nothing to do.
+// is due and who may have it (push_claim, media_push_claim), so an extra call from anywhere finds nothing to do.
 // The signing key is made on the first call and stays in the Vault; nobody needs to see it.
 //
 // Deploy:  supabase functions deploy push-send
@@ -37,7 +37,13 @@ Deno.serve(async (req) => {
     let key = await call('push_vapid_get') as VapidKey | null;
     if (!key) key = await call('push_vapid_init', { p_key: await newVapidKey() }) as VapidKey;
 
-    const due = (await call('push_claim') ?? []) as (Device & { topic: string; n: number })[];
+    const admins = (await call('push_claim') ?? []) as (Device & { topic: string; n: number })[];
+    const due: (Device & { topic: string; body: string | null })[] = admins.map(d => ({ ...d, body: message(d.topic, d.n) }));
+    // The media team's (091). A problem there must not stop the admins', which are claimed by now.
+    try {
+      const media = (await call('media_push_claim') ?? []) as (Device & { title: string; body: string; url: string; tag: string })[];
+      due.push(...media.map(({ title, body, url, tag, ...device }) => ({ ...device, topic: tag, body: JSON.stringify({ title, body, url, tag }) })));
+    } catch (e) { console.error((e as Error).message); }
     const dead: string[] = [];
     let sent = 0;
     // Phones with the Android app (088). One sign-in with Google for the whole batch.
@@ -45,7 +51,7 @@ Deno.serve(async (req) => {
     const access = firebase && due.some(d => d.endpoint.startsWith('fcm:')) ? accessToken(firebase) : null;
     access?.catch(() => {}); // reported once per phone below
     await Promise.all(due.map(async d => {
-      const body = message(d.topic, d.n);
+      const { body } = d;
       if (!body) return;
       try {
         const phone = d.endpoint.startsWith('fcm:');

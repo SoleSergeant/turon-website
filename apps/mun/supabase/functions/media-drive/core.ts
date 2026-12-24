@@ -3,7 +3,7 @@
 //
 // POST { action, ... }  status | connect | connected | disconnect | share   (Owners; share: also Heads)
 //                       start | finish | discard                            (the person with the task)
-//                       caption                                             (Heads and Owners)
+//                       caption | clean                                     (Heads and Owners)
 // PUT  ?file=<id>       one piece of an upload, for browsers Google refuses
 // GET  ?file=<id>       the original, up to RELAY_MAX (larger ones download from Drive itself)
 import { consentUrl, drive, driveWith, exchange, GoogleError, SCOPE, type Drive, type Http } from './google.ts';
@@ -11,6 +11,7 @@ import { consentUrl, drive, driveWith, exchange, GoogleError, SCOPE, type Drive,
 export const SITE = 'https://team.turon.one';
 const REDIRECT = `${SITE}/tasks/drive`;
 export const RELAY_MAX = 20 * 1024 * 1024;
+const LOW = 200 * 1024 * 1024; // less space than this counts as full on the settings page
 const PIECE_MAX = 8 * 1024 * 1024;
 
 export const PROJECTS: Record<string, string> = { turon: 'All of Turon', mun: 'TuronMUN', debate: 'Turon Debate', vibe: 'Vibe Turon', research: 'Turon Research' };
@@ -66,6 +67,7 @@ export async function serve(req: Request, deps: Deps): Promise<Response> {
       case 'finish': return json(await ask.finish(String(body.file)));
       case 'discard': return json(await ask.discard(String(body.file)));
       case 'caption': return json(await ask.caption(String(body.task), String(body.caption ?? '')));
+      case 'clean': return json(await ask.clean());
       default: throw new Refusal(400, 'Unknown action');
     }
   } catch (e) {
@@ -158,7 +160,7 @@ class Service {
     try {
       const d = await this.drive();
       const a = await d.about();
-      const state = a.limit !== null && a.used >= a.limit ? 'full' : 'ok';
+      const state = a.limit !== null && a.limit - a.used < LOW ? 'full' : 'ok';
       if (state !== data.state) await this.server('media_drive_state', { p_state: state, p_account: a.email });
       return { configured, state, account: a.email, used: a.used, limit: a.limit };
     } catch (e) {
@@ -213,7 +215,7 @@ class Service {
   // ── Uploads ──
   async start(b: Record<string, unknown>) {
     const f = await this.asCaller('media_begin_file', { p_task: b.task, p_name: String(b.name ?? ''), p_mime: String(b.mime ?? ''), p_size: Number(b.size) });
-    if (f.url && !b.restart) return { file: f.id, url: f.url };
+    if (f.url && !b.restart) return { file: f.id, url: f.url, resumed: true };
     return this.noting(async () => {
       const d = await this.drive();
       const a = await d.about();
@@ -226,7 +228,7 @@ class Service {
       const { error } = await this.deps.db.from('media_files').update({ drive_id: id, upload_url: url, created_at: new Date().toISOString() }).eq('id', f.id);
       if (error) throw new Error(error.message);
       await this.server('media_drive_state', { p_state: 'ok', p_account: a.email });
-      return { file: f.id, url };
+      return { file: f.id, url, resumed: false };
     });
   }
   /** The person's own file, not sent yet. */
@@ -284,6 +286,31 @@ class Service {
       throw e;
     }
     return new Response(res.body, { headers: { ...CORS, 'Content-Type': f.mime, 'Cache-Control': 'private, no-store' } });
+  }
+
+  // ── After approval ──
+  /**
+   * Deletes the older versions of approved work: files (to Drive's trash, 30 days), pictures, rows.
+   * Takes every approved task, so what one call couldn't finish goes with the next approval.
+   */
+  async clean() {
+    this.manager();
+    const { data, error } = await this.deps.db.from('media_versions').select('id, media_tasks!inner(status), media_files(id, drive_id)').eq('review', 'changes').eq('media_tasks.status', 'approved');
+    if (error) throw new Error(error.message);
+    if (!data.length) return { ok: true };
+    return this.noting(async () => {
+      const d = await this.drive();
+      for (const v of data) {
+        for (const f of v.media_files) {
+          try { await d.trash(f.drive_id); } catch (e) { if (!(e instanceof GoogleError && e.kind === 'gone')) throw e; }
+        }
+        // Drive first: while the rows are here, a failed run can be repeated.
+        if (v.media_files.length) await this.deps.db.storage.from('media-previews').remove(v.media_files.map((f: { id: string }) => `${f.id}.jpg`));
+        const { error } = await this.deps.db.from('media_versions').delete().eq('id', v.id);
+        if (error) throw new Error(error.message);
+      }
+      return { ok: true };
+    });
   }
 
   // ── Caption ──

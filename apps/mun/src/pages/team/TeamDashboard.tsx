@@ -10,6 +10,7 @@ import { RecordQr, recordUrl } from '@/components/team/RecordQr';
 import { fetchMyRecord } from '@/lib/teamRecordApi';
 import { groupOf, initials } from '@/components/team/teamGroups';
 import { teamFocus } from '@/components/team/TeamShell';
+import { fetchMe } from '@/lib/media';
 import { MemberFrame, MemberSignIn, MemberSpinner } from '@/components/team/TeamMemberFrame';
 
 const host = TEAM_URL.replace(/^https:\/\//, '');
@@ -122,9 +123,14 @@ function Dashboard() {
   const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['my-service-record', user?.id], queryFn: fetchMyRecord, staleTime: 60_000 });
   const records = data ?? [];
+  // The media team's tasks: a full page load, so the phone can add them to the Home Screen as their own app.
+  const media = useQuery({ queryKey: ['media', 'me', user?.id], queryFn: fetchMe, staleTime: 60_000 }).data;
 
   return (
     <MemberFrame title="Dashboard · Turon Team">
+      {media && (
+        <p className="bg-[#FFF1D2]"><span className="mx-auto block max-w-3xl px-4 py-2 sm:px-6">You’re on the media team. <Link reloadDocument to="/tasks" className={`inline-flex min-h-[44px] items-center rounded font-semibold text-[#013399] underline underline-offset-2 ${teamFocus}`}>Open media tasks</Link></span></p>
+      )}
       {isLoading ? <MemberSpinner /> : isError ? (
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
           <p role="alert" className="text-[#42557E]">Your record didn't load. <button type="button" onClick={() => refetch()} className={`rounded font-semibold text-[#013399] underline ${teamFocus}`}>Try again</button></p>

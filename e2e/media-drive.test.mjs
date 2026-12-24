@@ -171,6 +171,32 @@ test('the caption goes to Drive too; a Drive problem does not lose it', async ()
   assert.equal(sql('SELECT caption FROM media_tasks'), 'Later');
 });
 
+test('approval deletes the older versions; a Drive hiccup leaves them for the next approval', async () => {
+  await connect();
+  const round = async (ok) => {
+    const file = await upload({ name: `${Math.random()}.mov` });
+    const id = sql(`SELECT drive_id FROM media_files WHERE id = '${file}'`), n = Number(sql('SELECT coalesce(max(n), 0) + 1 FROM media_versions'));
+    assert.ifError((await client[AZIZA].rpc('media_submit', { p_task: task, p_files: [file], p_note: '' })).error);
+    assert.ifError((await client[HEAD].rpc('media_review', { p_task: task, p_version: n, p_ok: ok, p_comment: ok ? '' : 'Again' })).error);
+    return id;
+  };
+  const old = [await round(false), await round(false)];
+  assert.equal((await call(HEAD, 'clean')).ok, true);
+  assert.equal(sql('SELECT count(*) FROM media_versions'), '2', 'nothing goes before the approval');
+  const kept = await round(true);
+  assert.equal((await call(AZIZA, 'clean')).status, 403);
+  g.down = true;
+  assert.equal((await call(HEAD, 'clean')).code, 'retry');
+  assert.equal(sql('SELECT count(*) FROM media_versions'), '3');
+  g.down = false;
+  g.files.delete(old[0]); // somebody removed one in Drive already
+  assert.equal((await call(HEAD, 'clean')).ok, true);
+  assert.equal(sql('SELECT n || review FROM media_versions'), '3approved');
+  assert.equal(sql('SELECT drive_id FROM media_files'), kept);
+  assert.equal(g.files.get(old[1]).trashed, true);
+  assert.ok(!g.files.get(kept).trashed);
+});
+
 test('pieces through us, and downloading the original', async () => {
   await connect();
   const s = await start({ size: 300 });
