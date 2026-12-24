@@ -8,7 +8,7 @@ test('public pages are counted', () => {
 
 test('admin and chair pages are not', () => {
   for (const u of ['https://admin.turon.one/today', 'https://chair.turon.one/', 'https://team.turon.one/admin',
-    'https://team.turon.one/admin/people']) assert.equal(analyticsUrl(u), null, u);
+    'https://team.turon.one/admin/people', 'https://team.turon.one/tasks', 'https://team.turon.one/tasks/archive']) assert.equal(analyticsUrl(u), null, u);
 });
 
 test('codes and sign-in tokens are left out', () => {
