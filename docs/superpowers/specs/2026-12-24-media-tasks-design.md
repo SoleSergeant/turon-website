@@ -14,6 +14,7 @@ The Head or Director of Media gives tasks, the person with the task submits the 
 - iPhones, notifications, no app.
 - Files are stored in Google Drive, and the platform puts them there itself.
 - Every task and its finished work are kept with the caption.
+- Members don't write a caption to submit (2026-12-24).
 
 ## Approaches to the Drive upload
 1. **One Turon Google account, connected once by an Owner (recommended).** The phone sends the file straight to Drive with a one-time upload address from our server. Members need no Drive setup. All files belong to Turon and use that account's storage.
@@ -25,9 +26,9 @@ A Google "service account" (a robot login) doesn't fit: reports say it has no st
 ## What people see (team.turon.one/tasks)
 - **Tasks.** Members: their own, by status, nearest deadline first. Head and Director: everyone's, with "Needs your review" first and a New task button.
 - **New task:** what it is, what to make, person, project, deadline. Can be edited or cancelled until it is approved.
-- **Submit:** choose a video or photos, watch the upload, write the caption, optional note. Nothing is sent before the upload has finished and there is a caption.
-- **Review:** preview, caption, open the file. Approve, or ask for changes with a comment. Every version is kept.
-- **Archive:** all approved work, searchable by title and caption, filter by project. Copy caption, open file.
+- **Submit:** choose a video or photos, watch the upload, optional note. No caption. Nothing is sent before the upload has finished.
+- **Review:** preview, open the file. Approve, or ask for changes with a comment. The Head or Director can add the caption here; it is optional. Every version is kept.
+- **Archive:** all approved work, searchable by title and caption, filter by project. Copy caption, open file. Without a caption it says "No caption yet"; the Head or Director can add or change it at any time.
 - **Alerts:** recent notifications, and turning them on.
 
 Status: To do → Submitted → Approved. Submitted → Changes needed → Submitted again.
@@ -49,14 +50,14 @@ The rules are enforced in the database, not only hidden on screen. This is its o
 - Reuses Turon Admin's sender and signing key. The team site gets its own Home Screen icon and its own notification worker. The worker only shows notifications: no caching.
 
 ## Google Drive
-- Folders: `Turon Media / <project> / <date> <task>`. Files are named with the task and version, such as `Recap reel v2.mov`. The caption is also written in the Drive file's description.
+- Folders: `Turon Media / <project> / <date> <task>`. Files are named with the task and version, such as `Recap reel v2.mov`. The caption is also written in the Drive file's description when it's added or changed.
 - Permission asked from Google: only files this platform creates (`drive.file`). It cannot read anything else in that account.
 - The Google app must be "In production", not "Testing": in Testing the connection ends after 7 days.
 - The connection key is kept in the database vault and never reaches a phone.
 - An interrupted upload continues where it stopped. The upload address lasts a week. The page must stay open while uploading: iPhones pause web pages in the background.
 - Files are private. The Turon Media folder is shared, view only, with the media team's emails. Removing someone from the list removes their access.
 - A small preview picture (under 200 KB) is kept in our own private storage. If a video gives no picture, an icon shows instead.
-- If Drive is full or disconnected, submitting says so, the caption is kept, and Owners get a notification.
+- If Drive is full or disconnected, submitting says so, the note is kept, and Owners get a notification.
 - Deleting a task never deletes the Drive file.
 
 ## Build order
@@ -74,4 +75,4 @@ The rules are enforced in the database, not only hidden on screen. This is its o
 - One iPhone for step 1.
 
 ## Calls made here, open to correction
-One person per task; members see the whole archive but only their own open tasks; Heads can add members but only Owners add Heads; files private to the media team; Owners don't get everyday task notifications.
+The Head or Director writes the caption; one person per task; members see the whole archive but only their own open tasks; Heads can add members but only Owners add Heads; files private to the media team; Owners don't get everyday task notifications.
