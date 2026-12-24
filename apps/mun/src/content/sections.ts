@@ -667,7 +667,7 @@ export const SECTIONS = {
   },
   debate: {
     key: 'debate', group: 'Turon Debate', title: 'Turon Debate',
-    description: 'The Turon Debate site (turonmun.com/debat): video, text, and whether registration is open. Registrations are in Admin → Turon Debate.',
+    description: 'The Turon Debate site (debat.turon.one): video, text, and whether registration is open. Registrations are in Admin → Turon Debate.',
     defaults: debate,
     fields: [
       { key: 'name', label: 'Name', type: 'text' },

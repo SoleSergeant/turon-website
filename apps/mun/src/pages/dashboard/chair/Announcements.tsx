@@ -1,3 +1,4 @@
+import { tashkentDateTime } from '@/lib/tashkentTime';
 import { Empty } from '@/components/desk/Desk';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -168,7 +169,7 @@ export default function ChairAnnouncements() {
                     </span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      {new Date(ann.created_at).toLocaleString()}
+                      {tashkentDateTime(ann.created_at)}
                     </span>
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import { tashkentDate } from '@/lib/tashkentTime';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, CheckCircle2, XCircle, LogOut, Send, ExternalLink } from 'lucide-react';
@@ -157,7 +158,7 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
                 <div>
                   <p className="font-bold">Your chair application is under review.</p>
                   <p className="text-xs text-desk-ink2 mt-1">
-                    Submitted {new Date(application?.created_at || '').toLocaleDateString()} for the <strong>{rolePref}</strong> role.
+                    Submitted {tashkentDate(application?.created_at || '')} for the <strong>{rolePref}</strong> role.
                     We'll reach out on Telegram with the decision.
                   </p>
                 </div>

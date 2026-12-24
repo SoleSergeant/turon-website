@@ -56,7 +56,7 @@ function ScoreCard({ team, tone, data, criteria, userId, judgeName, onSaved, onD
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-gray-900">{team.name || `Team ${team.label}`}</h3>
           {team.position && <p className="text-sm text-gray-600">{team.position}</p>}
-          <p className="mt-1 text-xs text-gray-500">{members.map(m => `${team.label}${m.slot} ${m.full_name}`).join(' · ') || 'No members'}</p>
+          <p className="mt-1 text-xs text-gray-500">{members.map(m => `${team.label}${m.slot ?? ''} ${m.full_name}`).join(' · ') || 'No members'}</p>
         </div>
         {mine && !dirty && <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" aria-label="Saved" />}
       </div>

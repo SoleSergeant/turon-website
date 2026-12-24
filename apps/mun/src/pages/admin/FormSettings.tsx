@@ -3,7 +3,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { getCurrentSeason, inSeason } from '@/lib/season';
-import type { FormSettings, FormQuestion } from '@/hooks/useFormSettings';
+import { stepLabelsFor, type FormSettings, type FormQuestion } from '@/hooks/useFormSettings';
 import { useToast } from '@/hooks/use-toast';
 import {
   ToggleLeft, ToggleRight, Calendar, Users, DollarSign,
@@ -13,17 +13,16 @@ import {
 } from 'lucide-react';
 import DynamicFormStep from '@/components/registration/DynamicFormStep';
 
-// Convert a stored ISO timestamp to a local YYYY-MM-DD for <input type="date">
+// Convert a stored ISO timestamp to a YYYY-MM-DD in Tashkent for <input type="date">
 const toDateInput = (iso?: string | null) => {
   if (!iso) return '';
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
 };
-// Applications OPEN at the start of the chosen day (local 00:00)
-const toOpenISO = (date: string) => (date ? new Date(`${date}T00:00:00`).toISOString() : null);
-// Deadline is INCLUSIVE — applications close at the END of the chosen day (local 23:59:59)
-const toDeadlineISO = (date: string) => (date ? new Date(`${date}T23:59:59`).toISOString() : null);
-import { questionsForStep } from '@/lib/defaultQuestions';
+// Applications OPEN at the start of the chosen day (00:00 in Tashkent)
+const toOpenISO = (date: string) => (date ? new Date(`${date}T00:00:00+05:00`).toISOString() : null);
+// Deadline is INCLUSIVE — applications close at the END of the chosen day (23:59:59 in Tashkent)
+const toDeadlineISO = (date: string) => (date ? new Date(`${date}T23:59:59+05:00`).toISOString() : null);
+import { DEFAULT_QUESTIONS, questionsForStep } from '@/lib/defaultQuestions';
 import AdditionalInfoStep from '@/components/registration/AdditionalInfoStep';
 import RegistrationSteps from '@/components/registration/RegistrationSteps';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
@@ -45,7 +44,8 @@ const BLANK_FORM_DATA = {
 };
 
 // ── Custom Questions Live Editor Step ──────────────────────────────────────────
-const DEFAULT_STEP_COUNT = 4; // steps 1-4 are fully configurable; step 5 = fee/confirm
+// Pages with questions that can be edited; the page after them is the confirmation.
+const QUESTION_STEPS = { delegate: 4, chair: 3, volunteer: 2 } as const;
 
 const BLANK_FQ = (): FormQuestion => ({
   id: Math.random().toString(36).slice(2, 10),
@@ -58,14 +58,18 @@ const BLANK_FQ = (): FormQuestion => ({
 
 const FQ_TYPE_LABELS: Record<string, string> = {
   text: 'Short text', email: 'Email', tel: 'Phone', date: 'Date',
-  textarea: 'Long text', select: 'Dropdown', file: 'File upload',
+  textarea: 'Long text', select: 'Dropdown', // no file upload: applications don't keep files
 };
 
 const FormBuilderSection: React.FC<{
+  formType: 'delegate' | 'chair' | 'volunteer';
   questions: FormQuestion[];
   stepLabels: string[];
   onUpdate: (qs: FormQuestion[]) => void;
-}> = ({ questions, stepLabels, onUpdate }) => {
+}> = ({ formType, questions: saved, stepLabels, onUpdate }) => {
+  const questions = saved.filter(q => q.widget !== 'photo_upload'); // never asked, so not listed
+  const update = (next: FormQuestion[]) => onUpdate([...next, ...saved.filter(q => q.widget === 'photo_upload')]);
+  const stepCount = QUESTION_STEPS[formType];
   const inputE = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-panel-500 focus:border-transparent bg-white';
   const [openStep, setOpenStep] = useState<number | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
@@ -98,7 +102,7 @@ const FormBuilderSection: React.FC<{
     const next = exists
       ? questions.map(q => q.id === saved.id ? saved : q)
       : [...questions, saved];
-    onUpdate(next);
+    update(next);
     setEditId(null);
     setEditDraft(null);
   };
@@ -106,11 +110,11 @@ const FormBuilderSection: React.FC<{
   const cancelEdit = () => { setEditId(null); setEditDraft(null); };
 
   const toggleVisible = (id: string) =>
-    onUpdate(questions.map(q => q.id === id ? { ...q, visible: !q.visible } : q));
+    update(questions.map(q => q.id === id ? { ...q, visible: !q.visible } : q));
 
   const deleteQ = async (id: string) => {
     if (!(await confirmAction('Delete this question?', { title: 'Delete question', danger: true }))) return;
-    onUpdate(questions.filter(q => q.id !== id));
+    update(questions.filter(q => q.id !== id));
   };
 
   const moveQ = (id: string, dir: -1 | 1) => {
@@ -121,7 +125,7 @@ const FormBuilderSection: React.FC<{
     const targetIdx = idx + dir;
     if (targetIdx < 0 || targetIdx >= stepQs.length) return;
     const other = stepQs[targetIdx];
-    onUpdate(questions.map(x => {
+    update(questions.map(x => {
       if (x.id === id) return { ...x, order: other.order };
       if (x.id === other.id) return { ...x, order: q.order };
       return x;
@@ -133,11 +137,12 @@ const FormBuilderSection: React.FC<{
       <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
         <ClipboardList size={16} className="text-violet-600" />
         <h3 className="font-semibold text-gray-900">Form Builder</h3>
-        <span className="ml-auto text-xs text-gray-400">{questions.filter(q => q.visible).length} visible fields across {DEFAULT_STEP_COUNT} steps</span>
+        <span className="ml-auto text-xs text-gray-400">{questions.filter(q => q.visible).length} questions shown</span>
       </div>
 
-      {Array.from({ length: DEFAULT_STEP_COUNT }, (_, i) => i + 1).map(s => {
+      {Array.from({ length: stepCount }, (_, i) => i + 1).map(s => {
         const sqs = stepQuestions(s);
+        const builtIn = sqs.some(q => q.system) ? [] : DEFAULT_QUESTIONS[formType].filter(q => q.step === s);
         const isOpen = openStep === s;
         return (
           <div key={s} className="border-b border-gray-100 last:border-0">
@@ -148,13 +153,16 @@ const FormBuilderSection: React.FC<{
             >
               <span className="w-6 h-6 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center flex-shrink-0">{s}</span>
               <span className="font-medium text-gray-800 text-sm">{stepLabels[s - 1] ?? `Step ${s}`}</span>
-              <span className="ml-auto text-xs text-gray-400 mr-2">{sqs.length} question{sqs.length !== 1 ? 's' : ''}</span>
+              <span className="ml-auto text-xs text-gray-400 mr-2">{sqs.length + builtIn.length} question{sqs.length + builtIn.length !== 1 ? 's' : ''}</span>
               {isOpen ? <ChevronUp size={15} className="text-gray-400" /> : <ChevronDown size={15} className="text-gray-400" />}
             </button>
 
             {/* Step content */}
             {isOpen && (
               <div className="border-t border-gray-100">
+                {builtIn.length > 0 && (
+                  <p className="border-b border-gray-100 px-5 py-3 text-xs text-gray-500">Always asked first: {builtIn.map(q => q.label).join(' · ')}</p>
+                )}
                 {/* Question rows */}
                 {sqs.map((q, idx) => (
                   <div key={q.id}>
@@ -337,13 +345,13 @@ const FormBuilderSection: React.FC<{
 const FormPreviewModal: React.FC<{
   formType: 'delegate' | 'chair' | 'volunteer';
   formQuestions: FormQuestion[];
-  stepLabels?: string[];
+  stepLabels: string[];
   onClose: () => void;
 }> = ({ formType, formQuestions, stepLabels, onClose }) => {
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({ ...BLANK_FORM_DATA });
 
-  const SUBMIT_STEP = 5;
+  const SUBMIT_STEP = QUESTION_STEPS[formType] + 1;
   const totalSteps = SUBMIT_STEP;
 
   const noop = () => {};
@@ -369,11 +377,7 @@ const FormPreviewModal: React.FC<{
 
   const calculateFee = () => ({ originalFee: 90000, discount: 0, finalFee: 90000 });
 
-  const STEP_LABELS: Record<number, string> = {
-    1: 'Personal Info', 2: 'Preferences', 3: 'Committees',
-    4: 'Essay', 5: 'Submit',
-  };
-  const stepLabel = (s: number) => STEP_LABELS[s] ?? `Step ${s}`;
+  const stepLabel = (s: number) => stepLabels[s - 1] ?? `Page ${s}`;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-white">
@@ -425,13 +429,12 @@ const FormPreviewModal: React.FC<{
       {/* Form content */}
       <div className="flex-1 overflow-y-auto bg-gradient-to-b from-white to-panel-50">
         <div className="container pt-8 pb-16">
-          <RegistrationSteps currentStep={Math.min(step, 5)} labels={stepLabels} />
+          {formType === 'delegate' && <RegistrationSteps currentStep={step} labels={stepLabels} />}
           <div className="max-w-3xl mx-auto mt-6">
-            {[1, 2, 3, 4].includes(step) && (() => {
-              const labels = stepLabels ?? ['Personal Info','Experience','Committees','Essays','Details'];
+            {step < SUBMIT_STEP && (() => {
               return (
                 <DynamicFormStep
-                  stepTitle={`Page ${step} — ${labels[step - 1]}`}
+                  stepTitle={`Page ${step}: ${stepLabel(step)}`}
                   questions={questionsForStep(formType, formQuestions, step)}
                   formData={formData}
                   handleChange={handleChange}
@@ -443,7 +446,12 @@ const FormPreviewModal: React.FC<{
             })()}
 
             {/* Last step — submit (always disabled in preview) */}
-            {step === SUBMIT_STEP && (
+            {step === SUBMIT_STEP && formType !== 'delegate' && (
+              <p className="rounded-xl border border-amber-300 bg-amber-50 px-6 py-8 text-center text-sm text-amber-900">
+                Last page: the applicant checks their answers, confirms and sends them.
+              </p>
+            )}
+            {step === SUBMIT_STEP && formType === 'delegate' && (
               <div className="relative">
                 <div className="absolute inset-0 z-10 bg-white/60 backdrop-blur-[2px] rounded-2xl flex items-center justify-center">
                   <div className="bg-amber-100 border border-amber-300 text-amber-800 px-6 py-4 rounded-xl text-center shadow-sm">
@@ -600,7 +608,7 @@ const FormSettingsPage = () => {
         <FormPreviewModal
           formType={tab}
           formQuestions={draft?.form_questions ?? []}
-          stepLabels={draft?.step_labels}
+          stepLabels={stepLabelsFor(tab, draft?.step_labels)}
           onClose={() => setPreviewOpen(false)}
         />
       )}
@@ -608,11 +616,11 @@ const FormSettingsPage = () => {
       <div className="space-y-6 max-w-4xl">
 
         {/* Tabs */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(['delegate', 'chair', 'volunteer'] as const).map(t => (
             <button key={t} onClick={() => switchTab(t)}
-              className={`px-5 py-2 rounded-lg text-sm font-semibold transition-colors ${tab === t ? 'bg-panel-600 text-white shadow' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
-              {t === 'delegate' ? 'Delegate Registration' : t === 'chair' ? 'Chair Application' : 'Volunteer Application'}
+              className={`min-h-[44px] whitespace-nowrap px-4 py-2 rounded-lg text-sm sm:px-5 font-semibold transition-colors ${tab === t ? 'bg-panel-600 text-white shadow' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
+              {t === 'delegate' ? 'Delegate form' : t === 'chair' ? 'Chair form' : 'Volunteer form'}
             </button>
           ))}
           <div className="ml-auto flex items-center gap-2">
@@ -630,7 +638,7 @@ const FormSettingsPage = () => {
 
         {!draft ? (
           <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6 text-yellow-800 text-sm flex items-center gap-3">
-            <AlertCircle size={18} /> Settings row not found. Run migration 011 in Supabase SQL editor first.
+            <AlertCircle size={18} /> This form's settings could not be loaded. Tap Refresh to try again.
           </div>
         ) : (
           <>
@@ -653,7 +661,7 @@ const FormSettingsPage = () => {
               {/* Status summary */}
               <div className={`flex items-center gap-2 text-sm px-3 py-2 rounded-lg ${isEffectivelyClosed ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
                 {isEffectivelyClosed ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
-                <span className="font-medium">{isEffectivelyClosed ? 'Effectively closed' : 'Accepting applications'}</span>
+                <span className="font-medium">{isEffectivelyClosed ? 'Closed: nobody can apply now' : 'Accepting applications'}</span>
                 {draft.max_capacity && (
                   <span className="ml-auto text-xs text-gray-500">{approvedCount} / {draft.max_capacity} spots filled</span>
                 )}
@@ -662,7 +670,7 @@ const FormSettingsPage = () => {
               {/* Closed message */}
               <div className="mt-4">
                 <label className={labelCls}>Message shown to visitors when closed</label>
-                <textarea rows={2} className={`${inputCls} resize-none`}
+                <textarea aria-label="Message shown to visitors when closed" rows={2} className={`${inputCls} resize-none`}
                   value={draft.closed_message}
                   onChange={e => set('closed_message', e.target.value)} />
               </div>
@@ -676,14 +684,14 @@ const FormSettingsPage = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Applications open date <span className="text-gray-400 font-normal">(optional)</span></label>
-                  <input type="date" className={inputCls}
+                  <input aria-label="Applications open date" type="date" className={inputCls}
                     value={toDateInput((draft as any).opens_at)}
                     onChange={e => set('opens_at' as any, toOpenISO(e.target.value))} />
                   <p className="text-[11px] text-gray-400 mt-1">Opens at the start of this day. Public shows an "opens in" countdown until then.</p>
                 </div>
                 <div>
                   <label className={labelCls}>Application deadline <span className="text-gray-400 font-normal">(optional)</span></label>
-                  <input type="date" className={inputCls}
+                  <input aria-label="Application deadline" type="date" className={inputCls}
                     value={toDateInput(draft.deadline)}
                     onChange={e => set('deadline', toDeadlineISO(e.target.value))} />
                   <p className="text-[11px] text-gray-400 mt-1">Inclusive — applications stay open through this whole day, then auto-close.</p>
@@ -713,25 +721,25 @@ const FormSettingsPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
                   <div>
                     <label className={labelCls}>Base Fee (UZS)</label>
-                    <input type="number" min="0" className={inputCls}
+                    <input aria-label="Base Fee (UZS)" type="number" min="0" className={inputCls}
                       value={draft.fee_amount}
                       onChange={e => set('fee_amount', Number(e.target.value))} />
                   </div>
                   <div>
                     <label className={labelCls}>IELTS Discount (UZS)</label>
-                    <input type="number" min="0" className={inputCls}
+                    <input aria-label="IELTS Discount (UZS)" type="number" min="0" className={inputCls}
                       value={draft.ielts_discount}
                       onChange={e => set('ielts_discount', Number(e.target.value))} />
                   </div>
                   <div>
                     <label className={labelCls}>SAT Discount (UZS)</label>
-                    <input type="number" min="0" className={inputCls}
+                    <input aria-label="SAT Discount (UZS)" type="number" min="0" className={inputCls}
                       value={draft.sat_discount}
                       onChange={e => set('sat_discount', Number(e.target.value))} />
                   </div>
                   <div>
                     <label className={labelCls}>Returning Delegate Discount (UZS)</label>
-                    <input type="number" min="0" className={inputCls}
+                    <input aria-label="Returning Delegate Discount (UZS)" type="number" min="0" className={inputCls}
                       value={draft.returning_discount ?? 0}
                       onChange={e => set('returning_discount', Number(e.target.value))} />
                     <p className="mt-1 text-[11px] text-gray-400">For accounts that were a delegate in an earlier season. Checked automatically.</p>
@@ -770,7 +778,7 @@ const FormSettingsPage = () => {
                 </p>
                 <div className="max-w-xs">
                   <label className={labelCls}>Participation Fee Amount (UZS)</label>
-                  <input
+                  <input aria-label="Participation Fee Amount (UZS)"
                     type="number" min="0" className={inputCls}
                     value={draft.fee_amount}
                     onChange={e => set('fee_amount', Number(e.target.value))}
@@ -785,19 +793,19 @@ const FormSettingsPage = () => {
                 <ClipboardList size={16} className="text-violet-600" /> Step Labels
               </h3>
               <p className="text-xs text-gray-400 mb-4">
-                Rename the 5 steps shown in the form progress bar. Changes are reflected immediately in the preview.
+                The names applicants see for each page of this form.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                {(draft.step_labels ?? ['Personal Info','Experience','Committees','Essays','Details']).map((label, idx) => (
+                {stepLabelsFor(tab, draft.step_labels).map((label, idx) => (
                   <div key={idx}>
                     <label className={labelCls}>Step {idx + 1}</label>
                     <input
                       type="text"
                       className={inputCls}
                       value={label}
-                      placeholder={['Personal Info','Experience','Committees','Essays','Details'][idx]}
+                      placeholder={stepLabelsFor(tab)[idx]}
                       onChange={e => {
-                        const updated = [...(draft.step_labels ?? ['Personal Info','Experience','Committees','Essays','Details'])];
+                        const updated = [...stepLabelsFor(tab, draft.step_labels)];
                         updated[idx] = e.target.value;
                         set('step_labels', updated);
                       }}
@@ -809,9 +817,10 @@ const FormSettingsPage = () => {
 
             {/* ── Form Builder ── */}
             <FormBuilderSection
+              formType={tab}
               questions={draft.form_questions ?? []}
               onUpdate={qs => set('form_questions', qs)}
-              stepLabels={draft.step_labels ?? ['Personal Info','Experience','Committees','Essays','Details']}
+              stepLabels={stepLabelsFor(tab, draft.step_labels)}
             />
 
             {/* ── Footer save ── */}

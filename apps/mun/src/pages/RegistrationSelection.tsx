@@ -1,3 +1,4 @@
+import { tashkentDate } from '@/lib/tashkentTime';
 import * as React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -100,7 +101,7 @@ const RegistrationSelection = () => {
                       {delegateSettings?.deadline && (
                         <p className="text-white/75 text-xs flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          Deadline: {new Date(delegateSettings.deadline).toLocaleDateString()}
+                          Deadline: {tashkentDate(delegateSettings.deadline)}
                         </p>
                       )}
                       <Link
@@ -142,7 +143,7 @@ const RegistrationSelection = () => {
                       {chairSettings?.deadline && (
                         <p className="text-white/75 text-xs flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          Deadline: {new Date(chairSettings.deadline).toLocaleDateString()}
+                          Deadline: {tashkentDate(chairSettings.deadline)}
                         </p>
                       )}
                       <Link

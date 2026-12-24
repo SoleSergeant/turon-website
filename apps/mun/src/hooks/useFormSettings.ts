@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -30,6 +30,18 @@ export interface FormQuestion {
 }
 
 export const DEFAULT_STEP_LABELS = ['Personal Info', 'Experience', 'Committees', 'Essays', 'Details'];
+
+const OWN_STEP_LABELS = {
+  delegate: DEFAULT_STEP_LABELS,
+  chair: ['Personal Info', 'Role & Committees', 'Experience', 'Review'],
+  volunteer: ['Personal Info', 'Motivation', 'Commitment'],
+};
+/** A form's page names. Rows that still hold the delegate form's names (the column default) use the form's own. */
+export const stepLabelsFor = (form: keyof typeof OWN_STEP_LABELS, saved?: string[] | null): string[] => {
+  const own = OWN_STEP_LABELS[form];
+  if (!saved?.length || saved.join() === DEFAULT_STEP_LABELS.join()) return own;
+  return own.map((label, i) => saved[i] || label);
+};
 
 export interface FormSettings {
   id: string;
@@ -70,17 +82,19 @@ const DEFAULTS: Omit<FormSettings, 'id' | 'updated_at' | 'updated_by'> = {
 export const useFormSettings = (formType: 'delegate' | 'chair' | 'volunteer') => {
   const [settings, setSettings] = useState<FormSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [approvedCount, setApprovedCount] = useState(0);
 
   const fetch = useCallback(async () => {
     setLoading(true);
+    setFailed(false);
     try {
       // This season's approved count for the form. Visitors can't read other
       // people's applications, so it comes from a counts-only RPC (043).
       const approvedCountQuery = supabase.rpc('form_approved_count', { p_form_type: formType })
         .then(({ data }: { data: number | null }) => ({ count: data ?? 0 }));
 
-      const [{ data: settingsData }, { count }] = await Promise.all([
+      const [{ data: settingsData, error }, { count }] = await Promise.all([
         supabase.from('form_settings')
           .select('*')
           .eq('form_type', formType)
@@ -89,9 +103,10 @@ export const useFormSettings = (formType: 'delegate' | 'chair' | 'volunteer') =>
       ]);
 
       if (settingsData) setSettings(settingsData as unknown as FormSettings); // JSON columns typed by hand
+      if (error) setFailed(true);
       setApprovedCount(count ?? 0);
     } catch {
-      // Silently fall back — table may not exist yet
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -100,7 +115,9 @@ export const useFormSettings = (formType: 'delegate' | 'chair' | 'volunteer') =>
   useEffect(() => { fetch(); }, [fetch]);
 
   // ── Derived: is the form effectively closed? ──────────────────────────────
-  const isEffectivelyClosed = (() => {
+  // Decided when the settings load, not on every render: a deadline that passes while somebody
+  // is typing must not make the form disappear. The server refuses it on sending, with the reason.
+  const isEffectivelyClosed = useMemo(() => {
     if (!settings) return true;
     if (!settings.is_open) return true;
     // Not open yet — opens at a future date
@@ -108,7 +125,7 @@ export const useFormSettings = (formType: 'delegate' | 'chair' | 'volunteer') =>
     if (settings.deadline && new Date(settings.deadline) < new Date()) return true;
     if (settings.max_capacity !== null && approvedCount >= settings.max_capacity) return true;
     return false;
-  })();
+  }, [settings, approvedCount]);
 
   const closedReason = (() => {
     if (!settings) return settings === null ? null : settings?.closed_message;
@@ -132,5 +149,5 @@ export const useFormSettings = (formType: 'delegate' | 'chair' | 'volunteer') =>
     new Date(settings.deadline).getTime() - Date.now() < 48 * 60 * 60 * 1000
   );
 
-  return { settings, loading, isEffectivelyClosed, closedReason, deadlineSoon, notOpenYet, approvedCount, refresh: fetch };
+  return { settings, loading, failed, isEffectivelyClosed, closedReason, deadlineSoon, notOpenYet, approvedCount, refresh: fetch };
 };

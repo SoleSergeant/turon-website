@@ -4,6 +4,7 @@ import {
   Heart, CheckCircle, XCircle, Clock, User, Wallet,
 } from 'lucide-react';
 import DecisionBar from '@/components/admin/DecisionBar';
+import { parseNotes } from '@/lib/applicationNotes';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 export interface VolunteerApplication {
@@ -83,19 +84,8 @@ const VolunteerApplicationModal: React.FC<Props> = ({
   const isTelegram = !!telegram && !/^\+?\d/.test(telegram);
 
   // Parse `notes` (free-form catch-all for dynamic question answers) into rows
-  const notesRows: Array<{ label: string; value: string }> = [];
-  if (application.notes) {
-    application.notes.split('\n').forEach((rawLine) => {
-      const line = rawLine.trim();
-      if (!line) return;
-      const m = line.match(/^([^:]+):\s*(.+)$/);
-      if (!m) return;
-      const value = m[2].trim();
-      if (!value || ['N/A','None','Not Specified','null','-'].includes(value)) return;
-      if (/^https?:\/\//i.test(value)) return;
-      notesRows.push({ label: m[1].trim(), value });
-    });
-  }
+  const notesRows = parseNotes(application.notes)
+    .filter(r => !['', 'N/A', 'None', 'Not Specified', 'null', '-'].includes(r.value) && !/^https?:\/\//i.test(r.value));
 
   return (
     <div className="!mt-0 fixed inset-0 z-50 overflow-hidden">

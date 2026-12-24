@@ -4,6 +4,7 @@ import { accessFor, can, PROJECT_LABELS, TEAM_APPLICATIONS_PATH, type Membership
 import { decideApplication, fetchRoundApplications, fetchCurrentRound, type ProgramApplication, type ProgramProject, type ProgramRound } from '@/lib/program';
 import { matchAnswers } from '@/lib/programRules';
 import { getCurrentSeason, inSeason } from '@/lib/season';
+import { parseNotes } from '@/lib/applicationNotes';
 import { safeHref } from '@/lib/safeUrl';
 import { hasFile } from '@/lib/storedPath';
 import { supabase } from './supabase';
@@ -44,11 +45,9 @@ const searchable = (sections: Section[], ...more: string[]) => [...more, ...sect
 
 /** The form's extra answers are kept as "Question: answer" lines in notes. */
 export function noteLines(notes: unknown): Line[] {
-  return str(notes).split('\n').flatMap(raw => {
-    const m = raw.trim().match(/^([^:]+):\s*(.+)$/);
-    if (!m || /^application type$/i.test(m[1].trim())) return [];
-    const label = m[1].trim();
-    return [/ url$/i.test(label) ? file(label.replace(/ url$/i, ''), m[2]) : line(label, m[2])];
+  return parseNotes(str(notes)).flatMap(({ label, value }) => {
+    if (/^application type$/i.test(label)) return [];
+    return [/ url$/i.test(label) ? file(label.replace(/ url$/i, ''), value) : line(label, value)];
   }).filter(l => l.value);
 }
 

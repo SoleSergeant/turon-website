@@ -53,7 +53,7 @@ export default function JudgingPrint() {
           <section key={t.id} className="mb-12 break-after-page print:mb-0">
             {header(`Score sheet · Team ${t.label}${t.name ? ` · ${t.name}` : ''}`)}
             {t.position && <p className="mb-1 text-sm"><span className="font-semibold">Position:</span> {t.position}</p>}
-            {members.length > 0 && <p className="mb-4 text-sm text-gray-600">{members.map(m => `${t.label}${m.slot} ${m.full_name}`).join(' · ')}</p>}
+            {members.length > 0 && <p className="mb-4 text-sm text-gray-600">{members.map(m => `${t.label}${m.slot ?? ''} ${m.full_name}`).join(' · ')}</p>}
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-gray-900 text-left text-white print:bg-gray-900">

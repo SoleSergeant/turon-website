@@ -1,3 +1,4 @@
+import { tashkentDate } from '@/lib/tashkentTime';
 import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -64,7 +65,7 @@ export default function ChairPositionPapers() {
     // Fallback for any legacy text-only papers
     const delegate = applications.find(app => app.id === paper.application_id);
     const fileName = `position_paper_${delegate?.full_name || 'delegate'}_${new Date().toISOString().split('T')[0]}.txt`;
-    const content = `Position Paper\n\nDelegate: ${delegate?.full_name}\nCommittee: ${committees.find(c => c.id === delegate?.assigned_committee_id)?.name}\nSubmitted: ${new Date(paper.created_at).toLocaleDateString()}\n\n${paper.content || '(no text — see uploaded file)'}`;
+    const content = `Position Paper\n\nDelegate: ${delegate?.full_name}\nCommittee: ${committees.find(c => c.id === delegate?.assigned_committee_id)?.name}\nSubmitted: ${tashkentDate(paper.created_at)}\n\n${paper.content || '(no text — see uploaded file)'}`;
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -236,7 +237,7 @@ export default function ChairPositionPapers() {
                   <div className="flex items-center gap-4 text-sm text-desk-muted">
                     <span>{delegate?.email}</span>
                     <span>•</span>
-                    <span>Submitted {new Date(paper.created_at).toLocaleDateString()}</span>
+                    <span>Submitted {tashkentDate(paper.created_at)}</span>
                     {paper.score && (
                       <>
                         <span>•</span>

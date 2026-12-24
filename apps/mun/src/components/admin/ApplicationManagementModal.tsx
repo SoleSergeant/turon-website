@@ -2,6 +2,7 @@ import React from 'react';
 import DecisionBar from '@/components/admin/DecisionBar';
 import { isChairApplication } from '@/lib/applications';
 import { safeHref } from '@/lib/safeUrl';
+import { parseNotes } from '@/lib/applicationNotes';
 import { PrivateFileLink, PrivateImage } from '@/components/PrivateFile';
 import { hasFile } from '@/lib/storedPath';
 import {
@@ -135,20 +136,16 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
   };
 
   // ── Parse notes for extra data ──────────────────────────
+  const noteRows = parseNotes(application.notes);
+  const EMPTY = ['', 'N/A', 'None', 'Not Specified', 'null', '-'];
   const getFromNotes = (label: string): string | null => {
-    if (!application.notes) return null;
-    const regex = new RegExp(`${label}:?\\s*(.+)`, 'i');
-    const match = application.notes.match(regex);
-    if (!match) return null;
-    const val = match[1].trim();
-    return (val && val !== 'N/A' && val !== 'None' && val !== 'Not Specified' && val !== 'null') ? val : null;
+    const value = noteRows.find(r => r.label.toLowerCase() === label.toLowerCase())?.value;
+    return value && !EMPTY.includes(value) ? value : null;
   };
 
   const getUrlFromNotes = (label: string): string | null => {
-    if (!application.notes) return null;
-    const regex = new RegExp(`${label}:?[ \\t]*(\\S+)`, 'i');
-    const match = application.notes.match(regex);
-    return match && hasFile(match[1]) ? match[1] : null;
+    const value = getFromNotes(label)?.split(/\s/)[0];
+    return value && hasFile(value) ? value : null;
   };
 
   // Resolved values
@@ -194,29 +191,11 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
     'ielts score', 'sat score',
     'role preference', 'previous chair experience', 'leadership example',
   ]);
-  const allNotesRows: { label: string; value: string }[] = [];
-  if (application.notes) {
-    application.notes.split('\n').forEach((rawLine) => {
-      const line = rawLine.trim();
-      if (!line) return;
-      const m = line.match(/^([^:]+):\s*(.+)$/);
-      if (!m) return;
-      const rawLabel = m[1].trim();
-      // Map verbose question labels to short, scannable ones for admins.
-      const LABEL_ALIASES: Array<[RegExp, string]> = [
-        [/do you want to be considered.*delegate/i, 'Considered for Delegate'],
-      ];
-      const label = LABEL_ALIASES.find(([re]) => re.test(rawLabel))?.[1] ?? rawLabel;
-      const value = m[2].trim();
-      // Skip empty / placeholder values
-      if (!value || ['N/A','None','Not Specified','null','-'].includes(value)) return;
-      // Skip URL lines (already extracted into file sections)
-      if (/^https?:\/\//i.test(value)) return;
-      // Skip duplicates of already-displayed info
-      if (ALREADY_SHOWN.has(label.toLowerCase())) return;
-      allNotesRows.push({ label, value });
-    });
-  }
+  const allNotesRows = noteRows
+    // Shorter names for long questions.
+    .map(r => ({ ...r, label: /do you want to be considered.*delegate/i.test(r.label) ? 'Considered for Delegate' : r.label }))
+    // Skip empty answers, links (in the file sections) and what is already shown above.
+    .filter(r => !EMPTY.includes(r.value) && !/^https?:\/\//i.test(r.value) && !ALREADY_SHOWN.has(r.label.toLowerCase()));
 
   // ── Detail row component ───────────────────────────────
   const DetailRow = ({ icon: Icon, label, value, color = 'text-gray-400', valueClass = '' }: {

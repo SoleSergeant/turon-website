@@ -1,3 +1,5 @@
+import { sendProblem } from '@/lib/sendProblem';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
@@ -7,11 +9,13 @@ import Footer from '../components/Footer';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { useFormSettings } from '@/hooks/useFormSettings';
+import { stepLabelsFor, useFormSettings } from '@/hooks/useFormSettings';
+import FormLoadState from '@/components/registration/FormLoadState';
 import { useFormAutosave } from '@/hooks/useFormAutosave';
 import DynamicFormStep from '@/components/registration/DynamicFormStep';
 import GuardianConsent from '@/components/GuardianConsent';
 import { questionsForStep } from '@/lib/defaultQuestions';
+import { extraAnswers, noteLine } from '@/lib/applicationNotes';
 import { CONSENT_PROBLEM, consentMissing, consentNote } from '@/lib/consent';
 import { useContent, useFill, rich } from '@/content/store';
 
@@ -48,7 +52,7 @@ export default function ChairApplication() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { settings: formSettings, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('chair');
+  const { settings: formSettings, loading: formLoading, failed: formFailed, refresh: reloadForm, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('chair');
 
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, any>>(EMPTY_FORM);
@@ -58,7 +62,7 @@ export default function ChairApplication() {
 
   // Autosave the chair form (survives refresh / accidental close).
   const { restoredAt, clearDraft } = useFormAutosave(
-    'turonmun:draft:chair', formData, setFormData, step, setStep,
+    'chair', user?.id, formData, setFormData, step, setStep,
   );
 
   // Pre-fill name + email from signed-in user, check for existing chair app
@@ -67,7 +71,7 @@ export default function ChairApplication() {
     setFormData(prev => ({
       ...prev,
       email: user.email ?? '',
-      fullName: user.user_metadata?.full_name ?? user.user_metadata?.name ?? '',
+      fullName: prev.fullName || user.user_metadata?.full_name || user.user_metadata?.name || '', // keep a corrected or restored name
     }));
     // This season only: last season's application must not block a new one.
     getCurrentSeason().then(season => inSeason(supabase.from('applications')
@@ -147,22 +151,12 @@ export default function ChairApplication() {
             'fullName', 'email', 'telegramUsername', 'institution',
             'countryAndCity', 'committeePreference1', 'committeePreference2',
             'munExperienceYears', 'whyChair', 'agreeToTerms',
+            'rolePreference', 'previousChairExperience',
           ]);
-          const dynamicLines = (formSettings?.form_questions ?? [])
-            .filter(q => q.visible && !STRUCTURED_KEYS.has(q.name))
-            .filter(q => !hardcodedLabels.has(q.label.toLowerCase()))
-            .map(q => {
-              const v = formData[q.name];
-              const str =
-                typeof v === 'boolean' ? (v ? 'Yes' : 'No')
-                : Array.isArray(v) ? v.join(', ')
-                : v == null ? ''
-                : String(v).trim();
-              return str ? `${q.label}: ${str}` : null;
-            })
-            .filter((line): line is string => !!line);
+          const dynamicLines = extraAnswers(
+            formSettings?.form_questions?.filter(q => !hardcodedLabels.has(q.label.toLowerCase())), formData, STRUCTURED_KEYS);
           return [
-            ...hardcoded.map(([l, v]) => `${l}: ${v}`),
+            ...hardcoded.map(([l, v]) => noteLine(l, v)),
             ...dynamicLines,
             consentNote(!!formData.guardianConsent),
           ].join('\n');
@@ -180,7 +174,7 @@ export default function ChairApplication() {
       toast({ title: 'Application sent', description: 'Your chair application has been received. We will be in touch soon.' });
       setTimeout(() => navigate('/'), 5000);
     } catch (err: any) {
-      toast({ title: 'Submission Failed', description: err.message || 'Please try again.', variant: 'destructive' });
+      toast({ title: 'Not sent yet', description: sendProblem(err), variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -194,7 +188,7 @@ export default function ChairApplication() {
         <main className="flex-grow pt-20 flex items-center justify-center px-4">
           <div className="text-center max-w-md">
             <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Already Applied</h2>
+            <h1 className="text-2xl font-bold text-diplomatic-900 mb-3">You have already applied</h1>
             <p className="text-neutral-600 mb-6">You have already submitted a chair application. Each person may only apply once per season.</p>
             <Link to="/" className="inline-block bg-diplomatic-700 text-white px-6 py-3 rounded-lg font-medium hover:bg-diplomatic-800 transition-colors">
               Back to Home
@@ -206,6 +200,8 @@ export default function ChairApplication() {
     );
   }
 
+  if (formLoading || formFailed) return <FormLoadState failed={formFailed} onRetry={reloadForm} />;
+
   if (isEffectivelyClosed) {
     return (
       <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
@@ -215,7 +211,7 @@ export default function ChairApplication() {
             <div className="w-16 h-16 bg-diplomatic-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <AlertCircle className="w-8 h-8 text-diplomatic-600" />
             </div>
-            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Chair applications are not open</h2>
+            <h1 className="text-2xl font-bold text-diplomatic-900 mb-3">Chair applications are not open</h1>
             <p className="text-neutral-600 mb-6">{closedReason ?? 'Chair applications are not currently open.'}</p>
             <Link to="/" className="inline-block bg-diplomatic-700 text-white px-6 py-3 rounded-lg font-medium hover:bg-diplomatic-800 transition-colors">
               Back to Home
@@ -236,7 +232,7 @@ export default function ChairApplication() {
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="w-10 h-10 text-green-600" />
             </div>
-            <h2 className="text-3xl font-bold text-diplomatic-900 mb-3">Application Received!</h2>
+            <h1 className="text-3xl font-bold text-diplomatic-900 mb-3">We have your application</h1>
             <p className="text-neutral-600 mb-2">Thank you for applying to be a chair/staff at TuronMUN.</p>
             <p className="text-neutral-500 text-sm">We will review your application and reach out via Telegram or email. Redirecting to home…</p>
           </motion.div>
@@ -249,9 +245,7 @@ export default function ChairApplication() {
   // ── Shared CSS helpers ─────────────────────────────────────────────────────
 
   // ── Step labels (use DB labels if available, else sensible defaults) ────────
-  const stepLabels = formSettings?.step_labels?.length === 5
-    ? formSettings.step_labels.slice(0, 4)  // chair uses 4 steps
-    : ['Personal Info', 'Role & Committees', 'Experience', 'Review'];
+  const stepLabels = stepLabelsFor('chair', formSettings?.step_labels);
 
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
@@ -259,14 +253,14 @@ export default function ChairApplication() {
       {deadlineSoon && formSettings?.deadline && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-center gap-2 text-amber-800 text-sm">
           <Clock size={15} />
-          <span>Application deadline: <strong>{new Date(formSettings.deadline).toLocaleString()}</strong></span>
+          <span>Application deadline: <strong>{tashkentDateTime(formSettings.deadline)}</strong> (Tashkent time)</span>
         </div>
       )}
       {/* Draft restored banner */}
       {restoredAt && !submitted && (
         <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex items-center justify-center gap-3 text-emerald-800 text-sm">
           <Save size={15} />
-          <span>Restored your saved draft from <strong>{restoredAt.toLocaleString()}</strong>. You can carry on where you left off.</span>
+          <span>Restored your saved draft from <strong>{tashkentDateTime(restoredAt)}</strong>. You can carry on where you left off.</span>
           <button
             onClick={() => { if (confirm('Discard the saved draft and start over?')) { clearDraft(); window.location.reload(); } }}
             className="ml-2 text-emerald-700 underline hover:text-emerald-900 text-xs"

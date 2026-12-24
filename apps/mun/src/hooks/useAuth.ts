@@ -14,6 +14,14 @@ interface AuthResponse {
   user?: any;
 }
 
+/**
+ * supabase-js sends SIGNED_IN with a new user object every time the tab comes back into view.
+ * Keep the old object when nothing about the person changed: pages reload and forms
+ * start over when `user` changes, which used to wipe half-typed applications.
+ */
+const facts = (u: User | null) => u && JSON.stringify([u.id, u.email, u.user_metadata, u.identities?.map(i => i.provider)]);
+export const sameUser = (prev: User | null, next: User | null) => (facts(prev) === facts(next) ? prev : next);
+
 export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -25,7 +33,7 @@ export const useAuth = () => {
     // Get initial session
     const getInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user ?? null);
+      setUser(prev => sameUser(prev, session?.user ?? null));
       setLoading(false);
     };
 
@@ -34,7 +42,7 @@ export const useAuth = () => {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        setUser(session?.user ?? null);
+        setUser(prev => sameUser(prev, session?.user ?? null));
         setLoading(false);
       }
     );

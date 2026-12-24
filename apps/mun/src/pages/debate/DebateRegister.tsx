@@ -1,8 +1,10 @@
+import { sendProblem } from '@/lib/sendProblem';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { CheckCircle2, Clock, XCircle, Hourglass, Loader2, Pencil, LogOut, Users, Swords } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { draftKey, readDraft, useDraft } from '@/hooks/useFormAutosave';
 import { useContent } from '@/content/store';
 import GuardianConsent from '@/components/GuardianConsent';
 import { CONSENT_PROBLEM, consentMissing } from '@/lib/consent';
@@ -51,6 +53,12 @@ export const STATUS_INFO: Record<DebateRegistration['status'], { label: string; 
   rejected: { label: 'Not accepted', icon: XCircle, tone: 'border-red-200 bg-red-50 text-red-800' },
 };
 
+const DECIDED: Partial<Record<DebateRegistration['status'], { title: string; text: string }>> = {
+  approved: { title: "You're in", text: 'Your registration is accepted. Your team appears on this page once the teams are announced.' },
+  waitlisted: { title: "You're on the waiting list", text: "We'll contact you by email or Telegram if a place opens up." },
+  rejected: { title: 'Not this time', text: "We couldn't offer you a place at this tournament. Thank you for registering." },
+};
+
 type Form = Omit<DebateRegistration, 'id' | 'user_id' | 'status' | 'admin_notes' | 'created_at' | 'updated_at'>;
 
 const emptyForm = (name: string, email: string): Form => ({
@@ -87,6 +95,10 @@ export default function DebateRegister() {
   const [assignment, setAssignment] = useState<{ team_label: string | null; team_name: string | null; team_position: string | null; slot: number | null; opponent: string | null } | null>(null);
   const showShares = d.show_side_stats && sideStats.total > 0;
 
+  // Until it is sent, this browser keeps what was typed (also over a reload).
+  const draft = user && !existing && !loading ? draftKey('debate', user.id) : null;
+  const dropDraft = useDraft(draft, form);
+
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [error]);
@@ -104,7 +116,7 @@ export default function DebateRegister() {
         const { data: mine } = await supabase.rpc('my_debate_assignment');
         setAssignment(Array.isArray(mine) && mine.length ? mine[0] : null);
       }
-      setForm(data ? { ...emptyForm('', ''), ...(data as DebateRegistration) } : emptyForm(user.user_metadata?.full_name || '', user.email || ''));
+      setForm(data ? { ...emptyForm('', ''), ...(data as DebateRegistration) } : { ...emptyForm(user.user_metadata?.full_name || '', user.email || ''), ...readDraft<Form>(draftKey('debate', user.id)), email: user.email || '' });
       setLoading(false);
     })();
   }, [user]);
@@ -147,12 +159,13 @@ export default function DebateRegister() {
         if (saveErr.code === '23505') throw new Error('This account is already registered.');
         throw saveErr;
       }
+      dropDraft();
       setExisting(data as DebateRegistration);
       setEditing(false);
       sideStats.refetch();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      setError(err.message || 'Could not save your registration.');
+      setError(sendProblem(err));
     } finally {
       setSaving(false);
     }
@@ -183,6 +196,8 @@ export default function DebateRegister() {
   // ── Already registered: show status ──────────────────────────────────
   if (existing && !editing) {
     const info = STATUS_INFO[existing.status];
+    // The "received, we'll review it" text only fits until there is a decision.
+    const decided = DECIDED[existing.status];
     const rows: [string, string | null | undefined][] = [
       ['Name', existing.full_name], ['Email', existing.email], ['Phone', existing.phone], ['Telegram', existing.telegram],
       ['School / university', existing.institution], ['Grade / year', existing.grade], ['City', existing.city],
@@ -194,9 +209,9 @@ export default function DebateRegister() {
       <DebateLayout title="My registration">
         <div className="container mx-auto max-w-2xl px-4 py-10 sm:py-16">
           <div className="text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-debate-blue" />
-            <h1 className={`${headingCls} text-3xl text-debate-blue mt-4`}>{d.success_title}</h1>
-            <p className="mt-2 text-slate-600">{d.success_text}</p>
+            <info.icon className="mx-auto h-12 w-12 text-debate-blue" />
+            <h1 className={`${headingCls} text-3xl text-debate-blue mt-4`}>{decided?.title ?? d.success_title}</h1>
+            <p className="mt-2 text-slate-600">{decided?.text ?? d.success_text}</p>
           </div>
 
           <div className={`mt-8 flex items-center justify-center gap-2 rounded-xl border px-4 py-3 font-semibold ${info.tone}`}>

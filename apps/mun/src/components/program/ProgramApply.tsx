@@ -9,6 +9,7 @@ import {
 import { APPLICANT_STATUS, formatWhen, missingAnswers, normaliseCode, roundState, visibleAnswers, visibleQuestions } from '@/lib/programRules';
 import GuardianConsent from '@/components/GuardianConsent';
 import { CONSENT_PROBLEM, consentMissing } from '@/lib/consent';
+import { draftKey, readDraft, useDraft } from '@/hooks/useFormAutosave';
 import ProgramSignIn from './ProgramSignIn';
 import type { ApplyTheme } from './theme';
 
@@ -103,7 +104,7 @@ export default function ProgramApply({ project, name, t, returnTo, copy, prefill
       ) : mine ? (
         <StatusView t={t} app={mine} round={round!} teams={teams} open={state === 'open'} userEmail={user.email ?? ''} schoolLabel={copy.schoolLabel} reload={load} />
       ) : state === 'open' ? (
-        <NewApplication t={t} round={round!} teams={teams} prefill={prefill} userName={user.user_metadata?.full_name ?? ''} userEmail={user.email ?? ''} schoolLabel={copy.schoolLabel} reload={load} />
+        <NewApplication t={t} round={round!} teams={teams} prefill={prefill} draft={draftKey(`${project}:${round!.id}`, user.id)} userName={user.user_metadata?.full_name ?? ''} userEmail={user.email ?? ''} schoolLabel={copy.schoolLabel} reload={load} />
       ) : (
         <ClosedCard t={t} round={round} state={state} updatesUrl={copy.updatesUrl} />
       )}
@@ -269,15 +270,20 @@ function useAction(t: ApplyTheme) {
 
 // ── New application / join a team ───────────────────────────────────────
 
-function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, reload, prefill }: {
+function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, reload, prefill, draft }: {
+  /** Where this browser keeps the answers until they are sent. */
+  draft: string;
   t: ApplyTheme; round: ProgramRound; teams: boolean; userName: string; userEmail: string; schoolLabel: string; reload: () => Promise<void>;
   prefill?: (questions: Question[]) => Record<string, string>;
 }) {
-  const [mode, setMode] = useState<'apply' | 'join'>('apply');
-  const [profile, setProfile] = useState<Profile>(emptyProfile(userName, userEmail));
-  const [teamName, setTeamName] = useState('');
-  const [answers, setAnswers] = useState<Record<string, string>>(() => prefill?.(round.questions) ?? {});
-  const [code, setCode] = useState('');
+  const [saved] = useState(() => readDraft<{ mode: 'apply' | 'join'; profile: Profile; teamName: string; answers: Record<string, string>; code: string }>(draft));
+  const [mode, setMode] = useState<'apply' | 'join'>(teams && saved?.mode === 'join' ? 'join' : 'apply');
+  const [profile, setProfile] = useState<Profile>({ ...emptyProfile(userName, userEmail), ...saved?.profile, email: userEmail });
+  const [teamName, setTeamName] = useState(saved?.teamName ?? '');
+  // The role in the link (/apply?role=…) wins over the one in the draft.
+  const [answers, setAnswers] = useState<Record<string, string>>(() => ({ ...saved?.answers, ...prefill?.(round.questions) }));
+  const [code, setCode] = useState(saved?.code ?? '');
+  const dropDraft = useDraft(draft, { mode, profile, teamName, answers, code });
   const [consent, setConsent] = useState(false);
   const { busy, run, setError, errorBox } = useAction(t);
 
@@ -295,11 +301,12 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
     const ok = await run(() => mode === 'apply'
       ? applyToRound(round.id, teams ? teamName.trim() : null, visibleAnswers(round.questions, answers), trimProfile(profile))
       : joinTeam(normaliseCode(code), trimProfile(profile)));
-    if (ok) await reload();
+    if (ok) { dropDraft(); await reload(); }
   };
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
+      {saved && <p role="status" className={`text-sm ${t.muted}`}>We kept the answers you typed in this browser. You can carry on.</p>}
       {teams && (
         <div className="grid grid-cols-2 gap-1 rounded-xl border border-black/10 bg-white p-1" role="group" aria-label="How do you want to apply?">
           {([['apply', 'Start a team'], ['join', 'Join a team']] as const).map(([m, label]) => (

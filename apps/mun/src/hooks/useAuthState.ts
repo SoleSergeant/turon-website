@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { sameUser } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
 export const useAuthState = () => {
@@ -10,7 +11,7 @@ export const useAuthState = () => {
     const checkAuth = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        setUser(session?.user || null);
+        setUser((prev: any) => sameUser(prev, session?.user ?? null));
       } catch (error) {
         console.error('Error checking auth:', error);
         setUser(null);
@@ -24,7 +25,7 @@ export const useAuthState = () => {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        setUser(session?.user || null);
+        setUser((prev: any) => sameUser(prev, session?.user ?? null));
       }
     );
 

@@ -28,7 +28,7 @@ export default function DebateDay() {
 
   const load = useCallback(async () => {
     try {
-      // Only debaters checked in at the door (Event day → Check-in) take part.
+      // Only debaters checked in at the door (Check-in page) take part.
       const [event, arrived] = await Promise.all([
         loadEvent(),
         supabase.from('debate_registrations').select('id').not('checked_in_at', 'is', null),
@@ -275,7 +275,7 @@ export default function DebateDay() {
                 <div className="rounded-xl border bg-white shadow-sm">
                   <h3 className="border-b px-5 py-3 font-semibold text-gray-900">Arrived debaters</h3>
                   {data.roster.length === 0 ? (
-                    <p className="px-5 py-8 text-center text-sm text-gray-500">Nobody has checked in yet. Check debaters in at Event day → Check-in; they appear here within 15 seconds.</p>
+                    <p className="px-5 py-8 text-center text-sm text-gray-500">Nobody has checked in yet. Check debaters in on the Check-in page; they appear here within 15 seconds.</p>
                   ) : (
                     <ul className="divide-y divide-gray-100">
                       {data.roster.map(d => (

@@ -1,5 +1,8 @@
+import { sendProblem } from '@/lib/sendProblem';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 import React, { useEffect, useState } from 'react';
 import { consentNote } from '@/lib/consent';
+import { extraAnswers, noteLine } from '@/lib/applicationNotes';
 import { motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -9,16 +12,61 @@ import { useToast } from "@/hooks/use-toast";
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useFormSettings } from '@/hooks/useFormSettings';
+import FormLoadState from '@/components/registration/FormLoadState';
 import { useFormAutosave } from '@/hooks/useFormAutosave';
 import { AlertCircle, Clock, Save } from 'lucide-react';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import type { Participation } from '@/lib/participations';
 
+const EMPTY_FORM = {
+  // Personal Information
+  fullName: '',
+  dateOfBirth: '',
+  gender: '',
+  email: '',
+  phone: '',
+  telegramUsername: '',  // Added missing field
+  institution: '',
+  countryAndCity: '',    // Added missing field
+  grade: '',
+  munExperience: '',
+
+  // Preferences (Step 2)
+  experience: '',        // MUN experience level
+  previousMUNs: '',      // Previous MUN conferences
+  delegationType: 'individual',
+  participationType: 'in-person',
+
+  // Committee Preferences
+  committee_preference1: '',
+  committee_preference2: '',
+  committee_preference3: '',
+
+  // Essay
+  motivationEssay: '', // Keeping for backward compatibility if needed, but mainly using new fields
+  issueInterest: '',
+
+  // Additional Info
+  dietaryRestrictions: '',
+  medicalConditions: '',
+  emergencyContact: '',
+  emergencyPhone: '',
+  feeAgreement: '',
+  discountEligibility: [] as string[],
+  finalConfirmation: false,
+  hasIELTS: 'no',
+  hasSAT: 'no',
+  ieltsScore: '',
+  satScore: '',
+  agreeToTerms: false,
+  guardianConsent: false,
+};
+
 const Registration = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { settings: formSettings, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('delegate');
+  const { settings: formSettings, loading: formLoading, failed: formFailed, refresh: reloadForm, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('delegate');
   const [step, setStep] = useState(1);
 
   // Past delegate → welcome note and returning discount. The server applies
@@ -36,53 +84,11 @@ const Registration = () => {
   const [alreadyApplied, setAlreadyApplied] = useState(false);
   const [checkingApplication, setCheckingApplication] = useState(true);
 
-  const [formData, setFormData] = useState({
-    // Personal Information
-    fullName: '',
-    dateOfBirth: '',
-    gender: '',
-    email: '',
-    phone: '',
-    telegramUsername: '',  // Added missing field
-    institution: '',
-    countryAndCity: '',    // Added missing field
-    grade: '',
-    munExperience: '',
-
-    // Preferences (Step 2)
-    experience: '',        // MUN experience level
-    previousMUNs: '',      // Previous MUN conferences
-    delegationType: 'individual',
-    participationType: 'in-person',
-
-    // Committee Preferences
-    committee_preference1: '',
-    committee_preference2: '',
-    committee_preference3: '',
-
-    // Essay
-    motivationEssay: '', // Keeping for backward compatibility if needed, but mainly using new fields
-    issueInterest: '',
-
-    // Additional Info
-    dietaryRestrictions: '',
-    medicalConditions: '',
-    emergencyContact: '',
-    emergencyPhone: '',
-    feeAgreement: '',
-    discountEligibility: [] as string[],
-    finalConfirmation: false,
-    hasIELTS: 'no',
-    hasSAT: 'no',
-    ieltsScore: '',
-    satScore: '',
-    agreeToTerms: false,
-    guardianConsent: false,
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   // Autosave the form to localStorage so applicants can resume after a refresh.
   const { restoredAt, clearDraft } = useFormAutosave(
-    'turonmun:draft:delegate', formData, setFormData, step, setStep,
+    'delegate', user?.id, formData, setFormData, step, setStep,
   );
 
   const fillTestData = () => {
@@ -137,7 +143,7 @@ const Registration = () => {
     setFormData(prev => ({
       ...prev,
       email,
-      fullName,
+      fullName: prev.fullName || fullName, // keep a corrected or restored name
     }));
 
     // Check if user already submitted an application
@@ -156,7 +162,8 @@ const Registration = () => {
       setCheckingApplication(false);
     };
 
-    checkExisting();
+    // If the check fails the form still opens; the database refuses a second application.
+    checkExisting().catch(() => setCheckingApplication(false));
   }, [user]);
 
   useEffect(() => {
@@ -277,17 +284,19 @@ const Registration = () => {
           ielts_certificate_url: null,
           sat_certificate_url: null,
           certificate_url: null,
-          notes: `
-Date of Birth: ${formData.dateOfBirth}
-Gender: ${formData.gender || 'Not Specified'}
-Grade: ${formData.grade || 'N/A'}
-Medical Conditions: ${formData.medicalConditions || 'None'}
-Previous MUNs: ${formData.previousMUNs || 'N/A'}
-Telegram: ${formData.telegramUsername}
-Phone: ${formData.phone}
-Country/City: ${formData.countryAndCity}
-${consentNote(formData.guardianConsent, formData.dateOfBirth)}
-          `.trim(),
+          notes: [
+            noteLine('Date of Birth', formData.dateOfBirth),
+            noteLine('Gender', formData.gender || 'Not Specified'),
+            noteLine('Grade', formData.grade || 'N/A'),
+            noteLine('Medical Conditions', formData.medicalConditions || 'None'),
+            noteLine('Previous MUNs', formData.previousMUNs || 'N/A'),
+            noteLine('Telegram', formData.telegramUsername),
+            noteLine('Phone', formData.phone),
+            noteLine('Country/City', formData.countryAndCity),
+            // Questions added in Admin → Form and fees.
+            ...extraAnswers(formSettings?.form_questions, formData, Object.keys(EMPTY_FORM)),
+            consentNote(formData.guardianConsent, formData.dateOfBirth),
+          ].join('\n'),
         } as any)
         .select();
 
@@ -306,8 +315,8 @@ ${consentNote(formData.guardianConsent, formData.dateOfBirth)}
     } catch (error: any) {
       console.error('Error submitting application:', error);
       toast({
-        title: "Submission Failed",
-        description: error.message || "There was an error submitting your application. Please try again.",
+        title: "Not sent yet",
+        description: sendProblem(error),
         variant: "destructive",
       });
     } finally {
@@ -334,9 +343,9 @@ ${consentNote(formData.guardianConsent, formData.dateOfBirth)}
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Already Applied</h2>
+            <h1 className="text-2xl font-bold text-diplomatic-900 mb-3">You have already applied</h1>
             <p className="text-neutral-600 mb-6">
-              You have already submitted an application with this account. Each person may only apply once.
+              You have already submitted an application with this account. Each person applies once a season.
             </p>
             <Link
               to="/dashboard"
@@ -352,6 +361,8 @@ ${consentNote(formData.guardianConsent, formData.dateOfBirth)}
   }
 
   // ── Form closed gate ──────────────────────────────────────────────────────
+  if (formLoading || formFailed) return <FormLoadState failed={formFailed} onRetry={reloadForm} />;
+
   if (isEffectivelyClosed) {
     return (
       <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
@@ -361,7 +372,7 @@ ${consentNote(formData.guardianConsent, formData.dateOfBirth)}
             <div className="w-16 h-16 bg-diplomatic-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <AlertCircle className="w-8 h-8 text-diplomatic-600" />
             </div>
-            <h2 className="text-2xl font-bold text-diplomatic-900 mb-3">Applications are not open</h2>
+            <h1 className="text-2xl font-bold text-diplomatic-900 mb-3">Applications are not open</h1>
             <p className="text-neutral-600 mb-6">
               {closedReason ?? 'Delegate applications are not currently open.'}
             </p>
@@ -382,7 +393,7 @@ ${consentNote(formData.guardianConsent, formData.dateOfBirth)}
       {deadlineSoon && formSettings?.deadline && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-center gap-2 text-amber-800 text-sm">
           <Clock size={15} />
-          <span>Application deadline: <strong>{new Date(formSettings.deadline).toLocaleString()}</strong></span>
+          <span>Application deadline: <strong>{tashkentDateTime(formSettings.deadline)}</strong> (Tashkent time)</span>
         </div>
       )}
       {pastDelegate && step < 6 && (
@@ -397,7 +408,7 @@ ${consentNote(formData.guardianConsent, formData.dateOfBirth)}
       {restoredAt && step < 6 && (
         <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex items-center justify-center gap-3 text-emerald-800 text-sm">
           <Save size={15} />
-          <span>Restored your saved draft from <strong>{restoredAt.toLocaleString()}</strong>. You can carry on where you left off.</span>
+          <span>Restored your saved draft from <strong>{tashkentDateTime(restoredAt)}</strong>. You can carry on where you left off.</span>
           <button
             onClick={() => { if (confirm('Discard the saved draft and start over?')) { clearDraft(); window.location.reload(); } }}
             className="ml-2 text-emerald-700 underline hover:text-emerald-900 text-xs"

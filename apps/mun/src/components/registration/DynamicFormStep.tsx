@@ -76,7 +76,7 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
   const card = useRef<HTMLDivElement>(null);
 
   const asked = questions
-    .filter(q => q.visible && q.widget !== 'photo_upload') // photos are not part of the application
+    .filter(q => q.visible && q.widget !== 'photo_upload' && q.type !== 'file') // photos are not part of the application
     .sort((a, b) => a.order - b.order);
   const committeeQs = asked.filter(q => q.widget === 'committee_select');
   // Never ask for more preferences than there are committees (see lib/committeePrefs.ts).

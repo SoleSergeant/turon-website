@@ -67,8 +67,14 @@ export const DEFAULT_QUESTIONS: Record<'delegate' | 'chair' | 'volunteer', FormQ
   }),
 };
 
-/** The admin's questions for one step, or the built-in ones when there are none. */
+/**
+ * The questions of one step. The admin's list replaces the built-in questions when it holds them
+ * (each can be edited or hidden there); questions added to a form without such a list come after them.
+ */
 export function questionsForStep(form: 'delegate' | 'chair' | 'volunteer', configured: FormQuestion[] | undefined, step: number): FormQuestion[] {
   const own = (configured ?? []).filter(q => q.step === step);
-  return (own.length ? own : DEFAULT_QUESTIONS[form].filter(q => q.step === step)).sort((a, b) => a.order - b.order);
+  const builtIn = DEFAULT_QUESTIONS[form].filter(q => q.step === step);
+  const replaces = own.some(q => q.system || builtIn.some(b => b.name === q.name));
+  const inOrder = (list: FormQuestion[]) => [...list].sort((a, b) => a.order - b.order);
+  return replaces ? inOrder(own) : [...inOrder(builtIn), ...inOrder(own)];
 }
