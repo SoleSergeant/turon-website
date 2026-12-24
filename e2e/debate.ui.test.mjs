@@ -139,3 +139,16 @@ test('lead saves the tournament to history; it shows on the debater\'s MUN dashb
   noProblems(ctx);
   noProblems(d.ctx);
 });
+
+test('owner starts a new edition: everything is cleared, the certificates stay', async () => {
+  const { ctx, page } = await open('owner@test.local', 'https://admin.turon.one/debate-home');
+  await page.getByRole('button', { name: 'Start a new edition' }).click();
+  await page.getByRole('button', { name: 'Delete and start new' }).click();
+  await toast(page, 'New edition started');
+  assert.equal(sql(`SELECT (SELECT count(*) FROM debate_registrations) + (SELECT count(*) FROM debate_teams) + (SELECT count(*) FROM debate_scores)`), '0');
+  assert.equal(sql(`SELECT count(*) FROM participations WHERE email = 'debater3@test.local' AND attended`), '1');
+  noProblems(ctx);
+  const d = await open('debater3@test.local', 'https://debat.turon.one/certificates');
+  await d.page.getByText('Turon Debate 1').first().waitFor();
+  noProblems(d.ctx);
+});
