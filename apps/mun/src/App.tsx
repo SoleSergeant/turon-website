@@ -5,11 +5,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Outlet, useLocation, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { SecretMessage, useSecretMessage } from "@/components/easter-egg/SecretMessage";
 import { useSubdomain } from "./hooks/use-subdomain";
 import { previewBase } from './lib/previewPath';
+import { analyticsUrl } from './lib/analyticsUrl';
 
 // Import animations
 import '@/styles/animations.css';
@@ -245,6 +247,12 @@ const ScrollToTop = () => {
   }, [pathname]);
 
   return null;
+};
+
+// Vercel Web Analytics: which page views are counted, and under which address.
+const countPage = (event: BeforeSendEvent) => {
+  const url = analyticsUrl(event.url);
+  return url ? { ...event, url } : null;
 };
 
 // Certificates sits in two menus: MUN lead/academics and Debate lead.
@@ -541,6 +549,7 @@ const App = () => {
               </Suspense>
             </ErrorBoundary>
 
+            <Analytics beforeSend={countPage} />
             <SpeedInsights />
           </BrowserRouter>
         </TooltipProvider>

@@ -142,8 +142,9 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
 ## Security checklist (done)
 - Strict CSP (meta + header): `script-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'` (header only).
 - `vercel.json` headers: HSTS (2 years, includeSubDomains, preload), nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy (camera/mic/geo/payment off), COOP.
-- External links use `rel="noopener noreferrer"`. No forms, cookies or trackers. `security.txt` points to contact@turon.one (expires 2027-11-26, so renew it).
+- External links use `rel="noopener noreferrer"`. No forms or cookies; visits are counted with Vercel Web Analytics (see below). `security.txt` points to contact@turon.one (expires 2027-11-26, so renew it).
 - Fonts are self-hosted on the hub and Research since 2026-12-01 (Unbounded + Inter variable woff2, latin + latin-ext, in `apps/hub/assets/fonts/` and `apps/research/assets/fonts/`, `@font-face` at the top of each stylesheet). The React app (MUN/Debate/Vibe) still loads Google Fonts; the privacy page says so.
+- **Vercel Web Analytics (2026-12-24):** the hub (`index.html`, `privacy.html`) and Research load `/_vercel/insights/script.js` (same origin, so the CSP is unchanged); the React app uses `<Analytics>` in `App.tsx`. `lib/analyticsUrl.ts` skips admin and chair pages and removes certificate codes and sign-in tokens from the recorded address: a new route with a private code in its path needs a rule there. The privacy page describes it.
 - Supabase's leaked-password protection (HaveIBeenPwned check) is off: it needs the Pro plan. The `run-migrations-once` function (answers 410) is still deployed; delete it in the dashboard.
 - Notes on turonmun.com (separate site): headers are good (HSTS, nosniff, SAMEORIGIN), but its CSP is only `frame-ancestors`. Adding a `script-src` would harden it. Its contact FAQ also lists `chairs@munconference.org`, which looks like a template leftover.
 
