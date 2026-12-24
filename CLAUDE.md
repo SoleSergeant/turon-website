@@ -237,7 +237,7 @@ The media team's tasks: the Head or Director of Media gives one, the person with
 - **Still to do by the user:** adding the media team (the Google key is set and Drive connected since 2026-12-24), and a try on a real iPhone (large upload, notification, download).
 
 ## Real-use test (2026-12-24, branch `claude/kind-ramanujan-2mszo6`)
-Every role and story walked through in a browser on the local copy. Merged and migrations 093 + 094 applied live on 2026-12-24. **Still to do: a new Android app version** (the "decided meanwhile" check and the longer download link are in the app too); it needs the user's signing key and `google-services.json`.
+Every role and story walked through in a browser on the local copy. Merged and migrations 093 + 094 applied live on 2026-12-24. Android app 1.0.7 (code 8) was built the same day with these changes; an Owner uploads it on admin.turon.one. If the build can't find Kotlin files, Maven Central is throttling the machine: point Gradle at Google's mirror (`maven-central.storage-download.googleapis.com/maven2`) in `~/.gradle/init.d`.
 - **094:** "Start a new edition" (Debate) never worked before it. Supabase refuses a DELETE or UPDATE without WHERE that comes through the API, also inside a function; plain SQL doesn't show it. Always write `WHERE true` and test the function through the API.
 - **093:** a volunteer can apply again in another season; the built-in help texts of the forms are written for applicants ("School, university or workplace").
 - **`content/store.ts`** uses `useSyncExternalStore`. With `useState` + `useEffect`, 7% of first visits kept the built-in text ("Register" while closed). Use it for any shared store.
