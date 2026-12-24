@@ -28,6 +28,7 @@ import {
   Clock,
   ChevronDown,
 } from 'lucide-react';
+import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from "@/hooks/use-toast";
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 
@@ -148,6 +149,10 @@ const ChairManagement = () => {
 
   const handleRejectApp = async (appId: string) => {
     if (!(await confirmAction('Reject this chair application?', { title: 'Reject chair application', confirmLabel: 'Reject', danger: true }))) return;
+    try {
+      const changed = await changedMeanwhile('applications', chairApps.filter(a => a.id === appId));
+      if (changed.length) { fetchChairApps(); toast({ ...changedMessage(changed), variant: 'destructive' }); return; }
+    } catch (err: any) { toast({ title: 'Could not reject', description: err.message, variant: 'destructive' }); return; }
     const { error } = await supabase.from('applications')
       .update({ status: 'rejected', reviewed_at: new Date().toISOString() })
       .eq('id', appId);
@@ -236,6 +241,8 @@ const ChairManagement = () => {
     }
     setAssignLoading(true);
     try {
+      const changed = await changedMeanwhile('applications', [assignModal]);
+      if (changed.length) { setAssignModal(null); fetchChairApps(); toast({ ...changedMessage(changed), variant: 'destructive' }); return; }
       // Single SECURITY DEFINER RPC — bypasses RLS on admin_users safely.
       // The function: approves the application, upserts into admin_users,
       // and updates the committee's chair/co_chair name field.

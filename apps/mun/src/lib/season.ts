@@ -27,6 +27,8 @@ export const getCurrentSeason = (): Promise<Season | null> => {
         .select('number, name')
         .eq('is_current', true)
         .maybeSingle();
+      // A failed read isn't remembered: the next page asks again.
+      if (error) cached = null;
       if (error || !data) return null;
       return data as Season;
     })();

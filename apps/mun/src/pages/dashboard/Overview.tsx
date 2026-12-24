@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { getCurrentSeason, inSeason } from '@/lib/season';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useContent } from '@/content/store';
@@ -24,10 +25,10 @@ function Overview() {
     if (!user?.id) { setLoading(false); return; }
     (async () => {
       try {
-        const { data: app } = await (supabase as any)
+        const { data: app } = await inSeason((supabase as any)
           .from('applications')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', user.id), await getCurrentSeason())
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();

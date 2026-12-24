@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Edit3, Save, X, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { getCurrentSeason, inSeason } from '@/lib/season';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
@@ -65,10 +66,10 @@ export default function MyApplication() {
       }
 
       try {
-        const { data, error } = await supabase
+        const { data, error } = await inSeason(supabase
           .from('applications')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', user.id), await getCurrentSeason())
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();

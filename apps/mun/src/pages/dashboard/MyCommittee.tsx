@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
 import { getFlagUrl, useFlagOverrides } from '@/hooks/useFlagOverrides';
-import { getCurrentSeason } from '@/lib/season';
+import { getCurrentSeason, inSeason } from '@/lib/season';
 import { PrivateFileLink } from '@/components/PrivateFile';
 
 interface PositionPaperRow {
@@ -51,9 +51,9 @@ function MyCommittee() {
 
       try {
         // Linked by account or by email (accounts made after applying); the latest one.
-        const { data: app, error } = await supabase.from('applications')
+        const { data: app, error } = await inSeason(supabase.from('applications')
           .select('*')
-          .or(`user_id.eq.${user.id},email.eq."${user.email}"`)
+          .or(`user_id.eq.${user.id},email.eq."${user.email}"`), await getCurrentSeason())
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -114,7 +114,7 @@ function MyCommittee() {
   const flagUrl = getFlagUrl(country, 80);
   const seatLabel = country || 'Country not assigned yet';
   const venue = scheduleEvents.find(e => e.location)?.location || null;
-  const committeeDescription = committee?.description || 'Once your committee is assigned, details will appear here.';
+  const committeeDescription = committee?.description || (committee ? "The Secretariat hasn't published a description yet." : 'Once your committee is assigned, details will appear here.');
   const topics = committee?.topics || [];
   const chairName = committee?.chair || 'To be announced';
   const coChairName = committee?.co_chair || 'To be announced';
@@ -157,6 +157,10 @@ function MyCommittee() {
       toast({ title: 'Unsupported file', description: 'Please upload a PDF or Word document (.pdf, .doc, .docx).', variant: 'destructive' });
       return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: 'The file is too big', description: `This file is bigger than 10 MB. Save it as a PDF without large pictures and try again.`, variant: 'destructive' });
+      return;
+    }
     try {
       setUploading(true);
       const path = `position_papers/${(application as any).id}_${Date.now()}.${ext}`;
@@ -178,7 +182,7 @@ function MyCommittee() {
       if (data) setPositionPaperRecord(data as PositionPaperRow);
       toast({ title: 'Position paper submitted', description: file.name });
     } catch (err: any) {
-      toast({ title: 'Upload failed', description: err.message || 'Could not upload the file.', variant: 'destructive' });
+      toast({ title: 'Upload failed', description: /fetch/i.test(err.message || '') ? 'There is no internet connection right now. Try again in a moment.' : err.message || 'Could not upload the file.', variant: 'destructive' });
     } finally {
       setUploading(false);
     }

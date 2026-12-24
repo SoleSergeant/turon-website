@@ -210,11 +210,11 @@ export default function ChairPositionPapers() {
             <motion.div
               key={paper.id}
              
-              className="desk-panel p-6"
+              className="desk-panel p-4 sm:p-6"
             >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 basis-60">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
                     <h3 className="text-lg font-semibold text-desk-ink">
                       {delegate?.full_name || 'Unknown Delegate'}
                     </h3>
@@ -234,9 +234,7 @@ export default function ChairPositionPapers() {
                     <p className="text-desk-ink2 mb-3 line-clamp-3">{paper.content || 'No file uploaded yet.'}</p>
                   )}
 
-                  <div className="flex items-center gap-4 text-sm text-desk-muted">
-                    <span>{delegate?.email}</span>
-                    <span>•</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-desk-muted">
                     <span>Submitted {tashkentDate(paper.created_at)}</span>
                     {paper.score && (
                       <>
@@ -249,20 +247,19 @@ export default function ChairPositionPapers() {
                   </div>
                 </div>
 
-                <div className="flex gap-2 ml-4">
+                <div className="flex gap-2">
                   <button
                     onClick={() => handleDownload(paper)}
                     className="p-2 text-desk-muted hover:text-desk-ink hover:bg-desk-wash rounded-lg transition-colors"
-                    title="Download paper"
+                    title="Download paper" aria-label="Download paper"
                   >
                     <Download className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleReviewPaper(paper)}
-                    className="p-2 text-desk-muted hover:text-desk-gold-ink hover:bg-desk-gold-wash rounded-lg transition-colors"
-                    title="View and review paper"
+                    className="desk-btn-quiet"
                   >
-                    <Eye className="w-4 h-4" />
+                    <Eye className="w-4 h-4" aria-hidden /> Review
                   </button>
                 </div>
               </div>
@@ -282,7 +279,7 @@ export default function ChairPositionPapers() {
         {showReviewModal && selectedPaper && (
           <motion.div
             initial={{ opacity: 0 }}
-           
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
             onClick={() => setShowReviewModal(false)}
@@ -297,7 +294,7 @@ export default function ChairPositionPapers() {
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-xl font-semibold text-desk-ink">Review the position paper</h3>
                 <button
-                  onClick={() => setShowReviewModal(false)}
+                  onClick={() => setShowReviewModal(false)} aria-label="Close"
                   className="p-2 text-desk-muted hover:text-desk-ink transition-colors rounded-lg"
                 >
                   <X className="w-5 h-5" />
@@ -330,9 +327,10 @@ export default function ChairPositionPapers() {
                 {/* Review Form */}
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Score (0-100)</label>
+                    <label htmlFor="paper-score" className="block text-sm font-medium text-desk-ink2 mb-2">Score (0-100)</label>
                     <div className="flex items-center gap-4">
                       <input
+                        id="paper-score"
                         type="range"
                         min="0"
                         max="100"
@@ -347,8 +345,9 @@ export default function ChairPositionPapers() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Review status</label>
+                    <label htmlFor="paper-status" className="block text-sm font-medium text-desk-ink2 mb-2">Review status</label>
                     <select
+                      id="paper-status"
                       value={reviewStatus}
                       onChange={(e) => setReviewStatus(e.target.value as any)}
                       className="w-full px-4 py-2 bg-white text-desk-ink border border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg"
@@ -360,11 +359,12 @@ export default function ChairPositionPapers() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-desk-ink2 mb-2">Feedback</label>
+                    <label htmlFor="paper-feedback" className="block text-sm font-medium text-desk-ink2 mb-2">Feedback</label>
                     <textarea
+                      id="paper-feedback"
                       value={reviewFeedback}
                       onChange={(e) => setReviewFeedback(e.target.value)}
-                      placeholder="Provide detailed feedback for the delegate..."
+                      placeholder="What is good, and what to improve"
                       rows={4}
                       className="w-full px-4 py-3 desk-panel text-desk-ink placeholder:text-[#6B7A99] border-desk-line focus:border-desk-gold focus:ring-1 focus:ring-gold-400/50 transition-all rounded-lg resize-none"
                     />

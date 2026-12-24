@@ -121,7 +121,7 @@ export default function DebateLayout({ title, children, nav }: {
                   Sign in
                 </Link>
               )}
-{open ? (
+{page === '/register' ? null : open ? (
                 <Link to={path('/register')} className={`${primaryButton} min-h-[44px] whitespace-nowrap px-4 py-2 text-sm`}>{d.register_button}</Link>
               ) : (
                 <a href={general.telegram_url} target="_blank" rel="noopener noreferrer" className={`${primaryButton} min-h-[44px] whitespace-nowrap px-3 py-2 text-sm`}>Get notified</a>

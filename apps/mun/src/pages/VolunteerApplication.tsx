@@ -133,7 +133,6 @@ export default function VolunteerApplication() {
       clearDraft();
       setSubmitted(true);
       toast({ title: 'Application sent', description: 'Your volunteer application has been received. We will be in touch soon.' });
-      setTimeout(() => navigate('/'), 5000);
     } catch (err: any) {
       toast({ title: 'Not sent yet', description: sendProblem(err), variant: 'destructive' });
     } finally {
@@ -195,7 +194,8 @@ export default function VolunteerApplication() {
             </div>
             <h1 className="text-3xl font-bold text-diplomatic-900 mb-3">We have your application</h1>
             <p className="text-neutral-600 mb-2">Thank you for applying to volunteer at TuronMUN.</p>
-            <p className="text-neutral-500 text-sm">We will review your application and reach out via Telegram or email. Redirecting to home…</p>
+            <p className="text-neutral-500 text-sm">We will review your application and reach out via Telegram or email.</p>
+            <Link to="/" className="mt-6 inline-flex min-h-[44px] items-center font-semibold text-diplomatic-700 underline underline-offset-4">Back to the TuronMUN page</Link>
           </motion.div>
         </main>
         <Footer />

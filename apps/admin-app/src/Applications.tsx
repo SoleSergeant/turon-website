@@ -4,7 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { invalidateToday } from '@/lib/adminTodayData';
 import { privateFileUrl } from '@/lib/privateFile';
 import { safeHref } from '@/lib/safeUrl';
-import { acceptChair, committees, listsFor, STATUS, type AppList, type Decision, type Item, type Line, type Status } from './lists';
+import { DecidedMeanwhile, acceptChair, committees, listsFor, STATUS, type AppList, type Decision, type Item, type Line, type Status } from './lists';
 import { useLoad } from './load';
 import { useMe } from './session';
 import { Button, Card, Choice, day, Empty, errorText, Failed, Header, Icon, Loading, openUrl, Press, Sheet, toast, ToastHost, Txt, useTheme, type IconName, type Theme } from './ui';
@@ -101,14 +101,14 @@ function List({ list }: { list: AppList }) {
           </Card>
         )} />
       {open && <Detail key={open.id} item={open} list={list} onClose={() => setOpenId(null)}
-        onSaved={s => { patch(d => d.map(i => (i.id === open.id ? { ...i, status: s, note: undefined } : i))); invalidateToday(); }} />}
+        onSaved={(s, raw) => { patch(d => d.map(i => (i.id === open.id ? { ...i, status: s, raw, note: undefined } : i))); invalidateToday(); }} />}
     </View>
   );
 }
 
 const DECISIONS: { d: Decision; label: string }[] = [{ d: 'accepted', label: 'Accept' }, { d: 'waitlisted', label: 'Waitlist' }, { d: 'rejected', label: 'Reject' }];
 
-function Detail({ item, list, onClose, onSaved }: { item: Item; list: AppList; onClose: () => void; onSaved: (s: Status) => void }) {
+function Detail({ item, list, onClose, onSaved }: { item: Item; list: AppList; onClose: () => void; onSaved: (s: Status, raw: string) => void }) {
   const t = useTheme();
   const [busy, setBusy] = useState<Decision | null>(null);
   const [assign, setAssign] = useState(false);
@@ -122,9 +122,12 @@ function Detail({ item, list, onClose, onSaved }: { item: Item; list: AppList; o
     setBusy(d); setProblem('');
     try {
       await list.decide(item, d);
-      onSaved(d);
+      onSaved(d, list.raw(d));
       toast(`${item.title}: ${STATUS[d].toLowerCase()}`);
-    } catch (e) { setProblem(errorText(e)); } finally { setBusy(null); }
+    } catch (e) {
+      if (e instanceof DecidedMeanwhile) onSaved(e.status, e.raw);
+      setProblem(errorText(e));
+    } finally { setBusy(null); }
   };
 
   return (
@@ -156,7 +159,7 @@ function Detail({ item, list, onClose, onSaved }: { item: Item; list: AppList; o
             </View>
           )}
         </View>
-        {assign && <AssignChair item={item} onClose={() => setAssign(false)} onDone={() => { setAssign(false); onSaved('accepted'); toast(`${item.title}: accepted`); }} />}
+        {assign && <AssignChair item={item} onClose={() => setAssign(false)} onDone={() => { setAssign(false); onSaved('accepted', 'approved'); toast(`${item.title}: accepted`); }} />}
         <ToastHost />
       </SafeAreaView></SafeAreaProvider>
     </Modal>

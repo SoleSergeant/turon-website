@@ -7,6 +7,7 @@ import DecisionBar from '@/components/admin/DecisionBar';
 import { usePhone } from '@/hooks/usePhone';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
+import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from '@/hooks/use-toast';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 import { buildEmail, customEmail, loadEmailTexts, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
@@ -95,6 +96,14 @@ const DebateRegistrations = () => {
 
   const setStatus = async (ids: string[], status: Status) => {
     if (ids.length > 1 && !(await confirmAction(`Mark ${ids.length} registrations as ${STATUSES.find(s => s.value === status)?.label.toLowerCase()}?`, { title: 'Bulk update', confirmLabel: 'Apply' }))) return;
+    try {
+      const changed = await changedMeanwhile('debate_registrations', rows.filter(r => ids.includes(r.id)));
+      if (changed.length) {
+        changed.forEach(c => patchLocal([c.id], { status: c.status as Status }));
+        toast({ ...changedMessage(changed), variant: 'destructive' });
+        return;
+      }
+    } catch (err: any) { toast({ title: 'Could not save the decision', description: err.message, variant: 'destructive' }); return; }
     const { error } = await supabase.from('debate_registrations')
       // A new decision hasn't been emailed yet.
       .update({

@@ -1,6 +1,7 @@
 import { PageHeader, Empty, Loading } from '@/components/desk/Desk';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { getCurrentSeason, inSeason } from '@/lib/season';
 import { supabase } from '@/integrations/supabase/client';
 import { useContent } from '@/content/store';
 
@@ -15,10 +16,10 @@ export default function Messages() {
       if (!user?.id) { setLoading(false); return; }
 
       // Get delegate's assigned committee
-      const { data: app } = await supabase
+      const { data: app } = await inSeason(supabase
         .from('applications')
         .select('assigned_committee_id')
-        .eq('user_id', user.id)
+        .eq('user_id', user.id), await getCurrentSeason())
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { getCurrentSeason, inSeason } from '@/lib/season';
 import { supabase } from '@/integrations/supabase/client';
 import { useMunCommand } from '@/hooks/useMunCommand';
 import { useFlagOverrides } from '@/hooks/useFlagOverrides';
@@ -19,9 +20,9 @@ function useSeat() {
     (async () => {
       // Applications can be linked by account or by email (accounts made after applying).
       const filter = user.email ? `user_id.eq.${user.id},email.eq."${user.email}"` : `user_id.eq.${user.id}`;
-      const { data: app } = await supabase.from('applications')
+      const { data: app } = await inSeason(supabase.from('applications')
         .select('id, assigned_committee_id, status')
-        .or(filter)
+        .or(filter), await getCurrentSeason())
         .not('assigned_committee_id', 'is', null)
         .eq('status', 'approved')
         .order('created_at', { ascending: false })

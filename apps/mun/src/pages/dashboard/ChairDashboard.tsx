@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Users, Calendar, FileText, Home, Gavel, Award, Megaphone, AlertCircle } from 'lucide-react';
 import { DeskShell, PageHeader, type DeskNavItem } from '@/components/desk/Desk';
+import { getCurrentSeason, inSeason } from '@/lib/season';
 import { supabase } from '@/integrations/supabase/client';
 import { Seo } from '@/components/seo';
 
@@ -57,9 +58,10 @@ export default function ChairDashboardLayout() {
         const committeeId: string | null = (adminUser as any)?.committee_id ?? null;
         if (!committeeId) { setNoCommittee(true); return; }
 
+        const season = await getCurrentSeason();
         const [c, apps, papers, seats] = await Promise.all([
           supabase.from('committees').select('*').eq('id', committeeId),
-          supabase.from('applications').select(DELEGATE_COLUMNS).eq('status', 'approved').eq('assigned_committee_id', committeeId),
+          inSeason(supabase.from('applications').select(DELEGATE_COLUMNS).eq('status', 'approved').eq('assigned_committee_id', committeeId), season),
           supabase.from('position_papers').select('*').eq('committee_id', committeeId),
           supabase.from('country_assignments').select('application_id, country, country_name').eq('committee_id', committeeId),
         ]);
@@ -70,7 +72,9 @@ export default function ChairDashboardLayout() {
         ((seats.data || []) as any[]).forEach(s => { countryOf[s.application_id] = s.country_name || s.country || ''; });
         setCommittees(c.data || []);
         setApplications(((apps.data || []) as any[]).map(a => ({ ...a, assigned_country: countryOf[a.id] || '' })));
-        setPositionPapers(papers.data || []);
+        // Papers carry no season of their own: keep the ones from this season's delegates.
+        const mine = new Set(((apps.data || []) as any[]).map(a => a.id));
+        setPositionPapers((papers.data || []).filter(p => mine.has(p.application_id)));
       } catch (err: any) {
         setError(err?.message || 'Could not load your committee.');
       } finally {

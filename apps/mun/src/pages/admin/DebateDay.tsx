@@ -218,8 +218,8 @@ export default function DebateDay() {
             <div className="flex gap-2 overflow-x-auto border-b" role="tablist">
               {tabs.map(t => (
                 <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); if (t.key === 'results') load(); }}
-                  className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium ${tab === t.key ? 'border-panel-600 text-panel-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>
-                  <t.icon className="h-4 w-4" /> {t.label}
+                  className={`-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-sm font-medium sm:px-4 ${tab === t.key ? 'border-panel-600 text-panel-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>
+                  <t.icon className="h-4 w-4 max-sm:hidden" aria-hidden /> {t.label}
                 </button>
               ))}
             </div>

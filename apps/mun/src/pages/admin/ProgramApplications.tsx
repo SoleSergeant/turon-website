@@ -4,6 +4,7 @@ import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, Copy, Download, Exte
 import AdminLayout from '@/components/admin/AdminLayout';
 import StatTiles from '@/components/admin/StatTiles';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { adminPath } from '@/lib/adminPath';
@@ -129,6 +130,12 @@ export default function ProgramApplications({ project }: { project: ProgramProje
     const i = shown.findIndex(x => x.id === a.id);
     const next = [...shown.slice(i + 1), ...shown.slice(0, Math.max(i, 0))].find(x => x.status === 'pending' && x.id !== a.id);
     try {
+      const changed = await changedMeanwhile('program_applications', [a]);
+      if (changed.length) {
+        patch(a.id, { status: changed[0].status as ProgramStatus });
+        toast({ ...changedMessage(changed), variant: 'destructive' });
+        return;
+      }
       await decideApplication(a.id, status);
       // A changed decision can be emailed again (the RPC clears decision_emailed_at too).
       patch(a.id, { status, decided_at: new Date().toISOString(), decision_emailed_at: null });

@@ -192,7 +192,7 @@ export default function ChairAnnouncements() {
         {showNewModal && (
           <motion.div
             initial={{ opacity: 0 }}
-           
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={() => setShowNewModal(false)}
@@ -206,7 +206,7 @@ export default function ChairAnnouncements() {
             >
               <div className="flex items-center justify-between mb-5">
                 <h3 className="text-xl font-bold text-desk-ink">New announcement</h3>
-                <button onClick={() => setShowNewModal(false)} className="text-desk-ink2 hover:text-desk-ink transition-colors">
+                <button onClick={() => setShowNewModal(false)} aria-label="Close" className="text-desk-ink2 hover:text-desk-ink transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>

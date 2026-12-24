@@ -12,6 +12,7 @@ import DelegateAdminPanel, { PAYMENT_STATUSES, paymentTone, type DelegateFields 
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { exportApplicationsToCsv } from '@/utils/applicationsCsv';
+import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { getCurrentSeason, inSeason } from '@/lib/season';
@@ -188,6 +189,14 @@ const Delegates = () => {
   // ── Actions ─────────────────────────────────────────────────────────
   const setStatus = async (ids: string[], status: 'approved' | 'waitlisted' | 'rejected') => {
     if (ids.length > 1 && !(await confirmAction(`Mark ${ids.length} applications as ${STATUS_LABEL[status].toLowerCase()}?`, { title: 'Bulk update', confirmLabel: 'Apply' }))) return;
+    try {
+      const changed = await changedMeanwhile('applications', rows.filter(r => ids.includes(r.id)));
+      if (changed.length) {
+        changed.forEach(c => patch([c.id], { status: c.status } as Partial<Row>));
+        toast({ ...changedMessage(changed), variant: 'destructive' });
+        return;
+      }
+    } catch (err: any) { toast({ title: 'Could not save the decision', description: err.message, variant: 'destructive' }); return; }
     const { error } = await supabase.from('applications')
       .update({ status, reviewed_at: new Date().toISOString() })
       .in('id', ids);

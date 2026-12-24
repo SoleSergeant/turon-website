@@ -7,6 +7,7 @@ import VolunteerApplicationModal, { VolunteerApplication } from '@/components/ad
 import { supabase } from '@/integrations/supabase/client';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 import { getCurrentSeason, inSeason } from '@/lib/season';
+import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import {
@@ -103,6 +104,14 @@ const AdminVolunteers: React.FC = () => {
   };
 
   const handleStatusChange = async (id: string, status: VolunteerApplication['status']) => {
+    try {
+      const changed = await changedMeanwhile('volunteer_applications', apps.filter(a => a.id === id));
+      if (changed.length) {
+        changed.forEach(c => updateLocal(c.id, { status: c.status as VolunteerApplication['status'] }));
+        toast({ ...changedMessage(changed), variant: 'destructive' });
+        return;
+      }
+    } catch (err: any) { toast({ title: 'Could not save the decision', description: err.message, variant: 'destructive' }); return; }
     const { error } = await supabase.from('volunteer_applications')
       .update({ status }).eq('id', id);
     if (error) { toast({ title: 'Update failed', description: error.message, variant: 'destructive' }); return; }

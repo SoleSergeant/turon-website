@@ -166,6 +166,17 @@ test('Vibe teams: members, answers and the decision', async () => {
   assert.equal(sql("SELECT status FROM program_applications WHERE team_name = 'Bus Busters'"), 'waitlisted');
 });
 
+test('a decision another admin made meanwhile is shown, not overwritten', async () => {
+  const page = await inApp('vibe.lead');
+  await page.getByRole('tab', { name: /^Waitlisted/ }).or(page.getByRole('button', { name: /^Waitlisted/ })).first().click();
+  await page.getByRole('button', { name: /Bus Busters/ }).click();
+  sql("UPDATE program_applications SET status = 'accepted' WHERE team_name = 'Bus Busters'");
+  await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  await page.getByText('Someone else has just changed this', { exact: false }).waitFor();
+  assert.equal(sql("SELECT status FROM program_applications WHERE team_name = 'Bus Busters'"), 'accepted');
+  sql("UPDATE program_applications SET status = 'waitlisted' WHERE team_name = 'Bus Busters'");
+});
+
 test('contact messages open in the app and are answered there', async () => {
   const id = sqlRaw(`INSERT INTO contact_messages (full_name, email, subject, message) VALUES ('Mira Message', 'mira@test.local', 'Fees question', 'How much is it?') RETURNING id`);
   sql("INSERT INTO email_texts (id, subject, body) VALUES ('mun_reply', 'About: {subject}', 'Salom {name}, {message}') ON CONFLICT (id) DO UPDATE SET subject = excluded.subject, body = excluded.body");

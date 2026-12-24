@@ -186,9 +186,8 @@ export default function DebateRegister() {
 
   const signedInAs = (
     <p className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
-      <Link to={path('/certificates')} className={`rounded font-medium text-debate-blue underline underline-offset-2 ${focusRing}`}>My certificates</Link>
-      <span aria-hidden>·</span>
-      Signed in as {user?.email}
+      <Link to={path('/certificates')} className={`inline-flex min-h-[44px] w-full items-center justify-center rounded text-sm font-medium text-debate-blue underline underline-offset-2 ${focusRing}`}>My certificates</Link>
+      <span className="break-all">Signed in as {user?.email}</span>
       <button onClick={() => logout()} className={`inline-flex items-center gap-1 rounded hover:text-slate-900 ${focusRing}`}><LogOut className="h-3 w-3" /> Sign out</button>
     </p>
   );
