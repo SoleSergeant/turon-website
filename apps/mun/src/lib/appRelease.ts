@@ -14,7 +14,7 @@ export async function fetchRelease(): Promise<Release | null> {
 }
 
 export async function releaseLink(r: Release): Promise<string> {
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(r.path, 300, { download: `TuronAdmin-${r.version_name}.apk` });
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(r.path, 3600, { download: `TuronAdmin-${r.version_name}.apk` });
   if (error) throw error;
   return data.signedUrl;
 }

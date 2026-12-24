@@ -1,3 +1,4 @@
+import { statusWord } from '@/lib/statusWord';
 import React, { useState, useEffect, useCallback } from 'react';
 import ApplicantCard from '@/components/admin/ApplicantCard';
 import ApplicationManagementModal from '@/components/admin/ApplicationManagementModal';
@@ -689,7 +690,7 @@ const ChairManagement = () => {
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
-                  {f.charAt(0).toUpperCase() + f.slice(1)}
+                  {statusWord(f)}
                 </button>
               ))}
             </div>
@@ -761,7 +762,7 @@ const ChairManagement = () => {
                             : 'bg-yellow-100 text-yellow-800'
                         }`}>
                           {app.status === 'approved' ? (
-                            <><CheckCircle2 className="h-3 w-3" /> Approved</>
+                            <><CheckCircle2 className="h-3 w-3" /> Accepted</>
                           ) : app.status === 'rejected' ? (
                             <><XCircle className="h-3 w-3" /> Rejected</>
                           ) : (

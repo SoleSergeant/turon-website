@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, MailCheck, Eye, EyeOff } from 'lucide-react';
@@ -52,7 +53,7 @@ export default function DebateLogin() {
         setNotice(`If ${email.trim()} has an account, a password reset link is on its way.`);
       }
     } catch (err: any) {
-      setError(err.message);
+      setError(plainError(err.message));
     } finally {
       setBusy(false);
     }

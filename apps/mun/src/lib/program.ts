@@ -4,6 +4,7 @@
  * include these tables and RPCs yet, so the shapes are written out here and
  * every call goes through one untyped handle in this file.
  */
+import { plainError } from '@/lib/plainError';
 import { supabase } from '@/integrations/supabase/client';
 import type { Level, Membership, Scope } from '@/lib/adminNav';
 import { TEAM_URL, VIBE_URL } from '@/lib/domains';
@@ -273,4 +274,4 @@ export const setCheckIn = (memberId: string, checked: boolean) => rpc('set_progr
 
 /** A caught error's message, for toasts. */
 export const errorMessage = (err: unknown, fallback = 'Something went wrong. Please try again.') =>
-  err instanceof Error && err.message ? err.message : typeof err === 'string' ? err : fallback;
+  err instanceof Error && err.message ? plainError(err.message) : typeof err === 'string' ? err : fallback;

@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError'
 import * as React from "react"
 
 import type {
@@ -140,6 +141,7 @@ function dispatch(action: Action) {
 type Toast = Omit<ToasterToast, "id">
 
 function toast({ ...props }: Toast) {
+  if (typeof props.description === 'string') props.description = plainError(props.description)
   const id = genId()
 
   const update = (props: ToasterToast) =>

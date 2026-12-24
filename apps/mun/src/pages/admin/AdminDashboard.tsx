@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -113,7 +114,7 @@ const AdminDashboard = () => {
           volunteers: volunteers.error ? [] : (volunteers.data || []) as StatRow[],
         });
       } catch (err: any) {
-        setError(err.message || 'Could not load the dashboard');
+        setError(plainError(err.message || 'Could not load the dashboard'));
       }
     })();
   }, []);

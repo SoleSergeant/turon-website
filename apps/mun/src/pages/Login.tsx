@@ -5,7 +5,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { CustomButton } from '../components/ui/custom-button';
-import { Checkbox } from '../components/ui/checkbox';
 import { useAuth } from '../hooks/useAuth';
 
 import { safeNext } from '@/lib/safeUrl';
@@ -158,12 +157,8 @@ const Login = () => {
                   </div>
                 </div>
 
-                {/* Remember Me & Forgot Password */}
-                <div className="flex items-center justify-between text-sm">
-                  <label className="flex min-h-11 items-center gap-2 cursor-pointer">
-                    <Checkbox id="rememberMe" />
-                    <span className="text-neutral-600">Remember me</span>
-                  </label>
+                {/* Everyone stays signed in until they sign out. */}
+                <div className="flex items-center justify-end text-sm">
                   <Link to="/reset-password" className="inline-block py-2 text-diplomatic-600 hover:text-diplomatic-700 font-medium">
                     Forgot password?
                   </Link>

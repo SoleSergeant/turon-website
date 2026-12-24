@@ -1,3 +1,5 @@
+import { statusWord } from '@/lib/statusWord';
+import { useBackCloses } from '@/hooks/useBackCloses';
 import React, { useState } from 'react';
 import {
   X, Mail, MessageSquare, MapPin, School, Cake, FileText,
@@ -78,6 +80,7 @@ const Row: React.FC<{ icon: any; label: string; value: React.ReactNode; color?: 
 const VolunteerApplicationModal: React.FC<Props> = ({
   application, onClose, onStatusChange, onPaymentStatusChange, onDelete,
 }) => {
+  useBackCloses(onClose);
   const [busy, setBusy] = useState(false);
   const telegram = application.telegram_or_phone;
   const telegramHandle = telegram?.startsWith('@') ? telegram.slice(1) : telegram;
@@ -110,7 +113,7 @@ const VolunteerApplicationModal: React.FC<Props> = ({
             </span>
             <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold border ${statusBadge(application.status)}`}>
               {statusIcon(application.status)}
-              <span className="capitalize">{application.status}</span>
+              <span>{statusWord(application.status)}</span>
             </div>
             <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full transition-colors">
               <X size={22} />
@@ -214,7 +217,7 @@ const VolunteerApplicationModal: React.FC<Props> = ({
                       }}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-rose-400"
                     >
-                      {STATUSES.map(s => <option key={s} value={s} className="capitalize">{s}</option>)}
+                      {STATUSES.map(s => <option key={s} value={s}>{statusWord(s)}</option>)}
                     </select>
                   </div>
                   <div>

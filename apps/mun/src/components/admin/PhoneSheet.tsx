@@ -1,3 +1,4 @@
+import { useBackCloses } from '@/hooks/useBackCloses';
 import React, { useEffect, useRef } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
@@ -7,6 +8,7 @@ export default function PhoneSheet({ title, children, footer, onClose }: {
 }) {
   // On an iPhone, tapping a button doesn't leave the text field; leaving it is what saves a note.
   const close = () => { (document.activeElement as HTMLElement | null)?.blur(); onClose(); };
+  useBackCloses(onClose);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

@@ -1,3 +1,5 @@
+import { statusWord } from '@/lib/statusWord';
+import { useBackCloses } from '@/hooks/useBackCloses';
 import React from 'react';
 import DecisionBar from '@/components/admin/DecisionBar';
 import { isChairApplication } from '@/lib/applications';
@@ -92,6 +94,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
   adminPanel,
   actions,
 }) => {
+  useBackCloses(onClose);
   // Esc closes, unless a confirm dialog is open on top of this one.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -260,7 +263,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
             )}
             <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold border ${getStatusColor(application.status)}`}>
               {getStatusIcon(application.status)}
-              <span className="capitalize">{application.status}</span>
+              <span>{statusWord(application.status)}</span>
             </div>
             {/* Pinned to the corner so it's always reachable on narrow screens. */}
             <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full transition-colors">
@@ -419,7 +422,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                   <DetailRow icon={BadgeCheck} label="Status" value={
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusColor(application.status)}`}>
                       {getStatusIcon(application.status)}
-                      {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
+                      {statusWord(application.status)}
                     </span>
                   } color="text-gray-400" />
                 </div>
@@ -704,11 +707,11 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
             )}
           </div>
 
-          {actions ?? <div className="flex items-center gap-2 flex-wrap [&>button:not(:last-child)]:max-md:hidden">
+          {actions ?? <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => onUpdateStatus(application.id, 'approved')}
               disabled={application.status === 'approved'}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
+              className={`max-md:hidden px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
                 application.status === 'approved'
                   ? 'bg-green-100 text-green-700 cursor-default'
                   : 'bg-green-600 text-white hover:bg-green-700 shadow-sm hover:shadow-md'
@@ -720,7 +723,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
             <button
               onClick={() => onUpdateStatus(application.id, 'waitlisted')}
               disabled={application.status === 'waitlisted'}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
+              className={`max-md:hidden px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
                 application.status === 'waitlisted'
                   ? 'bg-orange-100 text-orange-800 cursor-default'
                   : 'bg-orange-700 text-white hover:bg-orange-800 shadow-sm hover:shadow-md'
@@ -732,7 +735,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
             <button
               onClick={() => onUpdateStatus(application.id, 'rejected')}
               disabled={application.status === 'rejected'}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
+              className={`max-md:hidden px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
                 application.status === 'rejected'
                   ? 'bg-red-100 text-red-700 cursor-default'
                   : 'bg-red-600 text-white hover:bg-red-700 shadow-sm hover:shadow-md'

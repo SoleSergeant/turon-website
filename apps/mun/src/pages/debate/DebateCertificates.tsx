@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError';
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Award, Download, Loader2 } from 'lucide-react';
@@ -30,7 +31,7 @@ export default function DebateCertificates() {
       .eq('user_id', user.id).in('role', ['debater', 'judge'])
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (error) setError(error.message);
+        if (error) setError(plainError(error.message));
         setRows(data ?? []);
       });
   }, [user?.id]);

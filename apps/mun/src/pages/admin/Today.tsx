@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ChevronRight, RefreshCw } from 'lucide-react';
@@ -36,7 +37,7 @@ export default function Today() {
     setBusy(true);
     loadToday(memberships, reload > 0)
       .then(d => { if (live) { setData(d); setError(null); } })
-      .catch(e => { if (live) setError(e?.message || 'Could not load'); })
+      .catch(e => { if (live) setError(plainError(e?.message || 'Could not load')); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [memberships, roleLoading, reload]);

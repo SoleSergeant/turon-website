@@ -1,3 +1,5 @@
+import { statusWord } from '@/lib/statusWord';
+import { plainError } from '@/lib/plainError';
 import React, { useEffect, useMemo, useState } from 'react';
 import ApplicantCard from '@/components/admin/ApplicantCard';
 import { usePhone } from '@/hooks/usePhone';
@@ -69,7 +71,7 @@ const AdminVolunteers: React.FC = () => {
       if (error) throw error;
       setApps((data ?? []) as VolunteerApplication[]);
     } catch (e: any) {
-      setError(e.message || 'Failed to load volunteer applications.');
+      setError(plainError(e.message || 'Failed to load volunteer applications.'));
     } finally {
       setLoading(false);
     }
@@ -116,7 +118,7 @@ const AdminVolunteers: React.FC = () => {
       .update({ status }).eq('id', id);
     if (error) { toast({ title: 'Update failed', description: error.message, variant: 'destructive' }); return; }
     updateLocal(id, { status });
-    toast({ title: `Marked as ${status}` });
+    toast({ title: `Marked as ${statusWord(status).toLowerCase()}` });
   };
 
   const handlePaymentStatusChange = async (id: string, payment_status: VolunteerApplication['payment_status']) => {
@@ -148,7 +150,7 @@ const AdminVolunteers: React.FC = () => {
         <StatTiles items={[
           { label: 'Total', value: counts.total ?? 0 },
           { label: 'Pending', value: counts.pending ?? 0 },
-          { label: 'Approved', value: counts.approved ?? 0 },
+          { label: 'Accepted', value: counts.approved ?? 0 },
           { label: 'Rejected', value: counts.rejected ?? 0 },
           { label: 'Contacted', value: counts.contacted ?? 0 },
         ]} />
@@ -171,7 +173,7 @@ const AdminVolunteers: React.FC = () => {
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize transition-colors ${
                   statusFilter === s ? 'bg-panel-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
                 }`}>
-                {s}
+                {statusWord(s)}
               </button>
             ))}
           </div>
@@ -198,7 +200,7 @@ const AdminVolunteers: React.FC = () => {
         ) : phone ? (
           <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
             {filtered.map(a => (
-              <ApplicantCard key={a.id} name={a.full_name} lines={[a.school_name, a.location]} status={a.status} tone={statusBadge(a.status)} onOpen={() => setSelected(a)} />
+              <ApplicantCard key={a.id} name={a.full_name} lines={[a.school_name, a.location]} status={statusWord(a.status)} tone={statusBadge(a.status)} onOpen={() => setSelected(a)} />
             ))}
           </ul>
         ) : (
@@ -238,7 +240,7 @@ const AdminVolunteers: React.FC = () => {
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold border capitalize ${statusBadge(a.status)}`}>
-                        {a.status}
+                        {statusWord(a.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{formatDate(a.created_at)}</td>

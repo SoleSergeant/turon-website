@@ -29,7 +29,7 @@ export default function ChairRoute({ children }: ChairRouteProps) {
           .select('role')
           .eq('email', (user.email || '').toLowerCase())
           .eq('is_active', true)
-          .single();
+          .maybeSingle();
 
         if (error || !adminUser) {
           setIsChair(false);

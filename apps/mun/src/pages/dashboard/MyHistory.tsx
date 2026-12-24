@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError';
 import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useEffect, useState } from 'react';
 import { Award, Download, History, Loader2 } from 'lucide-react';
@@ -20,7 +21,7 @@ export default function MyHistory() {
       // Rows are saved when each event ends, so this is newest event first (debates have no season).
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (error) setError(error.message);
+        if (error) setError(plainError(error.message));
         setRows(data ?? []);
       });
   }, [user?.id]);

@@ -130,7 +130,7 @@ const Seasons = () => {
                   <tr>
                     <th className="px-4 py-3">Season</th>
                     <th className="px-4 py-3">Applications</th>
-                    <th className="px-4 py-3">Approved</th>
+                    <th className="px-4 py-3">Accepted</th>
                     <th className="px-4 py-3">Volunteers</th>
                     <th className="px-4 py-3">Started</th>
                     <th className="px-4 py-3" />

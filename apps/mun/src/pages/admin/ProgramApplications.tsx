@@ -1,3 +1,4 @@
+import { useBackCloses } from '@/hooks/useBackCloses';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, Copy, Download, ExternalLink, Loader2, Mail, Phone, Search, Send, Users, X } from 'lucide-react';
@@ -384,6 +385,7 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
   autoNext: boolean; onAutoNext: (v: boolean) => void;
   onClose: () => void; onDecide: (s: ProgramStatus) => void; onNote: (n: string) => void;
 }) {
+  useBackCloses(onClose);
   // Keys: Esc close, J/K or arrows next/previous, A/W/R decide. Not while typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

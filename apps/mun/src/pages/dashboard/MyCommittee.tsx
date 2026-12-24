@@ -239,7 +239,7 @@ function MyCommittee() {
                 </div>
               ) : <p className="text-white/85">Your country hasn't been allocated yet. You'll see it here first.</p>}
             </div>
-            <dl className="ml-auto grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
+            <dl className="grid sm:ml-auto grid-cols-2 gap-x-8 gap-y-1 text-sm">
               <dt className="text-white/65">Chair</dt><dt className="text-white/65">Co-chair</dt>
               <dd className="font-semibold">{chairName}</dd><dd className="font-semibold">{coChairName}</dd>
             </dl>

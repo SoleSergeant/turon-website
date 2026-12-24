@@ -56,7 +56,7 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
         .select('id, role, committee_id')
         .eq('email', userEmail)
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
       if (au) {
         // Fetch committee name separately to avoid relationship issues
         let committee = null;
@@ -65,7 +65,7 @@ const ChairApplicantDashboard: React.FC<Props> = ({ userEmail }) => {
             .from('committees')
             .select('name')
             .eq('id', (au as any).committee_id)
-            .single();
+            .maybeSingle();
           committee = c;
         }
         setAdmin({ ...(au as any), committee });

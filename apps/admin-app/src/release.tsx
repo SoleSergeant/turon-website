@@ -23,7 +23,7 @@ export function UpdateNotice() {
   if (!data || Platform.OS === 'ios') return null;
   const get = async () => {
     setBusy(true);
-    const { data: link, error } = await supabase.storage.from('admin-app').createSignedUrl(data.path, 300, { download: `TuronAdmin-${data.version_name}.apk` });
+    const { data: link, error } = await supabase.storage.from('admin-app').createSignedUrl(data.path, 3600, { download: `TuronAdmin-${data.version_name}.apk` });
     setBusy(false);
     if (error) toast(errorText(error)); else openUrl(link.signedUrl);
   };

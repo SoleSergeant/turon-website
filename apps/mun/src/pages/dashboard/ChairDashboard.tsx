@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError';
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Users, Calendar, FileText, Home, Gavel, Award, Megaphone, AlertCircle } from 'lucide-react';
@@ -76,7 +77,7 @@ export default function ChairDashboardLayout() {
         const mine = new Set(((apps.data || []) as any[]).map(a => a.id));
         setPositionPapers((papers.data || []).filter(p => mine.has(p.application_id)));
       } catch (err: any) {
-        setError(err?.message || 'Could not load your committee.');
+        setError(plainError(err?.message || 'Could not load your committee.'));
       } finally {
         setLoading(false);
       }
