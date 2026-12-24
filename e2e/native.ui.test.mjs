@@ -7,7 +7,10 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-import { sql, sqlRaw, ids, PASSWORD } from './lib/db.mjs';
+import { createRequire } from 'node:module';
+import { sql, sqlRaw, ids, PASSWORD, admin, anon, API, ANON } from './lib/db.mjs';
+import { fakeGoogle } from './lib/fake-google.mjs';
+import { serve } from '../apps/mun/supabase/functions/media-drive/core.ts';
 import { fixtures } from './lib/fixtures.mjs';
 import { context, close, shot } from './lib/browser.mjs';
 
@@ -261,6 +264,161 @@ test('an admin with two-step sign-in must type the code before anything loads', 
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByText("That code isn't right", { exact: false }).waitFor();
   assert.deepEqual(asked, []);
+});
+
+// ── Media tasks: the real media-drive code answers, with a fake Google behind it ──
+const { createClient } = createRequire(new URL('../apps/mun/package.json', import.meta.url))('@supabase/supabase-js');
+async function media({ connected = true } = {}) {
+  const g = fakeGoogle();
+  const drive = (req) => serve(req, { http: g.http, clientId: 'id', clientSecret: 'secret', db: admin, callerFor: (t) => createClient(API, ANON, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${t}` } } }) });
+  sql(`TRUNCATE media_people, media_tasks, media_versions, media_files, media_notices, media_devices, media_drive CASCADE; SELECT media_drive_auth_set(null);`);
+  if (connected) {
+    const token = (await anon().auth.signInWithPassword({ email: T('owner'), password: PASSWORD })).data.session.access_token;
+    assert.equal((await drive(new Request('https://x.test/', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'connected', code: 'good' }) }))).status, 200);
+  }
+  const open = async (who, opts) => {
+    const page = await start(opts);
+    await page.context().route('**/functions/v1/media-drive**', async (route) => {
+      const r = route.request();
+      const res = await drive(new Request(r.url(), { method: r.method(), headers: await r.allHeaders(), body: r.method() === 'POST' ? r.postData() : undefined }));
+      await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
+    });
+    await signIn(page, who);
+    await page.getByRole('tablist').waitFor();
+    return page;
+  };
+  return { g, open };
+}
+const person = (name, email) => sqlRaw(`INSERT INTO media_people (email, name, level) VALUES ('${T(email)}', '${name}', 'member') RETURNING id`);
+/** A task with one submitted version for every entry of `comments` ('' = waiting for a review). */
+function submitted(g, who, title, comments) {
+  const task = sqlRaw(`INSERT INTO media_tasks (title, brief, project, assignee, deadline, status, given_by) VALUES ('${title}', 'End with the winners.', 'debate', '${who}', '2099-01-01', 'submitted', 'Olim') RETURNING id`);
+  comments.forEach((c, i) => {
+    const v = sqlRaw(`INSERT INTO media_versions (task_id, n, note, made_by, review, comment, reviewed_by) VALUES ('${task}', ${i + 1}, 'Note ${i + 1}', 'Aziza', ${c ? `'changes', '${c}', 'Olim'` : "null, '', null"}) RETURNING id`);
+    const file = `${title.replace(/ /g, '_')}-v${i + 1}`;
+    g.files.set(file, { id: file, name: file, mimeType: 'video/quicktime', size: 5e8 });
+    sql(`INSERT INTO media_files (task_id, version_id, uploaded_by, n, part, name, mime, size, drive_id, done_at) VALUES ('${task}', '${v}', '${who}', ${i + 1}, 1, 'IMG.MOV', 'video/quicktime', 500000000, '${file}', now())`);
+  });
+  return task;
+}
+const openMedia = async (page) => { await tab(page, 'More').click(); await page.getByRole('button', { name: 'Media tasks' }).click(); await page.getByRole('button', { name: 'New task' }).waitFor(); };
+
+test('media tasks: an owner gives one, edits it and cancels it', async () => {
+  const { open } = await media();
+  const page = await open('owner', { viewport: { width: 360, height: 740 } });
+  await openMedia(page);
+  await page.getByText('No open tasks').waitFor();
+  // Nobody on the team yet: the form says what to do.
+  await page.getByRole('button', { name: 'New task' }).click();
+  await page.getByText('Add the media team on the website first', { exact: false }).waitFor();
+  const aziza = person('Aziza', 'mate1'), timur = person('Timur', 'mate2');
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await page.getByRole('button', { name: 'Give task' }).click();
+  await page.getByText('Write what it is.').waitFor();
+  await page.getByLabel('What is it?').fill('Opening day reel');
+  await page.getByLabel('What to make').fill('30 seconds, vertical.');
+  await page.getByRole('button', { name: /^Who does it/ }).click();
+  await page.getByRole('radio', { name: 'Aziza' }).click();
+  await page.getByRole('button', { name: /^Project/ }).click();
+  await page.getByRole('radio', { name: 'TuronMUN' }).click();
+  await page.getByRole('button', { name: /^Deadline/ }).click();
+  assert.ok(await page.getByRole('button', { name: 'Month before' }).isDisabled(), 'no days in the past');
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await fits(page, 'the calendar');
+  await shot(page, 'native-media-day');
+  await page.getByRole('button', { name: /^\w{3} 15 / }).click();
+  await shot(page, 'native-media-form');
+  // Back with something written asks first.
+  let asked = 0;
+  page.once('dialog', (d) => { asked++; d.dismiss(); });
+  await page.getByRole('button', { name: 'Back' }).last().click();
+  assert.equal(asked, 1);
+  await page.getByRole('button', { name: 'Give task' }).click();
+  await page.getByRole('button', { name: /Opening day reel/ }).waitFor();
+  const row = JSON.parse(sql(`SELECT row_to_json(t) FROM media_tasks t`));
+  assert.deepEqual([row.title, row.brief, row.project, row.assignee, row.deadline.slice(8), row.status], ['Opening day reel', '30 seconds, vertical.', 'mun', aziza, '15', 'todo']);
+  assert.equal(sql(`SELECT string_agg(email || kind, ',') FROM media_notices`), `${T('mate1')}new`);
+
+  await page.getByRole('button', { name: /Opening day reel/ }).click();
+  await page.getByText('30 seconds, vertical.').waitFor();
+  await page.getByRole('button', { name: 'Edit task' }).click();
+  await page.getByRole('button', { name: /^Who does it: Aziza/ }).click();
+  await page.getByRole('radio', { name: 'Timur' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText(/Timur · TuronMUN/).waitFor();
+  assert.equal(sql('SELECT assignee FROM media_tasks'), timur);
+  await page.getByRole('button', { name: /Opening day reel/ }).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Cancel task' }).click();
+  await page.getByText('No open tasks').waitFor();
+  assert.equal(sql('SELECT status FROM media_tasks'), 'cancelled');
+});
+
+test('media tasks: work is reviewed from Today; approving keeps the caption and drops the older version', async () => {
+  const { g, open } = await media();
+  const aziza = person('Aziza', 'mate1');
+  const reel = submitted(g, aziza, 'Recap reel', ['Louder music', '']), post = submitted(g, aziza, 'Winner post', ['']);
+  const page = await open('owner');
+  await page.getByRole('button', { name: /2\s*Media work to review/ }).click();
+  await page.getByText('Needs your review').waitFor();
+  await shot(page, 'native-media-list');
+  await page.getByRole('button', { name: /Recap reel/ }).click();
+  await page.getByText('Watch in Google Drive').waitFor();
+  await page.getByText('Note 2').waitFor();
+  await page.getByText('Louder music').waitFor();
+  await page.getByText('Approving this version deletes the older ones.').waitFor();
+  await page.getByLabel('Caption (optional)').fill('Five rounds. One winner.');
+  await fits(page, 'the review');
+  await page.waitForTimeout(500);
+  await shot(page, 'native-media-review');
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await page.getByText('Watch in Google Drive').waitFor({ state: 'detached' });
+  assert.equal(sql(`SELECT status || '|' || caption FROM media_tasks WHERE id = '${reel}'`), 'approved|Five rounds. One winner.');
+  assert.equal(sql(`SELECT string_agg(n::text, ',') FROM media_versions WHERE task_id = '${reel}'`), '2');
+  assert.ok(g.files.get('Recap_reel-v1').trashed && !g.files.get('Recap_reel-v2').trashed, 'only the older file goes');
+  assert.equal(g.files.get('Recap_reel-v2').description, 'Five rounds. One winner.');
+
+  await page.getByRole('button', { name: /Winner post/ }).click();
+  await page.getByRole('button', { name: 'Ask for changes' }).click();
+  await page.getByRole('button', { name: 'Send changes' }).click();
+  await page.getByText('Write what should change.').waitFor();
+  await page.getByLabel('What should change?').fill('Use the group photo');
+  await page.waitForTimeout(500);
+  await shot(page, 'native-media-changes');
+  // No connection: said so, and nothing is lost.
+  await page.context().route(/rpc\/media_review/, (r) => r.abort());
+  await page.getByRole('button', { name: 'Send changes' }).click();
+  await page.getByText('No connection', { exact: false }).waitFor();
+  assert.equal(await page.getByLabel('What should change?').inputValue(), 'Use the group photo');
+  assert.equal(sql(`SELECT status FROM media_tasks WHERE id = '${post}'`), 'submitted');
+  await page.context().unroute(/rpc\/media_review/);
+  await page.getByRole('button', { name: 'Send changes' }).click();
+  await page.getByLabel('What should change?').waitFor({ state: 'detached' });
+  assert.equal(sql(`SELECT t.status || '|' || v.comment FROM media_tasks t JOIN media_versions v ON v.task_id = t.id WHERE t.id = '${post}'`), 'changes|Use the group photo');
+  await tab(page, 'Today').click();
+  await page.getByText('Turon team').or(page.getByText(/waiting/)).first().waitFor();
+  await page.getByText('Media work to review').waitFor({ state: 'detached' });
+});
+
+test('media tasks: a second reviewer, Drive off, and admins without a media level', async () => {
+  const { g, open } = await media({ connected: false });
+  const reel = submitted(g, person('Aziza', 'mate1'), 'Recap reel', ['']);
+  const page = await open('owner', { colorScheme: 'dark' });
+  await openMedia(page);
+  await page.getByText('Google Drive isn’t connected, so nobody can submit work.').waitFor();
+  await page.getByRole('button', { name: /Recap reel/ }).click();
+  sql(`UPDATE media_tasks SET status = 'changes' WHERE id = '${reel}'; UPDATE media_versions SET review = 'changes', comment = 'Shorter', reviewed_by = 'Hilola'`);
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await page.getByText('There is nothing to review here now', { exact: false }).waitFor();
+  await page.getByText('Changes needed').first().waitFor();
+  await page.waitForTimeout(500);
+  await shot(page, 'native-media-dark');
+  assert.equal(sql(`SELECT status FROM media_tasks`), 'changes');
+
+  const lead = await open('mun.lead');
+  await tab(lead, 'More').click();
+  await lead.getByRole('button', { name: 'Log out' }).waitFor();
+  assert.equal(await lead.getByRole('button', { name: 'Media tasks' }).count(), 0);
 });
 
 test('a newer version is offered, and dark mode and big text fit', async () => {

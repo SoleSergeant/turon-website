@@ -17,7 +17,7 @@ export const useMedia = () => useContext(Context)!;
 
 /** Always up to date: re-read when a page opens, on coming back to it, and every minute. The app's default is never. */
 export const live = { refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchInterval: 60_000 } as const;
-export const useTasks = () => useQuery({ queryKey: ['media', 'tasks'], queryFn: fetchTasks, ...live });
+export const useTasks = () => useQuery({ queryKey: ['media', 'tasks'], queryFn: () => fetchTasks(), ...live });
 export const useThumbs = (ids: (string | undefined)[]) => {
   const wanted = ids.filter((x): x is string => !!x).sort();
   return useQuery({ queryKey: ['media', 'thumbs', wanted], queryFn: () => fetchThumbs(wanted), enabled: wanted.length > 0, staleTime: 40 * 60_000, placeholderData: old => old }).data ?? {};

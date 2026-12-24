@@ -2,15 +2,17 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { loadToday, onTodayInvalidated } from '@/lib/adminTodayData';
+import { loadToday, onTodayInvalidated, type TodayData } from '@/lib/adminTodayData';
 import { total } from '@/lib/adminToday';
 import { appTabs } from '@/lib/adminApp';
+import { can, type Membership } from '@/lib/adminNav';
 import { Applications } from './Applications';
 import { CheckIn } from './CheckIn';
 import { desksFor } from './desks';
 import { TEAM_URL } from '@/lib/domains';
 import { listsFor, TEAM_LIST } from './lists';
 import { useLoad } from './load';
+import { MEDIA, MediaTasks, mediaWaiting } from './MediaTasks';
 import { Messages, MESSAGES, seesMessages } from './Messages';
 import { More } from './More';
 import { onTap } from './push';
@@ -44,6 +46,18 @@ function Root() {
   );
 }
 
+/** Today, with the media work to review for who manages it (their level is not an admin level). */
+async function loadAll(m: Membership[]): Promise<TodayData & { media: boolean }> {
+  const owner = isOwner(m);
+  const [data, rows] = await Promise.all([loadToday(m, true), mediaWaiting().catch(() => 'failed' as const)]);
+  const line = { key: 'media', project: 'team', label: 'Media work to review', path: MEDIA, action: 'Review', badge: 'team' } as const;
+  if (rows === 'failed') return { ...data, media: owner, failed: owner ? [...data.failed, { ...line, rows: null }] : data.failed };
+  const oldest = rows?.map(r => r.created_at!).sort()[0] ?? null;
+  return { ...data, media: !!rows, items: rows?.length ? [...data.items, { ...line, count: rows.length, oldest }] : data.items };
+}
+
+const isOwner = (m: Membership[]) => can(m, 'all', ['owner']);
+
 type Tab = 'home' | 'applications' | 'checkin' | 'judging' | 'more';
 const ICONS: Record<Tab, [IconName, IconName]> = {
   home: ['today-outline', 'today'], applications: ['documents-outline', 'documents'], checkin: ['qr-code-outline', 'qr-code'],
@@ -55,21 +69,23 @@ function Main() {
   const { memberships } = useMe();
   const tabs: { id: Tab; label: string }[] = [...appTabs(memberships).map(x => ({ id: x.id, label: x.id === 'home' ? 'Today' : x.label })), { id: 'more', label: 'More' }];
   const first = tabs[0].id;
-  const [tab, setTab] = useState<Tab | 'messages'>(first);
+  const [tab, setTab] = useState<Tab | 'messages' | 'media'>(first);
   // A tapped notification starts its screen afresh, so the new one is on it.
   const [visit, setVisit] = useState(0);
   const [listPath, setListPath] = useState<string | null>(null);
   const [deskPath, setDeskPath] = useState<string | null>(null);
-  const today = useLoad(() => loadToday(memberships, true), 'today', 60_000);
+  const today = useLoad(() => loadAll(memberships), 'today', 60_000);
   const { load } = today;
+  const media = today.data?.media ?? isOwner(memberships);
   useEffect(() => onTodayInvalidated(() => load(true)), [load]);
 
   const go = useCallback((path: string) => {
     if (listsFor(memberships).some(l => l.path === path)) { setListPath(path); setTab('applications'); return true; }
     if (desksFor(memberships).some(d => d.path === path)) { setDeskPath(path); setTab('checkin'); return true; }
     if (path === MESSAGES && seesMessages(memberships)) { setTab('messages'); return true; }
+    if (path === MEDIA && media) { setTab('media'); return true; }
     return false;
-  }, [memberships]);
+  }, [memberships, media]);
   // A notification always opens the app. What has no screen here is on Today, with a button to the website.
   useEffect(() => onTap(url => { setVisit(v => v + 1); load(true); if (!go(url === `${TEAM_URL}/admin` ? TEAM_LIST : url)) setTab(first); }), [go, first, load]);
   // The phone's Back goes to the first tab, then leaves the app.
@@ -87,7 +103,8 @@ function Main() {
           : tab === 'checkin' ? <CheckIn path={deskPath} onPath={setDeskPath} />
           : tab === 'judging' ? <Judging />
           : tab === 'messages' ? <Messages onBack={() => setTab(first)} />
-          : <More go={go} />}
+          : tab === 'media' ? <MediaTasks onBack={() => setTab(first)} />
+          : <More go={go} media={media} />}
       </View>
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.card, borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.line }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>

@@ -28,7 +28,7 @@ export const driveView = (id: string) => `https://drive.google.com/file/d/${enco
 export const driveDownload = (id: string) => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
 
 /** Today in Tashkent, "2026-12-24". */
-export const today = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
+export const today = (now = new Date()) => new Date(now.getTime() + 5 * 3_600_000).toISOString().slice(0, 10); // always UTC+5
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 /** "Sat 26 December"; with the year when it isn't this one. */
 export function dayText(day: string, now = today()) {
