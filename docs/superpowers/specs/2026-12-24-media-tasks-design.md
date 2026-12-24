@@ -27,8 +27,8 @@ A Google "service account" (a robot login) doesn't fit: reports say it has no st
 - **Tasks.** Members: their own, by status, nearest deadline first. Head and Director: everyone's, with "Needs your review" first and a New task button.
 - **New task:** what it is, what to make, person, project, deadline. Can be edited or cancelled until it is approved.
 - **Submit:** choose a video or photos, watch the upload, optional note. No caption. Nothing is sent before the upload has finished.
-- **Review:** preview, open the file. Approve, or ask for changes with a comment. The Head or Director can add the caption here; it is optional. Every version is kept.
-- **Archive:** all approved work, searchable by title and caption, filter by project. Copy caption, open file. Without a caption it says "No caption yet"; the Head or Director can add or change it at any time.
+- **Review:** preview, download the file or open it in Drive. Approve, or ask for changes with a comment. The Head or Director can add the caption here; it is optional. Every version is kept.
+- **Archive:** all approved work, searchable by title and caption, filter by project. Copy caption, download, open in Drive. Without a caption it says "No caption yet"; the Head or Director can add or change it at any time.
 - **Alerts:** recent notifications, and turning them on.
 
 Status: To do → Submitted → Approved. Submitted → Changes needed → Submitted again.
@@ -58,10 +58,11 @@ The rules are enforced in the database, not only hidden on screen. This is its o
 - Files are private. The Turon Media folder is shared, view only, with the media team's emails. Removing someone from the list removes their access.
 - A small preview picture (under 200 KB) is kept in our own private storage. If a video gives no picture, an icon shows instead.
 - If Drive is full or disconnected, submitting says so, the note is kept, and Owners get a notification.
+- **Download** (added 2026-12-24): anyone who can see a piece of work can download the original. Photos open the iPhone's save sheet (Save Image). Large videos download from Drive, because sending them through our server would use up the free plan's traffic; the person must be signed in to the Google account the folder is shared with. Step 1 of the build checks which video sizes can use the save sheet too.
 - Deleting a task never deletes the Drive file.
 
 ## Build order
-1. **Try the two risky parts on a real iPhone:** a notification from the Home Screen, and a large video going straight to Drive from Safari. Google's pages don't confirm that the browser may send to that address from our site. If it may not, small pieces go through our server instead; the screens stay the same.
+1. **Try the two risky parts on a real iPhone:** a notification from the Home Screen, and a large video going straight to Drive from Safari. Also try downloading a photo and a video back to the phone. Google's pages don't confirm that the browser may send to that address from our site. If it may not, small pieces go through our server instead; the screens stay the same.
 2. Database: people, tasks, versions, comments and access rules (migration 091), with tests.
 3. Drive connection and upload.
 4. The screens.
