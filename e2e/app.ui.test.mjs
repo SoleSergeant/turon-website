@@ -237,6 +237,12 @@ test('notifications: turn on, choose, turn off; logging out ends them', async ()
   noProblems(ctx);
 });
 
+test('a tapped "media work" notification leads to the tasks on the team site', async () => {
+  const { ctx, page } = await open(T('owner'), `${ADMIN}/media-tasks`, PHONE);
+  await page.waitForURL('https://team.turon.one/tasks');
+  await ctx.close();
+});
+
 test('a push shows a notification; the worker survives reloads and never handles pages', async () => {
   // Playwright's small headless build refuses notifications; the full one shows them.
   const ctx = await fullChromium({ ...PHONE, permissions: ['notifications'] });

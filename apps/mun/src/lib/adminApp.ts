@@ -54,7 +54,7 @@ export function appTabs(memberships: Membership[]): AppTab[] {
 export const tabHref = (p: AppPage) => (p.path === '/check-in' ? '/check-in?scan=1' : p.path);
 
 // ── Notifications ──────────────────────────────────────────────────────
-// Keep in step with push_topics() in supabase/migrations/087_admin_push.sql, which decides
+// Keep in step with push_topics() in supabase/migrations/092_media_push_owners.sql, which decides
 // who really gets each one (e2e/push.test.mjs compares the two).
 export interface Topic extends Access { id: string; label: string; group: string; path: string | null }
 
@@ -70,6 +70,8 @@ export const TOPICS: Topic[] = [
   topic('research', PROJECT_LABELS.research, 'Applications', '/research/applications'),
   // On team.turon.one/admin, which only owners can open.
   { id: 'team', group: 'Turon', label: 'Applications to join the team', path: null, project: 'all', roles: ['owner'] },
+  // The Android app has its own screen; on the website /media-tasks leads to team.turon.one/tasks.
+  { id: 'media', group: 'Turon', label: 'Media work to review', path: null, project: 'all', roles: ['owner'] },
   topic('telegram', 'Turon', 'Telegram sender stops by itself', '/telegram'),
 ];
 

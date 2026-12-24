@@ -2,8 +2,10 @@
 // grouping, and that a failure never blocks an application.
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { as, anon, admin, sql, ids } from './lib/db.mjs';
 import { fixtures } from './lib/fixtures.mjs';
+import { message } from '../apps/mun/supabase/functions/push-send/messages.ts';
 import { TOPICS } from '../apps/mun/src/lib/adminApp.ts';
 
 const T = (n) => `${n}@test.local`;
@@ -122,4 +124,23 @@ test('a broken notification never blocks a message', async () => {
   sql('ALTER TABLE push_queue RENAME TO push_queue_gone');
   try { await contact(1); } finally { sql('ALTER TABLE push_queue_gone RENAME TO push_queue'); }
   assert.equal(sql('SELECT count(*) FROM contact_messages'), '1');
+});
+
+test('media work sent for review: Owners hear, nobody else, and older devices with everything on get the topic', async () => {
+  const all = TOPICS.map(t => t.id);
+  await save(await as(T('owner')), 'owner', all.filter(t => t !== 'media'));
+  await save(await as(T('owner')), 'picky', ['mun_messages']);
+  await save(await as(T('mun.lead')), 'lead', all);
+  sql(readFileSync(new URL('../apps/mun/supabase/migrations/092_media_push_owners.sql', import.meta.url), 'utf8'));
+  sql(`DELETE FROM media_tasks; DELETE FROM media_people;
+    WITH p AS (INSERT INTO media_people (email, name, level) VALUES ('mate@test.local', 'Secret Name', 'member') RETURNING id),
+         t AS (INSERT INTO media_tasks (title, project, assignee, deadline, status, given_by) SELECT 'Reel', 'mun', id, '2099-01-01', 'submitted', 'Olim' FROM p RETURNING id)
+    INSERT INTO media_versions (task_id, n, made_by) SELECT id, g, 'Secret Name' FROM t, generate_series(1, 2) g;`);
+  const due = await claim();
+  assert.deepEqual(due.map(d => [d.topic, d.n, d.endpoint]), [['media', 2, at('owner')]]);
+  const said = JSON.parse(message('media', 2));
+  assert.deepEqual([said.title, said.body, said.url], ['Turon media', '2 new pieces of work to review', '/media-tasks']);
+  sql('UPDATE media_versions SET review = $$changes$$ WHERE n = 1');
+  assert.deepEqual(await claim(), [], 'a review is not new work');
+  sql('DELETE FROM media_tasks; DELETE FROM media_people;');
 });

@@ -10,6 +10,7 @@ const TEXT: Record<string, { title: string; body: (n: number) => string; url: st
   vibe: { title: 'Vibe Turon', body: n => count(n, 'application', 'applications'), url: '/vibe/applications' },
   research: { title: 'Turon Research', body: n => count(n, 'application', 'applications'), url: '/research/applications' },
   team: { title: 'Turon team', body: n => count(n, 'application to join', 'applications to join'), url: 'https://team.turon.one/admin' },
+  media: { title: 'Turon media', body: n => count(n, 'piece of work to review', 'pieces of work to review'), url: '/media-tasks' },
   telegram: { title: 'Telegram sender stopped', body: () => 'Open Telegram in the admin to see why and switch it on again.', url: '/telegram' },
 };
 
