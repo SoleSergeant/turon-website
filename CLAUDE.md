@@ -233,7 +233,7 @@ The media team's tasks: the Head or Director of Media gives one, the person with
 - **Drive:** permission `drive.file` only (files the site made). Folders `Turon Media / <project> / <date> <task>`, shared view-only with the list. Key in the Vault secret `media_drive_auth`.
 - **Notifications:** `media_notices` → `push-send` (`media_push_claim`, same signing key as Turon Admin) → `public/tasks-sw.js` (scope `/tasks`; like the admin worker, **never add a fetch handler**). `lib/webPush.ts` is shared with the admin app. They name the task, never a person's email.
 - **Home Screen page:** `dist/tasks-app/` (`host-meta.mjs`, `vercel.json` rewrite `/tasks`), manifest `tasks.webmanifest`, gold icon.
-- **Still to do by the user:** the Google key and connecting Drive (nobody can upload before that; steps in the setup guide), adding the media team, and a try on a real iPhone (large upload, notification, download).
+- **Still to do by the user:** adding the media team (the Google key is set and Drive connected since 2026-12-24), and a try on a real iPhone (large upload, notification, download).
 
 ## Suggested next steps
 1. Fill the placeholders (team form, partner logos, hub Telegram/Instagram, Debate/Vibe pricing in the FAQ).
