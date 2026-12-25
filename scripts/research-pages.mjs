@@ -51,11 +51,9 @@ const FAQ = [
 ];
 
 const PARENTS = [
-  ['Time', 'One 90-minute online session a week, at the weekend, and 2–3 hours of homework. The School lasts 8 weeks.'],
-  ['In person', 'Two days in Fergana, the first and the last. We send the address and times before.'],
-  ['Who they talk to', 'Messages stay in a group chat with a Turon coordinator. In the competition, adults and under-18s have separate support groups.'],
-  ['Who works with them', 'We interview every mentor and volunteer first.'],
-  ['Meetings with a mentor', 'Online, on a schedule you receive. You may join any of them.'],
+  ['Time', '8 weeks. One 90-minute online session at the weekend and 2–3 hours of homework a week. The first and last days are in Fergana.'],
+  ['Who they talk to', 'Messages stay in group chats with a Turon coordinator. Adults and under-18s have separate support groups.'],
+  ['Who works with them', 'We interview every mentor and volunteer first. You may join any meeting with a mentor.'],
   ['What they study', 'Nothing about health conditions, family income, religion, politics or violence. No risky experiments.'],
 ];
 
@@ -94,7 +92,7 @@ const papers = row(`<h1 class="sm">Papers by our students</h1><p class="lead top
 
 const parents = row(`<h1 class="sm">For parents</h1><p class="lead top14">Your child learns to ask a good question, collect real information and write down what they found. It’s free.</p>
 <dl class="gap">${PARENTS.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>
-<h2 class="gap">Your permission</h2><p>If your child gets a place and is under 18, they send you a link. You read one page and write your name. You need no account, and you can change your mind at any time.</p><div class="bs"><a class="b o" href="parent/example">See the permission page</a><a class="t" href="mailto:${MAIL}">Write to us</a></div>`,
+<h2 class="gap">Your permission</h2><p>If your child is under 18 and gets a place, they send you a link. You read one page and write your name. You can take it back at any time.</p><div class="bs"><a class="b o" href="parent/example">See the permission page</a><a class="t" href="mailto:${MAIL}">Write to us</a></div>`,
   note('Will it hurt their school marks?', 'It’s a few hours a week, planned outside exam periods.') + note('Do I need to help?', 'No. An adult should know when they go out to collect data. That’s all.'));
 
 const missing = row('<h1 class="sm">This page doesn’t exist</h1><p class="lead top14">It may have moved, or the link has a typo.</p><div class="bs"><a class="b" href="/research/">Go to the front page</a></div>', note('A “no result”', 'is a result too.'));
