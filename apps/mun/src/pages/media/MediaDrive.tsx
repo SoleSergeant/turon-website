@@ -58,7 +58,7 @@ export default function MediaDrive() {
   const s = q.data;
 
   return (
-    <MediaPage title="Google Drive" sub="Where the media team’s work is kept" back="/tasks/people">
+    <MediaPage narrow title="Google Drive" sub="Where the media team’s work is kept" back="/tasks/people">
       {error && <Problem>{error}</Problem>}
       {failed.length > 0 && <Note>Connected. Google couldn’t give {failed.join(', ')} access to the folder: there’s no Google account with that email.</Note>}
       {coming ? <Spinner /> : (

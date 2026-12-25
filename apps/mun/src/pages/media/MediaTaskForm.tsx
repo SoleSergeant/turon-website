@@ -41,7 +41,7 @@ export default function MediaTaskForm() {
   };
 
   return (
-    <MediaPage title={id ? 'Edit task' : 'New task'} back={back} bar={f && people.data?.length ? <button type="submit" form="task" disabled={busy} className={ui.primary}>{busy ? 'Saving…' : id ? 'Save' : 'Give task'}</button> : undefined}>
+    <MediaPage narrow title={id ? 'Edit task' : 'New task'} back={back} bar={f && people.data?.length ? <button type="submit" form="task" disabled={busy} className={ui.primary}>{busy ? 'Saving…' : id ? 'Save' : 'Give task'}</button> : undefined}>
       <Loaded q={people.isPending || people.isError ? people : id ? tasks : { isPending: false, isError: false, error: null, refetch: () => {} }}>
         {id && tasks.data && !task ? <p>This task was deleted. <Link to="/tasks" className={ui.text}>All tasks</Link></p>
           : people.data?.length === 0 ? <p>Add the media team first. <Link to="/tasks/people" className={ui.text}>Open Team</Link></p>

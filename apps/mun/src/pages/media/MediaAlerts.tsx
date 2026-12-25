@@ -18,7 +18,7 @@ export default function MediaAlerts() {
   const unread = !!q.data?.some(n => !n.read_at);
   useEffect(() => { if (unread) readNotices().catch(() => {}); }, [unread]);
   return (
-    <MediaPage title="Alerts">
+    <MediaPage narrow title="Alerts">
       <NotificationSetup />
       <Section title="Recent">
         <div className="pt-1"><Loaded q={q}>

@@ -61,7 +61,7 @@ export function VersionFiles({ task, version, thumbs, tile }: { task: MediaTask;
   return (
     <div className="flex flex-col gap-4">
       {pictures.length > 1
-        ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{pictures.map(f => <a key={f.id} href={driveView(f.drive_id!)} target="_blank" rel="noopener noreferrer" aria-label={`Open file ${f.part} in Drive`}><img src={thumbs[f.id]} alt="" className="h-48 w-full rounded-[10px] bg-[#DDE5F4] object-cover" /></a>)}</div>
+        ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{pictures.map(f => <a key={f.id} href={driveView(f.drive_id!)} target="_blank" rel="noopener noreferrer" aria-label={`Open file ${f.part} in Drive`}><img src={thumbs[f.id]} alt="" className="h-48 w-full lg:h-60 rounded-[10px] bg-[#DDE5F4] object-cover" /></a>)}</div>
         : <div className="flex justify-center">{tile(pictures[0] && thumbs[pictures[0].id])}</div>}
       <ul className={many ? 'divide-y divide-[#D5DEEE] border-y border-[#D5DEEE]' : ''}>
         {version.files.map((f, i) => {

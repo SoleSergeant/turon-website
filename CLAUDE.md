@@ -250,6 +250,7 @@ The media team's tasks: the Head or Director of Media gives one, the person with
 - **Drive:** permission `drive.file` only (files the site made). Folders `Turon Media / <project> / <date> <task>`, shared view-only with the list. Key in the Vault secret `media_drive_auth`.
 - **Notifications:** `media_notices` → `push-send` (`media_push_claim`, same signing key as Turon Admin) → `public/tasks-sw.js` (scope `/tasks`; like the admin worker, **never add a fetch handler**). `lib/webPush.ts` is shared with the admin app. They name the task, never a person's email.
 - **Home Screen page:** `dist/tasks-app/` (`host-meta.mjs`, `vercel.json` rewrite `/tasks`), manifest `tasks.webmanifest`, gold icon.
+- **Laptops (2026-12-25):** from 1024px (`useWide` in `hooks/usePhone.ts`) the tabs are in the header, a task shows its files on the left and caption, decision and buttons on the right, and files can be dropped anywhere on the submit page. `MediaPage`'s `bar` stays on the screen on both; that needs `body:has(.media-page)` in `index.css` (the site-wide `overflow-x: hidden` on html and body stops anything from sticking). Links in the header ask first while something is unsaved or uploading.
 - **Still to do by the user:** adding the media team (the Google key is set and Drive connected since 2026-12-24), and a try on a real iPhone (large upload, notification, download).
 
 ## Real-use test (2026-12-24, branch `claude/kind-ramanujan-2mszo6`)

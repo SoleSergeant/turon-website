@@ -1,10 +1,12 @@
 import React from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Archive, Bell, ListChecks, Loader2, Users } from 'lucide-react';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
 import { TeamMark, teamFocus, teamFocusDark } from '@/components/team/TeamShell';
 import { dueText, isLate, latest, manages, PROJECTS, statusText, type MediaTask } from '@/lib/mediaRules';
+import { confirmLeave } from '@/hooks/useUnsavedChanges';
+import { useWide } from '@/hooks/usePhone';
 import { useMedia } from './MediaGate';
 
 export const ui = {
@@ -25,7 +27,10 @@ const TABS = [
   { to: '/tasks/people', label: 'Team', icon: Users, managers: true },
 ];
 
-const wrap = 'mx-auto w-full max-w-2xl px-5';
+const wrap = 'mx-auto w-full max-w-2xl px-5 lg:max-w-5xl';
+
+/** A finger, not a mouse: for wording that names the device. */
+export const touch = () => window.matchMedia('(pointer: coarse)').matches;
 
 /** Page head for the browser. The icon and app name for the Home Screen are in the static page (scripts/host-meta.mjs). */
 export const MediaHead = ({ title }: { title: string }) => (
@@ -40,38 +45,60 @@ export const MediaHead = ({ title }: { title: string }) => (
 interface PageProps {
   title: string; sub?: React.ReactNode; children: React.ReactNode;
   /** Back link; pages without one show the tabs. */
-  back?: string; onBack?: (e: React.MouseEvent) => void;
-  /** Buttons fixed to the bottom. */
+  back?: string;
+  /** The page's main buttons: fixed to the bottom on a phone, under the content on a laptop, and never below the screen. */
   bar?: React.ReactNode;
+  /** Forms and reading pages: one comfortable column on a laptop. */
+  narrow?: boolean;
 }
 
-/** Blue header, the page, and the tabs or the page's buttons at the bottom of the screen. */
-export function MediaPage({ title, sub, back, onBack, bar, children }: PageProps) {
+/** Blue header and the page. Phones: tabs or the page's buttons at the bottom. Laptops: tabs in the header. */
+export function MediaPage({ title, sub, back, bar, narrow, children }: PageProps) {
   const { level } = useMedia();
+  const wide = useWide();
+  const navigate = useNavigate();
+  // Every way out of the page asks first while something isn't saved or is still uploading.
+  const leave = async (e: React.MouseEvent, to: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (await confirmLeave()) navigate(to);
+  };
   const tabs = TABS.filter(t => !t.managers || manages(level));
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
+    <div className="media-page flex min-h-[100dvh] flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
       <MediaHead title={title} />
       <header className="bg-[#013399] pt-[env(safe-area-inset-top)] text-white">
-        <div className={`${wrap} pb-[18px] pt-4`}>
+        {wide && (
+          <div className="border-b border-white/20">
+            <div className={`${wrap} flex items-center justify-between`}>
+              <p className="flex items-center gap-2 text-[15px] font-medium text-[#D5DFF7]"><TeamMark className="h-6 w-6 text-white" /> Turon media team</p>
+              <nav aria-label="Main" className="flex gap-7">
+                {tabs.map(({ to, label, end }) => (
+                  <NavLink key={to} to={to} end={end} onClick={e => leave(e, to)} className={({ isActive }) => `flex min-h-[56px] items-center border-b-[3px] px-1 pt-[3px] font-semibold ${teamFocusDark} ${isActive ? 'border-[#F6A81C] text-white' : 'border-transparent text-[#D5DFF7] hover:text-white'}`}>{label}</NavLink>
+                ))}
+              </nav>
+            </div>
+          </div>
+        )}
+        <div className={`${wrap} pb-[18px] pt-4 lg:pb-6 lg:pt-5`}>
           {back ? (
-            <Link to={back} onClick={onBack} className={`-ml-1.5 inline-flex min-h-[44px] items-center rounded px-1.5 font-medium text-[#D5DFF7] hover:text-white ${teamFocusDark}`}>
+            <Link to={back} onClick={e => leave(e, back)} className={`-ml-1.5 inline-flex min-h-[44px] items-center rounded px-1.5 font-medium text-[#D5DFF7] hover:text-white ${teamFocusDark}`}>
               <span aria-hidden="true" className="mr-1.5">‹</span>Back
             </Link>
-          ) : (
+          ) : !wide && (
             <p className="flex items-center gap-2 pb-2 text-sm text-[#C9D6F5]"><TeamMark className="h-5 w-5 text-white" /> Turon media team</p>
           )}
-          <h1 className="break-words font-vibe text-2xl font-bold leading-tight tracking-[-0.02em]">{title}</h1>
+          <h1 className="break-words font-vibe text-2xl font-bold lg:text-[28px] leading-tight tracking-[-0.02em]">{title}</h1>
           {sub && <p className="mt-1.5 text-[15px] leading-snug text-[#C9D6F5]">{sub}</p>}
         </div>
       </header>
-      <main id="content" className={`${wrap} flex flex-1 flex-col gap-6 py-6`}>{children}</main>
-      {bar && (
+      <main id="content" className={`${wrap} flex flex-1 flex-col gap-6 py-6 lg:py-8 ${narrow ? 'lg:[&>*]:max-w-2xl' : ''}`}>{children}{wide && bar && <div className="sticky bottom-0 -mb-3 flex gap-2.5 border-t border-[#D5DEEE] bg-[#F3F6FB] py-3">{bar}</div>}</main>
+      {!wide && bar && (
         <div className="sticky bottom-0 z-10 border-t border-[#D5DEEE] bg-white pb-[env(safe-area-inset-bottom)]">
-          <div className={`${wrap} flex gap-2.5 py-3 [&>*]:flex-1`}>{bar}</div>
+          <div className={`${wrap} flex gap-2.5 py-3 [&>*]:flex-1 [&>*]:px-3`}>{bar}</div>
         </div>
       )}
-      {!back && (
+      {!wide && !back && (
         <nav aria-label="Main" className="sticky bottom-0 z-10 border-t border-[#D5DEEE] bg-white pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto flex max-w-2xl">
             {tabs.map(({ to, label, icon: Icon, end }) => (
