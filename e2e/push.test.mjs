@@ -39,10 +39,10 @@ test('only admins can subscribe, and see only their own devices', async () => {
 
 test("the server only ever posts to the browsers' push services", async () => {
   const lead = await as(T('mun.lead'));
-  for (const bad of ['http://fcm.googleapis.com/x', 'https://evil.example/x', 'https://fcm.googleapis.com.evil.example/x', 'https://evilpush.apple.com/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com@evil.example/x', 'https://notify.windows.com.evil.example/']) {
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://evil.example/x', 'https://fcm.googleapis.com.evil.example/x', 'https://evilpush.apple.com/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com@evil.example/x', 'https://notify.windows.com.evil.example/', 'https://push.helium.computer.evil.example/x', 'https://a.push.helium.computer/x']) {
     assert.ok((await save(lead, '', ['mun_delegates'], bad)).error, bad);
   }
-  for (const good of ['https://web.push.apple.com/a', 'https://updates.push.services.mozilla.com/wpush/v2/a', 'https://wns2-par02p.notify.windows.com/w/?token=a']) {
+  for (const good of ['https://web.push.apple.com/a', 'https://updates.push.services.mozilla.com/wpush/v2/a', 'https://wns2-par02p.notify.windows.com/w/?token=a', 'https://push.helium.computer/wpush/v2/a']) {
     assert.ifError((await save(lead, '', ['mun_delegates'], good)).error);
   }
 });

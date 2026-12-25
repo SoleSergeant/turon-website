@@ -1,3 +1,4 @@
+import { plainError } from '@/lib/plainError';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isIos } from '@/lib/adminApp';
@@ -20,7 +21,7 @@ export default function NotificationSetup({ compact }: { compact?: boolean }) {
 
   const change = async (want: boolean) => {
     setBusy(true); setError('');
-    try { if (want) await enableMediaPush(); else await disableMediaPush(); setOn(want); } catch (e) { setError((e as Error).message || 'Something went wrong. Try again.'); }
+    try { if (want) await enableMediaPush(); else await disableMediaPush(); setOn(want); } catch (e) { setError(plainError((e as Error).message || '') || 'Something went wrong. Try again.'); }
     setBusy(false);
   };
 
