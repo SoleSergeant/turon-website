@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { confirmLeave, useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useMedia, useTasks } from '@/components/media/MediaGate';
-import { Loaded, MediaPage, Problem, ui } from '@/components/media/MediaUi';
+import { Loaded, MediaPage, Problem, touch, ui } from '@/components/media/MediaUi';
 import { teamFocus } from '@/components/team/TeamShell';
 import { discardFile, fetchPending, makePreview, savePreview, sendToDrive, submitWork } from '@/lib/media';
 import { fileType, sizeText } from '@/lib/mediaRules';
@@ -34,7 +34,7 @@ export default function MediaSubmit() {
   const pending = useQuery({ queryKey: ['media', 'pending', id], queryFn: () => fetchPending(id, me!), enabled: open, gcTime: 0, staleTime: Infinity, refetchOnMount: 'always' });
   if (!open || !pending.data) {
     return (
-      <MediaPage title="Submit work" back={`/tasks/${id}`}>
+      <MediaPage narrow title="Submit work" back={`/tasks/${id}`}>
         <Loaded q={tasks.data && open ? pending : tasks}><p>There is nothing to submit here now.</p><Link to="/tasks" className={ui.text}>All tasks</Link></Loaded>
       </MediaPage>
     );
@@ -88,6 +88,9 @@ function Form({ task, title, before }: { task: string; title: string; before: It
   const choose = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
+    add(files);
+  };
+  const add = (files: File[]) => {
     const good = files.filter(f => fileType(f) && f.size > 0);
     setError(good.length < files.length ? 'Only videos and photos can be sent.' : '');
     setItems(list => {
@@ -96,6 +99,19 @@ function Form({ task, title, before }: { task: string; title: string; before: It
       return [...kept, ...fresh.map(f => ({ key: crypto.randomUUID(), name: f.name, size: f.size, file: f, mime: fileType(f), state: 'waiting' as const, part: 0 }))].slice(0, 20);
     });
   };
+  // Files dropped anywhere on the page are added; without this the browser opens them instead.
+  const drop = useRef<(files: File[]) => void>(() => {});
+  drop.current = files => { if (!sending && files.length) add(files); };
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const has = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+    const onOver = (e: DragEvent) => { if (has(e)) { e.preventDefault(); setOver(true); } };
+    const onLeave = (e: DragEvent) => { if (!e.relatedTarget) setOver(false); };
+    const onDrop = (e: DragEvent) => { if (has(e)) { e.preventDefault(); setOver(false); drop.current([...e.dataTransfer!.files]); } };
+    window.addEventListener('dragover', onOver); window.addEventListener('dragleave', onLeave); window.addEventListener('drop', onDrop);
+    return () => { window.removeEventListener('dragover', onOver); window.removeEventListener('dragleave', onLeave); window.removeEventListener('drop', onDrop); };
+  }, []);
+
   const takeOut = (i: Item) => {
     stops.current.get(i.key)?.abort();
     setItems(list => list.filter(x => x.key !== i.key));
@@ -115,10 +131,9 @@ function Form({ task, title, before }: { task: string; title: string; before: It
       navigate('/tasks', { replace: true });
     } catch (e) { setError((e as Error).message); setSending(false); cache.invalidateQueries({ queryKey: ['media', 'tasks'] }); }
   };
-  const back = async (e: React.MouseEvent) => { if (!busy) return; e.preventDefault(); if (await confirmLeave()) navigate(`/tasks/${task}`); };
 
   return (
-    <MediaPage title="Submit work" sub={title} back={`/tasks/${task}`} onBack={back} bar={<button type="button" onClick={send} disabled={sending} className={ui.primary}>{sending ? 'Sending…' : 'Send for review'}</button>}>
+    <MediaPage narrow title="Submit work" sub={title} back={`/tasks/${task}`} bar={<button type="button" onClick={send} disabled={sending} className={ui.primary}>{sending ? 'Sending…' : 'Send for review'}</button>}>
       <input ref={input} id="files" type="file" accept="video/*,image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={choose} />
       {items.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label="Files">
@@ -141,8 +156,8 @@ function Form({ task, title, before }: { task: string; title: string; before: It
         </ul>
       )}
       {busy && <p className="text-[15px] leading-relaxed"><strong>Keep this page open</strong> and the screen on until the upload finishes. If it’s interrupted, it goes on from where it stopped.</p>}
-      <button type="button" onClick={() => input.current?.click()} disabled={sending} className={items.length ? `${ui.secondary} self-start` : `min-h-[150px] rounded-2xl border-2 border-dashed border-[#7D93C4] bg-white px-4 text-[17px] font-semibold text-[#013399] ${teamFocus}`}>
-        {items.length ? 'Add another file' : <>Choose video or photos<span className="mt-1.5 block text-sm font-normal text-[#42557E]">From your phone’s Photos or Files</span></>}
+      <button type="button" onClick={() => input.current?.click()} disabled={sending} className={items.length ? `${ui.secondary} ${over ? 'ring-4 ring-[#F6A81C]' : ''} self-start` : `min-h-[150px] rounded-2xl border-2 border-dashed ${over ? 'border-[#013399] bg-[#EEF3FD]' : 'border-[#7D93C4] bg-white'} px-4 text-[17px] font-semibold text-[#013399] ${teamFocus}`}>
+        {over ? 'Drop to add' : items.length ? 'Add another file' : <>Choose video or photos<span className="mt-1.5 block text-sm font-normal text-[#42557E]">{touch() ? 'From your phone’s Photos or Files' : 'Or drag them onto this page'}</span></>}
       </button>
       <div><label htmlFor="note" className={ui.label}>Note for the reviewer (optional)</label><textarea id="note" rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} className={ui.input} /></div>
       {error && <Problem>{error}</Problem>}

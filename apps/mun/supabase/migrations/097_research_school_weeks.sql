@@ -1,4 +1,4 @@
--- 096: Turon Research, stage 2 (the eight weeks of the Research School).
+-- 097: Turon Research, stage 2 (the eight weeks of the Research School).
 --
 --   research_rounds.files  the starter pack: [{ "title": …, "url": "https://…" }]
 --   research_sessions      one row per week that has a date: join link, recording, slides
@@ -91,7 +91,7 @@ BEGIN
     EXECUTE format('REVOKE ALL ON public.%I FROM anon, authenticated', t);
   END LOOP;
   FOREACH t IN ARRAY ARRAY['research_teams','research_parts','research_comments','research_attendance'] LOOP
-    EXECUTE format('COMMENT ON TABLE public.%I IS ''No policies on purpose: read and written only through functions (096).''', t);
+    EXECUTE format('COMMENT ON TABLE public.%I IS ''No policies on purpose: read and written only through functions (097).''', t);
   END LOOP;
   FOREACH t IN ARRAY ARRAY['research_sessions','research_groups'] LOOP
     EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO authenticated', t);

@@ -330,6 +330,73 @@ test('every page fits phones and a laptop', async () => {
   }
 });
 
+const LAPTOP = { viewport: { width: 1366, height: 700 }, hasTouch: false, isMobile: false };
+
+test('the menu and the main button stay on the screen of a phone', async () => {
+  for (let n = 0; n < 9; n++) await give({ p_title: `Task ${n}` });
+  const id = await give({ p_title: 'Long one', p_brief: 'One line.\n'.repeat(60) });
+  const me = await phone(AZIZA);
+  const visible = async (l) => { const b = await l.boundingBox(); assert.ok(b.y >= 0 && b.y + b.height <= 844, `on screen: ${JSON.stringify(b)}`); };
+  await visible(me.getByRole('navigation', { name: 'Main' }));
+  await me.evaluate(() => scrollTo(0, 300));
+  assert.ok(await me.evaluate(() => scrollY) > 0, 'the page still scrolls');
+  await visible(me.getByRole('navigation', { name: 'Main' }));
+  await me.goto(`${SITE}/tasks/${id}`); await settle(me);
+  await visible(me.getByRole('link', { name: 'Submit work' }));
+  await me.getByRole('link', { name: 'Submit work' }).click();
+  await me.getByText('From your phone’s Photos or Files').waitFor();
+});
+
+test('a laptop: menu on top, files dropped on the page, work beside the buttons, asks before leaving', async () => {
+  const id = await give({ p_title: 'Season photos' });
+  const me = await phone(AZIZA, '/tasks', LAPTOP);
+  await me.getByText('Notifications are off on this computer.').waitFor();
+  const menu = me.getByRole('navigation', { name: 'Main' });
+  assert.equal(await menu.count(), 1);
+  assert.ok((await menu.boundingBox()).y < 60);
+  await menu.getByRole('link', { name: 'Archive' }).click();
+  await heading(me, 'Archive');
+  await me.goto(`${SITE}/tasks/${id}/submit`); await settle(me);
+  await me.getByText('Or drag them onto this page').waitFor();
+  const drag = (types, files) => me.evaluate(([types, files]) => {
+    const dt = new DataTransfer();
+    for (const [name, type] of files) dt.items.add(new File([new Uint8Array(900)], name, { type }));
+    return types.map((t) => { const e = new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }); document.querySelector('header').dispatchEvent(e); return e.defaultPrevented; });
+  }, [types, files]);
+  assert.deepEqual(await drag(['dragover'], [['a.png', 'image/png']]), [true]);
+  await me.getByText('Drop to add').waitFor();
+  assert.deepEqual(await drag(['drop'], [['a.png', 'image/png'], ['notes.pdf', 'application/pdf'], ['b.mov', 'video/quicktime']]), [true]);
+  await me.getByText('Only videos and photos can be sent.').waitFor();
+  await saved(me, 2);
+  await choose(me, photo('one.png'), photo('two.png'), photo('three.png')); await saved(me, 5);
+  await shot(me, 'media-laptop-submit');
+  const send = await me.getByRole('button', { name: 'Send for review' }).boundingBox();
+  assert.ok(send.y + send.height <= 700, 'the main button never goes below the screen');
+  await me.getByRole('button', { name: 'Send for review' }).click();
+  await me.getByText('Sent for review').first().waitFor();
+
+  const head = await phone(HEAD, `/tasks/${id}`, LAPTOP);
+  const ok = await head.getByRole('button', { name: 'Approve' }).boundingBox();
+  const file = await head.getByRole('button', { name: 'Download' }).first().boundingBox();
+  assert.ok(ok.x > file.x + 400 && ok.y + ok.height <= 700, 'Approve is beside the files, without scrolling');
+  await head.getByLabel('Caption (optional)').fill('Not saved yet');
+  await shot(head, 'media-laptop-review');
+  await head.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Archive' }).click();
+  await head.getByRole('heading', { name: 'Unsaved changes' }).waitFor();
+  await head.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await head.getByLabel('Caption (optional)').inputValue(), 'Not saved yet');
+  // A window made narrow keeps what was typed.
+  await head.setViewportSize({ width: 800, height: 700 });
+  assert.equal(await head.getByLabel('Caption (optional)').inputValue(), 'Not saved yet');
+  await head.setViewportSize(LAPTOP.viewport);
+  await head.getByRole('button', { name: 'Ask for changes' }).click();
+  await head.getByLabel('What should change?').fill('Brighter.');
+  await head.getByRole('button', { name: 'Send changes' }).click();
+  await head.getByText('Sent back').first().waitFor();
+  assert.equal(sql(`SELECT status || caption FROM media_tasks WHERE id = '${id}'`), 'changesNot saved yet');
+  assert.deepEqual([me.problems, head.problems], [[], []]);
+});
+
 test('an iPhone in Safari gets the Home Screen steps', async () => {
   const me = await phone(AZIZA, '/tasks', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
   await me.getByText('Notifications are off on this phone.').click();

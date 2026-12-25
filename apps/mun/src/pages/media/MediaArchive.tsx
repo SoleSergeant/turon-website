@@ -28,11 +28,11 @@ export default function MediaArchive() {
               </div>
             </div>
             {shown.length === 0 ? <p className={ui.muted}>Nothing matches that search.</p> : (
-              <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3">
+              <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
                 {shown.map(t => (
                   <li key={t.id}>
                     <Link to={`/tasks/${t.id}`} className={`flex flex-col gap-1.5 rounded-[10px] text-[15px] leading-snug ${teamFocus}`}>
-                      <Tile task={t} src={thumbs[firstFile(t) ?? '']} large className="h-[190px] w-full" />
+                      <Tile task={t} src={thumbs[firstFile(t) ?? '']} large className="h-[190px] w-full lg:h-[230px]" />
                       <strong className="break-words">{t.title}</strong>
                       <span className="text-sm text-[#42557E]">{latest(t)?.made_by} · {PROJECTS[t.project].name}</span>
                     </Link>

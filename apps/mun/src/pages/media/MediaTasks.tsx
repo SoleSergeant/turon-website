@@ -23,7 +23,7 @@ export default function MediaTasks() {
         <Note>{drive.data.state === 'full' ? 'Google Drive is full' : 'Google Drive isn’t connected'}, so nobody can submit work. <Link to="/tasks/drive" className="font-semibold text-[#013399] underline underline-offset-2">Open Google Drive settings</Link></Note>
       )}
       <NotificationSetup compact />
-      {manager && <Link to="/tasks/new" className={`${ui.primary} w-full`}>New task</Link>}
+      {manager && <Link to="/tasks/new" className={`${ui.primary} w-full lg:w-auto lg:self-start`}>New task</Link>}
       <Loaded q={q}>
         {groups.map(g => (
           <Section key={g.title} title={g.title}>

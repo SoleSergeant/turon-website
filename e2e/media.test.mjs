@@ -252,6 +252,8 @@ test('phones: only people on the list, only while they are on it', async () => {
   no(await save(outsider, 'x'));
   no(await save(anon(), 'x'));
   no(await save(aziza, 'x', 'https://evil.example/x'), null, 'only push services');
+  ok(await save(head, 'helium', 'https://push.helium.computer/wpush/v2/a')); // Helium has its own push server
+  ok(await head.rpc('media_delete_device', { p_endpoint: 'https://push.helium.computer/wpush/v2/a' }));
   ok(await save(aziza, 'aziza')); ok(await save(timur, 'timur')); ok(await save(owner, 'owner'));
   assert.equal((await aziza.from('media_devices').select('endpoint')).data.length, 1);
   assert.ok((await aziza.from('media_devices').select('auth')).error);

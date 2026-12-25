@@ -13,7 +13,7 @@ const now = (t: PaperTeam | null, week: number) => taskNow({ team: t, week, is_c
 
 test('eight weeks, and the database knows the same parts', () => {
   assert.equal(WEEKS.length, 8);
-  const sql = readFileSync(new URL('../supabase/migrations/096_research_school_weeks.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/migrations/097_research_school_weeks.sql', import.meta.url), 'utf8');
   const lists = [...sql.matchAll(/IN \(('question'[^)]*)\)/g)].map(m => m[1].replace(/'/g, '').split(','));
   assert.equal(lists.length, 2);
   for (const l of lists) assert.deepEqual(l, PARTS.map(p => p.id));

@@ -1,8 +1,9 @@
+import { plainError } from '@/lib/plainError';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isIos } from '@/lib/adminApp';
 import { disableMediaPush, enableMediaPush, mediaPushOn, mediaPushSupported } from '@/lib/mediaPush';
-import { Problem, ui } from './MediaUi';
+import { Problem, touch, ui } from './MediaUi';
 
 const installed = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
@@ -20,13 +21,13 @@ export default function NotificationSetup({ compact }: { compact?: boolean }) {
 
   const change = async (want: boolean) => {
     setBusy(true); setError('');
-    try { if (want) await enableMediaPush(); else await disableMediaPush(); setOn(want); } catch (e) { setError((e as Error).message || 'Something went wrong. Try again.'); }
+    try { if (want) await enableMediaPush(); else await disableMediaPush(); setOn(want); } catch (e) { setError(plainError((e as Error).message || '') || 'Something went wrong. Try again.'); }
     setBusy(false);
   };
 
   if (compact) {
     if (!(steps || (can && on === false))) return null;
-    return <Link to="/tasks/alerts" className="rounded-xl bg-[#FFF1D2] px-3.5 py-3 text-[15px] leading-relaxed"><strong>Notifications are off on this phone.</strong> <span className="text-[#013399] underline underline-offset-2">Turn them on</span></Link>;
+    return <Link to="/tasks/alerts" className="rounded-xl bg-[#FFF1D2] px-3.5 py-3 text-[15px] leading-relaxed"><strong>Notifications are off on this {touch() ? 'phone' : 'computer'}.</strong> <span className="text-[#013399] underline underline-offset-2">Turn them on</span></Link>;
   }
   return (
     <section className="rounded-2xl border border-[#D5DEEE] bg-white p-5">

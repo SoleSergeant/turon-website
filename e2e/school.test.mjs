@@ -1,4 +1,4 @@
-// The Research School's weeks, database level (migration 096): who reads and writes what.
+// The Research School's weeks, database level (migration 097): who reads and writes what.
 // Run: node --test e2e/school.test.mjs
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';

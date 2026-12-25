@@ -108,6 +108,10 @@
   html, body {
     @apply overflow-x-hidden;
   }
+  /* With "hidden" on both, nothing can stick to the screen; media tasks keep their buttons at the bottom. */
+  body:has(.media-page) {
+    overflow-x: clip;
+  }
 
   /* Page transition container to ensure no white gaps */
   .page-transition-container {

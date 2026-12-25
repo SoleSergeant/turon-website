@@ -52,12 +52,12 @@ export default function MediaPeople() {
   );
 
   return (
-    <MediaPage title="Media team" sub="Who gets tasks and who gives them">
+    <MediaPage narrow title="Media team" sub="Who gets tasks and who gives them">
       {owner && <Link to="/tasks/drive" className={`${ui.text} self-start`}>Google Drive settings</Link>}
       {driveNote && (driveNote === 'retry'
         ? <div><Problem>Google Drive didn’t answer, so access to the folder isn’t updated.</Problem><button type="button" className={ui.text} onClick={share}>Update access again</button></div>
         : <p className="rounded-xl bg-[#FFF1D2] px-3.5 py-3 text-[15px] leading-relaxed">{driveNote}</p>)}
-      {form ?? <button type="button" onClick={() => { setError(''); setDraft({ id: null, name: '', email: '', level: 'member' }); }} className={`${ui.primary} w-full`}>Add a person</button>}
+      {form ?? <button type="button" onClick={() => { setError(''); setDraft({ id: null, name: '', email: '', level: 'member' }); }} className={`${ui.primary} w-full lg:w-auto lg:self-start`}>Add a person</button>}
       {!draft && error && <Problem>{error}</Problem>}
       <Loaded q={q}>
         {q.data?.length === 0 ? <p className={ui.muted}>Nobody is on the list yet.</p> : (

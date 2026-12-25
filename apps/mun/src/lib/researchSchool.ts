@@ -22,7 +22,7 @@ export const LAST_WEEK = 8;
 export const MAY_MISS = 1;
 
 export interface PartInfo { id: PartId; title: string; week: number; /** one student leads it */ led: boolean; ask: string; goes: string; example?: string }
-/** In the order of the finished paper, after the question. The database repeats the ids (096). */
+/** In the order of the finished paper, after the question. The database repeats the ids (097). */
 export const PARTS: PartInfo[] = [
   { id: 'question', title: 'Question', week: 1, led: false, ask: 'One question your team can answer with the shared survey. It becomes the title of your paper.', goes: 'One sentence that ends with a question mark. Specific enough to answer with numbers.', example: 'Do students who sleep less use their phones more?' },
   { id: 'abstract', title: 'Abstract', week: 5, led: false, ask: 'The whole study in about 100 words: the question, how you answered it, what you found.', goes: 'Write it last. Someone who reads only this should know your answer.' },

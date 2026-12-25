@@ -1,4 +1,4 @@
-/** Turon Research calls (migrations 095, 096): a student's place, a parent's permission, people who want to help, the School's weeks. */
+/** Turon Research calls (migrations 095, 097): a student's place, a parent's permission, people who want to help, the School's weeks. */
 import { supabase } from '@/integrations/supabase/client';
 import { ProgramError } from '@/lib/program';
 import type { ResearchPlace } from '@/lib/researchForm';
@@ -53,7 +53,7 @@ export const roundDetails = async (roundId: string) =>
 export const saveRoundDetails = async (roundId: string, d: RoundDetails) =>
   check(await db.from('research_rounds').upsert({ round_id: roundId, ...d, updated_at: new Date().toISOString() }));
 
-// ── The School's weeks (migration 096) ─────────────────────────────────
+// ── The School's weeks (migration 097) ─────────────────────────────────
 export const mySchool = async () => check<School | null>(await db.rpc('my_research_school'));
 export const savePart = async (p: { part: PartId; body: string; images: string[]; version: number; send: boolean }) =>
   check<School>(await db.rpc('research_save_part', { p_part: p.part, p_body: p.body, p_images: p.images, p_version: p.version, p_send: p.send }));
