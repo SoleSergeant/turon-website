@@ -90,7 +90,7 @@ test('a student fills in four steps, then signs up on the last one and sends', a
   await page.getByText('Step 1 of 4: About you').waitFor();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByText('Write your name.').waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'name');
+  await page.waitForFunction(() => document.activeElement?.id === 'name');
   await page.getByLabel('Your full name').fill('Sabina Student');
   await page.getByLabel('Grade').selectOption('Finished school');
   await page.getByRole('heading', { name: 'The School is for grades 8–11' }).waitFor();
