@@ -78,6 +78,7 @@ export const sharePages = {
     page('/help', 'help', 'Help out · Turon Research', 'Mentor a student, lead a small group or review papers for Turon Research.'),
     page('/apply', 'apply', 'Apply · Turon Research', 'Apply to the Turon Research School. It is free, for grades 8–11, and takes about 10 minutes.', art(['Apply to', 'Turon Research'], 'Free, for grades 8–11')),
     page('/me', 'me', 'My paper · Turon Research', 'See your Turon Research application and what to do next.'),
+    page('/group', 'group', 'My group · Turon Research', 'For group leaders of the Turon Research School: papers to read, attendance and teams.'),
     page('/parent', 'parent', 'Parent permission · Turon Research', 'Ota-ona ruxsati. A parent’s permission for the Turon Research School.'),
   ],
   admin: [

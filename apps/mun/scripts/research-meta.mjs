@@ -1,6 +1,6 @@
 // Runs after `vite build`: writes dist/research-app/index.html, a copy of the
 // app page whose tags describe Turon Research, not TuronMUN. share-cards.mjs
-// makes one per app page from it (apply, me, help, parent); middleware.js serves
+// makes one per app page from it (apply, me, group, help, parent); middleware.js serves
 // them on research.turon.one and under /research/ on previews.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 

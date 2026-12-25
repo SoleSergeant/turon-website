@@ -50,13 +50,13 @@ const APP_HOST = /^(team|admin|chair)\.turon\.one$/i;
 // research.turon.one paths served by the React app (with the MUN app's headers, see vercel.json):
 // the apply form and the pages a sign-in link comes back to. /assets/ holds the app's hashed
 // files (the static site's own files are under /research/assets/).
-const RESEARCH_APP = /^\/((?:apply|me|help|parent)(\/.*)?|auth\/callback|reset-password-change)$/;
+const RESEARCH_APP = /^\/((?:apply|me|help|parent|group)(\/.*)?|auth\/callback|reset-password-change)$/;
 // The same app pages under /research/ on other hosts: the apply form on previews, and the
 // admin pages for Turon Research (admin.turon.one/research/applications). Without this the
 // /research/* rewrite in vercel.json would send them to the static site's 404 page.
-const RESEARCH_APP_PATH = /^\/research\/(?:(apply|me|help|parent)(?:\/.*)?|applications|helpers|round)\/?$/;
+const RESEARCH_APP_PATH = /^\/research\/(?:(apply|me|help|parent|group)(?:\/.*)?|applications|helpers|groups|weeks|round)\/?$/;
 // Each app page has its own copy of the app's HTML, for its title and link preview (share-cards.mjs).
-const researchAppPage = (page) => `/research-app/${['me', 'help', 'parent'].includes(page) ? page : 'index'}.html`;
+const researchAppPage = (page) => `/research-app/${['me', 'help', 'parent', 'group'].includes(page) ? page : 'index'}.html`;
 // The static pages (scripts/research-pages.mjs): /about is the file about.html.
 const RESEARCH_PAGE = /^\/(about|claims|papers|parents)(\/?)$/;
 

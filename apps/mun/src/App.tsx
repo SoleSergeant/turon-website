@@ -132,6 +132,12 @@ const ResearchApply = lazy(() => import("./pages/research/ResearchApply"));
 const ResearchMe = lazy(() => import("./pages/research/ResearchMe"));
 const ResearchParent = lazy(() => import("./pages/research/ResearchParent"));
 const ResearchHelp = lazy(() => import("./pages/research/ResearchHelp"));
+const ResearchWrite = lazy(() => import("./pages/research/ResearchWrite"));
+const ResearchFiles = lazy(() => import("./pages/research/ResearchFiles"));
+const ResearchPrint = lazy(() => import("./pages/research/ResearchPrint"));
+const ResearchGroup = lazy(() => import("./pages/research/ResearchGroup"));
+const ResearchGroups = lazy(() => import("./pages/admin/ResearchGroups"));
+const ResearchWeeks = lazy(() => import("./pages/admin/ResearchWeeks"));
 const ResearchHelpers = lazy(() => import("./pages/admin/ResearchHelpers"));
 
 const ChairLogin = lazy(() => import("./pages/chair/ChairLogin"));
@@ -361,6 +367,8 @@ const App = () => {
           <Route path="/launch" element={owner(<SiteContent only="launch" />)} />
           <Route path="/research/applications" element={gate('research', ['lead', 'reviewer'], <ProgramApplications project="research" />)} />
           <Route path="/research/helpers" element={gate('research', ['lead'], <ResearchHelpers />)} />
+          <Route path="/research/groups" element={gate('research', ['lead'], <ResearchGroups />)} />
+          <Route path="/research/weeks" element={gate('research', ['lead'], <ResearchWeeks />)} />
           <Route path="/research/round" element={gate('research', ['lead'], <ProgramRoundSettings project="research" />)} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -436,6 +444,10 @@ const App = () => {
         <Routes>
           <Route path="/apply" element={<ResearchApply />} />
           <Route path="/me" element={<ResearchMe />} />
+          <Route path="/me/files" element={<ResearchFiles />} />
+          <Route path="/me/paper" element={<ResearchPrint />} />
+          <Route path="/me/write/:part" element={<ResearchWrite />} />
+          <Route path="/group" element={<ResearchGroup />} />
           <Route path="/parent" element={<ResearchParent />} />
           <Route path="/parent/:code" element={<ResearchParent />} />
           <Route path="/help" element={<ResearchHelp />} />
@@ -511,6 +523,10 @@ const App = () => {
         {/* Turon Research at /research/… on preview addresses (research.turon.one/… on the live site) */}
         <Route path="/research/apply" element={<ResearchApply />} />
         <Route path="/research/me" element={<ResearchMe />} />
+        <Route path="/research/me/files" element={<ResearchFiles />} />
+        <Route path="/research/me/paper" element={<ResearchPrint />} />
+        <Route path="/research/me/write/:part" element={<ResearchWrite />} />
+        <Route path="/research/group" element={<ResearchGroup />} />
         <Route path="/research/parent" element={<ResearchParent />} />
         <Route path="/research/parent/:code" element={<ResearchParent />} />
         <Route path="/research/help" element={<ResearchHelp />} />

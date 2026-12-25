@@ -212,3 +212,17 @@ details{border-top:1px solid var(--rule)}summary{cursor:pointer;padding:13px 0;f
 .link{width:100%;min-height:48px;border:1.5px solid var(--rule);background:#fff;padding:0 12px;font:400 15px var(--sans);max-width:460px}
 .wait{display:flex;justify-content:center;padding:60px 0;color:var(--soft);font:500 16px var(--sans)}
 @media print{body{background:#fff}header.top,.foot,.n{display:none}}
+/* the School's weeks (My paper, My group) */
+.row.tight .p{padding-bottom:0}.row.tight .p .part{padding-bottom:20px}.said{white-space:pre-line;overflow-wrap:anywhere}.reading{font-size:19px;line-height:1.65}
+.weeks{display:flex;align-items:center;gap:4px;margin-top:18px;max-width:420px;font:500 15px var(--sans);color:var(--soft)}.weeks i{flex:1;height:7px;background:var(--rule)}.weeks i.done{background:var(--blue)}.weeks i.at{height:15px;background:#3BC9DB}.weeks span{margin-left:10px;white-space:nowrap}
+.fld.wide{max-width:none}.fld textarea.write{min-height:290px;font-size:19px;line-height:1.65}.fld textarea.write.short,.fld textarea.small-box{min-height:96px}
+.file{position:relative}.file:focus-within{outline:3px solid #3BC9DB;outline-offset:3px}
+.fig{margin:14px 0 0}.fig img{max-width:100%;height:auto;border:1px solid var(--rule);display:block}
+.now blockquote{flex:1 1 100%;margin:0;padding:12px 16px;background:#fff;max-height:240px;overflow:auto}
+.bs.flat{margin:0}.claims li>div:first-child h3{font-size:18px}.claims li .by{margin:0}
+.pickrow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:6px 16px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}.pickrow label small{display:block}
+.pickrow select{min-height:46px;border:1.5px solid var(--soft);border-radius:4px;background:#fff;padding:0 10px;font:400 16px var(--sans);width:100%}
+@media(max-width:480px){.pickrow{grid-template-columns:minmax(0,1fr) 136px}}
+.team h3{margin-top:14px}.told p{color:var(--teal);font-family:var(--hand)}.told b{display:block}
+.whole h2{margin-top:30px}.whole .said{max-width:70ch;line-height:1.65}
+@media print{.noprint{display:none!important}.wrap,.row,.p{display:block;max-width:none;margin:0;padding:0!important}.whole{font-size:12pt}.whole h1{font-size:22pt}.fig{break-inside:avoid}}

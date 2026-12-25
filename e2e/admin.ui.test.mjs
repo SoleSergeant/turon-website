@@ -57,7 +57,7 @@ const LEVELS = [
   ['vibe.lead@test.local', '/vibe/applications', ['Applications', 'Round', 'Check-in', 'People and access']],
   ['vibe.reviewer@test.local', '/vibe/applications', ['Applications']],
   ['vibe.desk@test.local', '/vibe/check-in', ['Check-in']],
-  ['research.lead@test.local', '/research/applications', ['Applications', 'Round', 'People and access']],
+  ['research.lead@test.local', '/research/applications', ['Applications', 'School', 'Round', 'People and access']],
   ['research.reviewer@test.local', '/research/applications', ['Applications']],
 ];
 

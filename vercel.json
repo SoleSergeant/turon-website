@@ -119,7 +119,7 @@
       ]
     },
     {
-      "source": "/((?!(?:(?:apply|me|help|parent)(?:/.*)?|auth/callback|reset-password-change|assets/.+)$).*)",
+      "source": "/((?!(?:(?:apply|me|help|parent|group)(?:/.*)?|auth/callback|reset-password-change|assets/.+)$).*)",
       "has": [
         {
           "type": "host",
@@ -162,7 +162,7 @@
       ]
     },
     {
-      "source": "/((?:apply|me|help|parent)(?:/.*)?|auth/callback|reset-password-change|assets/.+)",
+      "source": "/((?:apply|me|help|parent|group)(?:/.*)?|auth/callback|reset-password-change|assets/.+)",
       "has": [
         {
           "type": "host",
@@ -197,7 +197,7 @@
       ]
     },
     {
-      "source": "/(|index\\.html|404\\.html|privacy|privacy\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|me|help|parent|applications|helpers|round)(?:/|$)).*)",
+      "source": "/(|index\\.html|404\\.html|privacy|privacy\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|me|help|parent|group|applications|helpers|groups|weeks|round)(?:/|$)).*)",
       "has": [
         {
           "type": "host",
@@ -279,7 +279,7 @@
       ]
     },
     {
-      "source": "/((?!(?:index\\.html|404\\.html|privacy|privacy\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|me|help|parent|applications|helpers|round)(?:/|$)).*)$).+)",
+      "source": "/((?!(?:index\\.html|404\\.html|privacy|privacy\\.html|robots\\.txt|sitemap\\.xml|\\.well-known/security\\.txt|assets/app\\.js|assets/styles\\.css|assets/favicon\\.svg|assets/apple-touch-icon\\.png|research/(?!(?:apply|me|help|parent|group|applications|helpers|groups|weeks|round)(?:/|$)).*)$).+)",
       "headers": [
         {
           "key": "X-Frame-Options",
@@ -387,7 +387,7 @@
       ]
     },
     {
-      "source": "/((?:apply|me|help|parent)(?:/.*)?|auth/callback|reset-password-change)",
+      "source": "/((?:apply|me|help|parent|group)(?:/.*)?|auth/callback|reset-password-change)",
       "has": [
         {
           "type": "host",

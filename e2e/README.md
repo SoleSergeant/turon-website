@@ -43,6 +43,8 @@ Each test file starts from an empty database (`resetDb()`), so they can run in a
 | `vibe.ui.test.mjs` | Vibe Turon in the browser, coming soon → next year's round |
 | `research.test.mjs` | Turon Research in the database: the accepted student's checklist, a parent's permission by code, offers to help, who reads what |
 | `research.ui.test.mjs` | Turon Research pages, dates on the front page, the four-step form with sign-in last, edit, accept, parent's permission, helpers, withdraw |
+| `school.test.mjs` | The Research School's weeks in the database: who writes, comments, marks attendance, moves students, opens pictures |
+| `school.ui.test.mjs` | A team writes on a phone, saving through a lost connection, two people in one part, the group leader's page, Admin → School |
 | `mun.ui.test.mjs` | TuronMUN: form closed → open → register → accept → paid → seat → chair → check-in → new season → history |
 | `debate.ui.test.mjs` | Turon Debate: registration closed/open → register → accept → check-in → judge scores → rankings → history |
 | `admin.ui.test.mjs` | Admin redesign: every level's landing page and menu (each entry opens), Today counts vs the database, the Telegram alert rule, the project dropdown, "View as" (read-only: a decision is not saved), counts updating after a real decision, phone and dark theme |

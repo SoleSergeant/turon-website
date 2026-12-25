@@ -53,6 +53,8 @@ const cases = [
   ['research.turon.one', '/me', 200, '/research-app/me.html', 'app', false],
   ['research.turon.one', '/help', 200, '/research-app/help.html', 'app', false],
   ['research.turon.one', '/parent/abc123', 200, '/research-app/parent.html', 'app', false],
+  ['research.turon.one', '/me/write/methods', 200, '/research-app/me.html', 'app', false],
+  ['research.turon.one', '/group', 200, '/research-app/group.html', 'app', false],
   ['research.turon.one', '/auth/callback', 200, '/research-app/index.html', 'app', false],
   // team.turon.one: the React app (team page, /apply, /admin)
   ['team.turon.one', '/', 200, '/team-app/index.html', 'app', false],
@@ -174,6 +176,7 @@ const sealedCases = [
   ['', 'research.turon.one', '/apply', 200, '/hub/soon.html'],
   ['', 'research.turon.one', '/about', 200, '/hub/soon.html'],
   ['', 'research.turon.one', '/parent/abc123', 200, '/hub/soon.html'],
+  ['', 'research.turon.one', '/group', 200, '/hub/soon.html'],
   ['', 'research.turon.one', '/research/round.json', 200, '/hub/soon.html'],
   ['', 'mun.turon.one', '/research/me', 200, '/hub/soon.html'],
   ['vibe', 'research.turon.one', '/research/assets/research.css', 200, '/hub/soon.html'],
@@ -205,7 +208,7 @@ for (const [launched, host, path, status, where] of sealedCases) {
 
 test('personal Research pages are not indexed; the public ones are', async () => {
   const noindex = async path => /name="robots" content="noindex"/.test(readFileSync((await resolve('research.turon.one', path)).file, 'utf8'));
-  for (const path of ['/me', '/parent/abc123']) assert.equal(await noindex(path), true, path);
+  for (const path of ['/me', '/me/files', '/group', '/parent/abc123']) assert.equal(await noindex(path), true, path);
   for (const path of ['/', '/about', '/claims', '/help', '/apply']) assert.equal(await noindex(path), false, path);
 });
 

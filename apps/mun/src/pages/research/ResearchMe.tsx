@@ -1,22 +1,26 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import ProgramSignIn from '@/components/program/ProgramSignIn';
 import { useAuth } from '@/hooks/useAuth';
 import { errorMessage, fetchCurrentRound, fetchMyApplications, leaveTeam, type MyApplication, type ProgramRound } from '@/lib/program';
 import { matchAnswers, roundState } from '@/lib/programRules';
-import { myResearchPlace, researchStep } from '@/lib/research';
+import { myGroups, myResearchPlace, mySchool, researchStep } from '@/lib/research';
+import { sessionOf, sessionTime, type School } from '@/lib/researchSchool';
 import { thingsToDo, type ResearchPlace } from '@/lib/researchForm';
 import { tashkentDateTime } from '@/lib/tashkentTime';
 import { Failed, Loading, MAIL, Note, Now, PAPER_THEME, Paper, Row, Tg } from './Paper';
 import { NotOpen } from './ResearchApply';
+import { SchoolHome } from './SchoolHome';
+import { useInside } from './useSchool';
 import { useResearchPaths } from './paths';
 
-interface Data { round: ProgramRound | null; app: MyApplication | null; place: ResearchPlace | null }
+interface Data { round: ProgramRound | null; app: MyApplication | null; place: ResearchPlace | null; school: School | null; leads: boolean }
 
-/** research.turon.one/me: "My paper". For now what follows an application; the School's weeks come here next. */
+/** research.turon.one/me: "My paper". What follows an application, then the team's paper through the School's eight weeks. */
 export default function ResearchMe() {
   const { user, loading: authLoading, logout } = useAuth();
-  const { me } = useResearchPaths();
+  const { me, group, print } = useResearchPaths();
+  const inside = useInside();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id;
@@ -28,12 +32,20 @@ export default function ResearchMe() {
       // The last result stays here until the next round opens.
       const app = apps.find(a => a.is_current) ?? (roundState(round) === 'open' ? null : apps[0] ?? null);
       const place = app?.status === 'accepted' && app.is_current ? await myResearchPlace() : null;
-      setData({ round, app, place });
+      const accepted = apps.some(a => a.status === 'accepted');
+      const [school, groups] = await Promise.all([accepted ? mySchool() : null, myGroups()]);
+      setData({ round, app, place, school, leads: groups.some(g => g.mine) });
     } catch (err) { setError(errorMessage(err)); }
   }, []);
   useEffect(() => { if (userId) void load(); else setData(null); }, [userId, load]);
 
-  const account = user && <Note q="Not you?">You’re signed in as {user.email}. <button type="button" className="t" onClick={() => void logout()}>Sign out</button></Note>;
+  // The School's own page from week 1 on; afterwards it stays, to read, until the next application is sent.
+  const inSchool = !!(data?.app && data.app.status === 'accepted' && data.school && (data.place ? data.school.week >= 1 : data.school.team));
+  const account = user && <>
+    {data?.leads && <Note q="You lead a group"><Link className="t" to={group}>Open my group</Link></Note>}
+    {!inSchool && data?.school?.team && !data.school.is_current && <Note q="Your paper from last time"><Link className="t" to={print}>Open it</Link></Note>}
+    <Note q="Not you?">You’re signed in as {user.email}. <button type="button" className="t" onClick={() => void logout()}>Sign out</button></Note>
+  </>;
   let body: React.ReactNode;
   if (authLoading) body = <Loading />;
   else if (!user) body = (
@@ -44,10 +56,16 @@ export default function ResearchMe() {
   );
   else if (error) body = <Failed message={error} retry={load} />;
   else if (!data) body = <Loading />;
+  // One sign-in opens the right page: a group leader without an application gets their group.
+  else if (!data.app && data.leads) return <Navigate to={group} replace />;
   else if (!data.app) body = roundState(data.round) === 'open' ? <NotApplied round={data.round!} account={account} /> : <NotOpen round={data.round} />;
-  else body = <Status app={data.app} round={data.round} place={data.place} account={account} reload={load} setPlace={place => setData({ ...data, place })} />;
+  else if (inSchool) body = (
+    <SchoolHome school={data.school!} account={account}
+      todo={data.place && thingsToDo(data.place).length > 0 ? <Checklist place={data.place} setPlace={place => setData({ ...data, place })} left /> : null} />
+  );
+  else body = <Status app={data.app} round={data.round} place={data.place} school={data.school} account={account} reload={load} setPlace={place => setData({ ...data, place })} />;
 
-  return <Paper title="My paper" signedIn={!!user} current="me" noindex>{body}</Paper>;
+  return <Paper title="My paper" signedIn={!!user} current="me" noindex inside={inSchool ? inside : undefined}>{body}</Paper>;
 }
 
 const NotApplied = ({ round, account }: { round: ProgramRound; account: React.ReactNode }) => {
@@ -62,8 +80,8 @@ const NotApplied = ({ round, account }: { round: ProgramRound; account: React.Re
   );
 };
 
-function Status({ app, round, place, account, reload, setPlace }: {
-  app: MyApplication; round: ProgramRound | null; place: ResearchPlace | null; account: React.ReactNode; reload: () => Promise<void>; setPlace: (p: ResearchPlace) => void;
+function Status({ app, round, place, school, account, reload, setPlace }: {
+  app: MyApplication; round: ProgramRound | null; place: ResearchPlace | null; school: School | null; account: React.ReactNode; reload: () => Promise<void>; setPlace: (p: ResearchPlace) => void;
 }) {
   const { apply, at } = useResearchPaths();
   const me = app.members.find(m => m.is_me);
@@ -86,7 +104,7 @@ function Status({ app, round, place, account, reload, setPlace }: {
   );
 
   if (app.status === 'accepted') {
-    if (place) return <Accepted place={place} setPlace={setPlace} account={account} sent={sent} />;
+    if (place) return <Accepted place={place} school={school} setPlace={setPlace} account={account} sent={sent} />;
     return <Row margin={account}><h1 className="sm">You had a place in {app.round_name ?? 'an earlier School'}</h1><p className="lead top14">Nothing to do now. We’ll post what comes next on Telegram.</p>{sent}</Row>;
   }
   if (app.status === 'waitlisted') return (
@@ -131,12 +149,30 @@ function Status({ app, round, place, account, reload, setPlace }: {
 
 const Tick = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>;
 
-function Accepted({ place, setPlace, account, sent }: { place: ResearchPlace; setPlace: (p: ResearchPlace) => void; account: React.ReactNode; sent: React.ReactNode }) {
+function Accepted({ place, school, setPlace, account, sent }: { place: ResearchPlace; school: School | null; setPlace: (p: ResearchPlace) => void; account: React.ReactNode; sent: React.ReactNode }) {
+  const todo = thingsToDo(place);
+  const first = school ? sessionOf(school.sessions, 1) : null;
+  const when = first?.starts_at ? `Week 1 is in Fergana on ${sessionTime(first.starts_at)}${first.place ? `, ${first.place}` : ''}.` : null;
+  return (
+    <Row margin={<><Note q="Can’t come to Fergana?">Tell us early. We’ll look for a way together. <a className="t" href={`mailto:${MAIL}`}>Write to us</a></Note>{account}</>}>
+      <h1 className="sm">You have a place</h1>
+      <div aria-live="polite">
+        {todo.length > 0
+          ? <Now title={`${todo.length} ${todo.length === 1 ? 'thing' : 'things'} to do before week 1`} text={<>{place.confirm_by ? `It takes a few minutes. Please finish by ${tashkentDateTime(place.confirm_by)}, or we may offer the place to someone who is waiting.` : 'It takes a few minutes.'}{when && <><br />{when}</>}</>} />
+          : <Now title="You’re ready" text={when ?? (place.group_url ? 'Week 1 is in Fergana. We’ll send the address and the time to the group.' : 'Week 1 is in Fergana. The link to your group will appear here.')} />}
+      </div>
+      <Checklist place={place} setPlace={setPlace} />
+      {sent}
+    </Row>
+  );
+}
+
+/** I commit, a parent's permission, the Telegram group. `left`: only what is still to do. */
+function Checklist({ place, setPlace, left }: { place: ResearchPlace; setPlace: (p: ResearchPlace) => void; left?: boolean }) {
   const { at } = useResearchPaths();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const todo = thingsToDo(place);
   const link = `${window.location.origin}${at(`parent/${place.parent_code}`)}`;
   const step = async (s: Parameters<typeof researchStep>[0]) => {
     setBusy(true); setProblem(null);
@@ -146,19 +182,13 @@ function Accepted({ place, setPlace, account, sent }: { place: ResearchPlace; se
   // Blocked clipboard (some in-app browsers): the link itself is on the page to copy by hand.
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setCopied(false); document.querySelector<HTMLInputElement>('#parent-link')?.select(); } };
   const li = (done: boolean, title: string, text: React.ReactNode, actions?: React.ReactNode) => (
-    <li><span className={`box${done ? ' y' : ''}`}>{done && <Tick />}</span><div><h3>{title}{done && <span className="vh"> (done)</span>}</h3><p>{text}</p>{actions}</div></li>
+    left && done ? null : <li><span className={`box${done ? ' y' : ''}`}>{done && <Tick />}</span><div><h3>{title}{done && <span className="vh"> (done)</span>}</h3><p>{text}</p>{actions}</div></li>
   );
   const parentDone = !!(place.adult_at || place.parent_agreed_at);
 
   return (
-    <Row margin={<><Note q="Can’t come to Fergana?">Tell us early. We’ll look for a way together. <a className="t" href={`mailto:${MAIL}`}>Write to us</a></Note>{account}</>}>
-      <h1 className="sm">You have a place</h1>
-      <div aria-live="polite">
-        {todo.length > 0
-          ? <Now title={`${todo.length} ${todo.length === 1 ? 'thing' : 'things'} to do before week 1`} text={place.confirm_by ? `It takes a few minutes. Please finish by ${tashkentDateTime(place.confirm_by)}, or we may offer the place to someone who is waiting.` : 'It takes a few minutes.'} />
-          : <Now title="You’re ready" text={place.group_url ? 'Week 1 is in Fergana. We’ll send the address and the time to the group.' : 'Week 1 is in Fergana. The link to your group will appear here.'} />}
-        {problem && <p className="err" role="alert">{problem}</p>}
-      </div>
+    <>
+      {problem && <p className="err" role="alert">{problem}</p>}
       <ul className="todo">
         {li(!!place.committed_at, 'Say you’re in', 'One weekend session a week for 8 weeks. You can miss one and still get the certificate.',
           !place.committed_at && <div className="bs"><button type="button" className="b" disabled={busy} onClick={() => void step('commit')}>I commit</button></div>)}
@@ -179,7 +209,6 @@ function Accepted({ place, setPlace, account, sent }: { place: ResearchPlace; se
           place.group_url ? 'Your workshop group on Telegram, with your group leader and a Turon coordinator.' : 'The link to your Telegram group will appear here before week 1.',
           place.group_url && <div className="bs"><Tg className={place.group_opened_at ? 't' : 'b'} href={place.group_url} onClick={() => { if (!place.group_opened_at) void step('group'); }}>{place.group_opened_at ? 'Open the group' : 'Join on Telegram'}</Tg></div>)}
       </ul>
-      {sent}
-    </Row>
+    </>
   );
 }

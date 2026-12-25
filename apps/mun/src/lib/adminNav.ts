@@ -147,6 +147,10 @@ export const PROJECTS: NavProject[] = [
         { path: '/research/applications', label: 'Applications', ...research('lead', 'reviewer') },
         { path: '/research/helpers', label: 'Helpers', ...research('lead') },
       ] },
+      { id: 'rschool', label: 'School', icon: 'scroll', tabs: [
+        { path: '/research/groups', label: 'Groups', ...research('lead') },
+        { path: '/research/weeks', label: 'Weeks and files', ...research('lead') },
+      ] },
       { id: 'rround', label: 'Round', icon: 'calendar', tabs: [
         { path: '/research/round', label: 'Round', ...research('lead') },
       ] },

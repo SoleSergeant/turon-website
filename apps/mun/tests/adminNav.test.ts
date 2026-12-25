@@ -14,7 +14,7 @@ test('every page sits in the menu, nothing lost', () => {
   for (const p of ['/dashboard', '/analytics', '/delegates', '/chairs', '/volunteers', '/forms', '/committees', '/allocation',
     '/schedule', '/resources', '/check-in', '/awards', '/certificates', '/messages', '/debate', '/debate-day', '/judging',
     '/content', '/accounts', '/seasons', '/activity', '/debate-home', '/debate-site', '/telegram', '/debate-check-in',
-    '/vibe/applications', '/vibe/round', '/vibe/check-in', '/vibe-site', '/research/applications', '/research/round']) {
+    '/vibe/applications', '/vibe/round', '/vibe/check-in', '/vibe-site', '/research/applications', '/research/round', '/research/groups', '/research/weeks']) {
     assert.ok(all.includes(p), p);
   }
   assert.deepEqual(PROJECTS.map(p => p.label), ['TuronMUN', 'Turon Debate', 'Vibe Turon', 'Turon Research']);

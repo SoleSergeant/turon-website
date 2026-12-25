@@ -1,7 +1,7 @@
 /** The frame of Turon Research's app pages, the same as the static ones (scripts/research-pages.mjs). */
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { HUB_URL } from '@/lib/domains';
 import type { ApplyTheme } from '@/components/program/theme';
 import { useResearchPaths } from './paths';
@@ -17,10 +17,14 @@ const Mark = () => (
   </svg>
 );
 
-export function Paper({ title, signedIn, current, noindex, children }: {
+export type Inside = { path: string; label: string }[];
+export function Paper({ title, signedIn, current, noindex, inside, children }: {
   title: string; signedIn?: boolean; current?: 'help' | 'me'; noindex?: boolean; children: React.ReactNode;
+  /** The menu of someone who is in the School; the public pages stay in the footer. */
+  inside?: Inside;
 }) {
   const { at, home, help, me } = useResearchPaths();
+  const { pathname } = useLocation();
   const logo = <a className="logo" href={home} aria-label="Turon Research, home"><Mark /><span>turon <b>research</b></span></a>;
   return (
     <div className="wrap">
@@ -34,16 +38,18 @@ export function Paper({ title, signedIn, current, noindex, children }: {
       <header className="top">
         {logo}
         <nav className="main" aria-label="Main">
-          <a href={at('about')}>About</a><a href={at('claims')}>Claims</a><a href={at('papers')}>Papers</a>
-          <Link to={help} aria-current={current === 'help' ? 'page' : undefined}>Help out</Link>
-          <Link to={me} className="me" aria-current={current === 'me' ? 'page' : undefined}>{signedIn ? 'My paper' : 'Sign in'}</Link>
+          {inside ? inside.map(x => <Link key={x.path} to={x.path} aria-current={pathname.replace(/\/$/, '') === x.path ? 'page' : undefined}>{x.label}</Link>) : <>
+            <a href={at('about')}>About</a><a href={at('claims')}>Claims</a><a href={at('papers')}>Papers</a>
+            <Link to={help} aria-current={current === 'help' ? 'page' : undefined}>Help out</Link>
+            <Link to={me} className="me" aria-current={current === 'me' ? 'page' : undefined}>{signedIn ? 'My paper' : 'Sign in'}</Link>
+          </>}
         </nav>
       </header>
       <main id="content">{children}</main>
       <footer className="foot">
         {logo}<span>Fergana, Uzbekistan</span>
         <div>
-          <a href={at('parents')}>For parents</a>
+          {inside && <a href={at('about')}>About</a>}<a href={at('parents')}>For parents</a>
           <a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Telegram</a>
           <a href="https://www.instagram.com/turon.mun/" target="_blank" rel="noopener noreferrer">Instagram</a>
           <a href={`mailto:${MAIL}`}>{MAIL}</a>
@@ -55,8 +61,8 @@ export function Paper({ title, signedIn, current, noindex, children }: {
 }
 
 /** A sheet with its margin. */
-export const Row = ({ margin, children }: { margin?: React.ReactNode; children: React.ReactNode }) => (
-  <section className="row"><div className="p">{children}</div><div className="n">{margin}</div></section>
+export const Row = ({ margin, tight, children }: { margin?: React.ReactNode; tight?: boolean; children: React.ReactNode }) => (
+  <section className={`row${tight ? ' tight' : ''}`}><div className="p">{children}</div><div className="n">{margin}</div></section>
 );
 /** A handwritten note in the margin. */
 export const Note = ({ q, children }: { q: string; children?: React.ReactNode }) => <p><b>{q}</b>{children}</p>;

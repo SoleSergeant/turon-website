@@ -1,7 +1,8 @@
-/** Turon Research calls (migration 095): a student's place, a parent's permission, people who want to help. */
+/** Turon Research calls (migrations 095, 096): a student's place, a parent's permission, people who want to help, the School's weeks. */
 import { supabase } from '@/integrations/supabase/client';
 import { ProgramError } from '@/lib/program';
 import type { ResearchPlace } from '@/lib/researchForm';
+import type { GroupPage, PartId, School, SchoolFile, SchoolSession } from '@/lib/researchSchool';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -51,3 +52,67 @@ export const roundDetails = async (roundId: string) =>
   check<RoundDetails | null>(await db.from('research_rounds').select('group_url, confirm_by').eq('round_id', roundId).maybeSingle()) ?? { group_url: null, confirm_by: null };
 export const saveRoundDetails = async (roundId: string, d: RoundDetails) =>
   check(await db.from('research_rounds').upsert({ round_id: roundId, ...d, updated_at: new Date().toISOString() }));
+
+// ── The School's weeks (migration 096) ─────────────────────────────────
+export const mySchool = async () => check<School | null>(await db.rpc('my_research_school'));
+export const savePart = async (p: { part: PartId; body: string; images: string[]; version: number; send: boolean }) =>
+  check<School>(await db.rpc('research_save_part', { p_part: p.part, p_body: p.body, p_images: p.images, p_version: p.version, p_send: p.send }));
+
+const pictures = () => supabase.storage.from('research');
+/** Shrinks a picture to a JPEG on white (charts are often transparent PNGs) and adds it to the team's folder. */
+export async function uploadPicture(teamId: string, file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, no) => {
+      const i = new Image();
+      i.onload = () => ok(i); i.onerror = () => no(new ProgramError('This file isn’t a picture we can open. Try a JPEG or PNG.')); i.src = url;
+    });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new ProgramError('This picture couldn’t be read.'))), 'image/jpeg', 0.88));
+    const path = `${teamId}/${crypto.randomUUID()}.jpg`;
+    const { error } = await pictures().upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) throw new ProgramError('The picture didn’t upload. Check your internet and try again.');
+    return path;
+  } finally { URL.revokeObjectURL(url); }
+}
+/** Private pictures open with links that work for an hour. */
+export async function pictureUrls(paths: string[]): Promise<Record<string, string>> {
+  if (!paths.length) return {};
+  const { data } = await pictures().createSignedUrls(paths, 3600);
+  return Object.fromEntries((data ?? []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl]));
+}
+
+export const myGroups = async () => check<{ id: string; name: string; mine: boolean }[]>(await db.rpc('my_research_groups'));
+export const groupPage = async (id: string) => check<GroupPage | null>(await db.rpc('research_group_page', { p_group: id }));
+export const commentPart = async (p: { team: string; part: PartId; body: string; decision: 'comment' | 'done' | 'changes'; version: number }) =>
+  check<GroupPage>(await db.rpc('research_comment', { p_team: p.team, p_part: p.part, p_body: p.body, p_decision: p.decision, p_version: p.version }));
+export const deleteComment = async (id: string) => check(await db.rpc('research_delete_comment', { p_id: id }));
+export const setAttendance = async (student: string, week: number, present: boolean | null) =>
+  check(await db.rpc('research_set_attendance', { p_application: student, p_week: week, p_present: present }));
+export const setPartLead = async (team: string, part: PartId, student: string | null) =>
+  check(await db.rpc('research_set_part_lead', { p_team: team, p_part: part, p_application: student }));
+export const placeStudent = async (student: string, group: string | null, team: number | null) =>
+  check(await db.rpc('research_place_student', { p_application: student, p_group: group, p_team_no: team }));
+
+export interface SchoolGroup { id: string; name: string; leader_name: string | null; leader_email: string | null; group_url: string | null }
+export interface SchoolStudent { id: string; name: string; school: string | null; grade: string | null; region: string | null; group_id: string | null; team_no: number | null; permission: boolean; committed: boolean; missed: number }
+export const schoolAdmin = async (roundId: string) =>
+  check<{ week: number; groups: SchoolGroup[]; students: SchoolStudent[] } | null>(await db.rpc('research_school_admin', { p_round: roundId }));
+export const saveGroup = async (roundId: string, g: Omit<SchoolGroup, 'id'> & { id?: string }) => {
+  const { id, ...row } = g;
+  return check(id ? await db.from('research_groups').update(row).eq('id', id) : await db.from('research_groups').insert({ ...row, round_id: roundId }));
+};
+export const deleteGroup = async (id: string) => check(await db.from('research_groups').delete().eq('id', id));
+
+export const listSessions = async (roundId: string) =>
+  check<SchoolSession[]>(await db.from('research_sessions').select('week, starts_at, place, join_url, recording_url, slides_url').eq('round_id', roundId).order('week'));
+export const saveSessions = async (roundId: string, rows: SchoolSession[]) =>
+  check(await db.from('research_sessions').upsert(rows.map(r => ({ ...r, round_id: roundId }))));
+export const listFiles = async (roundId: string) =>
+  check<{ files: SchoolFile[] } | null>(await db.from('research_rounds').select('files').eq('round_id', roundId).maybeSingle())?.files ?? [];
+export const saveFiles = async (roundId: string, files: SchoolFile[]) =>
+  check(await db.from('research_rounds').upsert({ round_id: roundId, files, updated_at: new Date().toISOString() }));

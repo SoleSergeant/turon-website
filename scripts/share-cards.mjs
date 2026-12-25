@@ -174,10 +174,10 @@ export function buildShareCards(hubDirectories) {
         }
       } else if (key === 'research' && page.path !== '/') {
         // Written in place: static pages in dist/research/, app pages from the app's own HTML.
-        const inApp = ['apply', 'me', 'help', 'parent'].includes(page.slug);
+        const inApp = ['apply', 'me', 'help', 'parent', 'group'].includes(page.slug);
         const path = inApp ? `dist/research-app/${page.slug === 'apply' ? 'index' : page.slug}.html` : `dist/research/${page.slug}.html`;
         let html = inApp ? researchApp : readFileSync(path, 'utf8');
-        if (['me', 'parent'].includes(page.slug)) html = html.replace('</head>', '  <meta name="robots" content="noindex" />\n</head>');
+        if (['me', 'parent', 'group'].includes(page.slug)) html = html.replace('</head>', '  <meta name="robots" content="noindex" />\n</head>');
         writeFileSync(path, headWithCard(html, site, page, canonical, image));
       } else {
         const path = page.path === '/' ? shell : `dist/page-meta/${key}-${page.slug}.html`;
