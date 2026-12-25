@@ -221,7 +221,7 @@ test('Research: individual only, no team name or code, team size stays 1', async
   let r = await rpc('research.lead@test.local', 'update_program_round', { p_round_id: S.research, p_opens_at: iso(-day), p_closes_at: iso(day), p_questions: null, p_team_max: 4 });
   assert.ifError(r.error);
   assert.equal(sql(`SELECT team_max FROM program_rounds WHERE id = '${S.research}'`), '1');
-  r = await rpc('student@test.local', 'apply_to_round', { p_round_id: S.research, p_team_name: 'Team?', p_answers: { topic: 'Soil', why: 'Farming' }, p_profile: prof('Sara Student') });
+  r = await rpc('student@test.local', 'apply_to_round', { p_round_id: S.research, p_team_name: 'Team?', p_answers: { wonder: 'Soil', why: 'Farming', time: 'Yes', net: 'Yes' }, p_profile: prof('Sara Student') });
   assert.ifError(r.error);
   const row = JSON.parse(sql(`SELECT row_to_json(a) FROM program_applications a WHERE id = '${r.data}'`));
   assert.equal(row.team_name, null);

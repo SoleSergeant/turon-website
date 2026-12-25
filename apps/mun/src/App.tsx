@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Outlet, useLocation, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
-import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
+import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { SecretMessage, useSecretMessage } from "@/components/easter-egg/SecretMessage";
@@ -127,8 +127,12 @@ const MediaArchive = lazy(() => import("./pages/media/MediaArchive"));
 const MediaAlerts = lazy(() => import("./pages/media/MediaAlerts"));
 const MediaPeople = lazy(() => import("./pages/media/MediaPeople"));
 const MediaDrive = lazy(() => import("./pages/media/MediaDrive"));
-// Turon Research apply form (research.turon.one/apply)
+// Turon Research: the pages that need an account or a form (the rest of the site is static)
 const ResearchApply = lazy(() => import("./pages/research/ResearchApply"));
+const ResearchMe = lazy(() => import("./pages/research/ResearchMe"));
+const ResearchParent = lazy(() => import("./pages/research/ResearchParent"));
+const ResearchHelp = lazy(() => import("./pages/research/ResearchHelp"));
+const ResearchHelpers = lazy(() => import("./pages/admin/ResearchHelpers"));
 
 const ChairLogin = lazy(() => import("./pages/chair/ChairLogin"));
 const ChairDashboardLayout = lazy(() => import("./pages/dashboard/ChairDashboard"));
@@ -250,7 +254,8 @@ const ScrollToTop = () => {
 };
 
 // Vercel Web Analytics: which page views are counted, and under which address.
-const countPage = (event: BeforeSendEvent) => {
+// Speed Insights uses the same rule: a private code in a path never leaves the browser.
+const countPage = <T extends { url: string }>(event: T): T | null => {
   const url = analyticsUrl(event.url);
   return url ? { ...event, url } : null;
 };
@@ -355,6 +360,7 @@ const App = () => {
           <Route path="/emails" element={owner(<AdminEmails />)} />
           <Route path="/launch" element={owner(<SiteContent only="launch" />)} />
           <Route path="/research/applications" element={gate('research', ['lead', 'reviewer'], <ProgramApplications project="research" />)} />
+          <Route path="/research/helpers" element={gate('research', ['lead'], <ResearchHelpers />)} />
           <Route path="/research/round" element={gate('research', ['lead'], <ProgramRoundSettings project="research" />)} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -424,11 +430,15 @@ const App = () => {
       );
     }
 
-    // research.turon.one: the site is static; this app only serves /apply and the sign-in return pages.
+    // research.turon.one: the site is static; this app serves the application, "My paper", the parent's and helpers' pages and the sign-in return.
     if (subdomain === 'research') {
       return (
         <Routes>
           <Route path="/apply" element={<ResearchApply />} />
+          <Route path="/me" element={<ResearchMe />} />
+          <Route path="/parent" element={<ResearchParent />} />
+          <Route path="/parent/:code" element={<ResearchParent />} />
+          <Route path="/help" element={<ResearchHelp />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
           <Route path="*" element={<LeaveApp to="/" />} />
@@ -498,8 +508,12 @@ const App = () => {
         <Route path="/vibe" element={<VibeLanding />} />
         <Route path="/vibe/apply" element={<VibeApply />} />
 
-        {/* Turon Research apply form at /research/apply (research.turon.one/apply on the live site) */}
+        {/* Turon Research at /research/… on preview addresses (research.turon.one/… on the live site) */}
         <Route path="/research/apply" element={<ResearchApply />} />
+        <Route path="/research/me" element={<ResearchMe />} />
+        <Route path="/research/parent" element={<ResearchParent />} />
+        <Route path="/research/parent/:code" element={<ResearchParent />} />
+        <Route path="/research/help" element={<ResearchHelp />} />
 
         {/* Chair login & dashboard (non-subdomain access) */}
         <Route path="/chair-login" element={<ChairLogin />} />
@@ -551,7 +565,7 @@ const App = () => {
             </ErrorBoundary>
 
             <Analytics beforeSend={countPage} />
-            <SpeedInsights />
+            <SpeedInsights beforeSend={countPage} />
           </BrowserRouter>
         </TooltipProvider>
         </MotionConfig>

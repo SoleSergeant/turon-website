@@ -46,6 +46,13 @@ const cases = [
   ['research.turon.one', '/', 200, '/research/index.html', 'strict', false],
   ['research.turon.one', '/research/assets/research.css', 200, '/research/assets/research.css', 'strict', false],
   ['research.turon.one', '/apply', 200, '/research-app/index.html', 'app', false],
+  ['research.turon.one', '/about', 200, '/research/about.html', 'strict', false],
+  ['research.turon.one', '/parents', 200, '/research/parents.html', 'strict', false],
+  ['research.turon.one', '/about/', 308, 'https://research.turon.one/about', 'strict', false],
+  ['research.turon.one', '/research/claims', 308, 'https://research.turon.one/claims', 'strict', false],
+  ['research.turon.one', '/me', 200, '/research-app/me.html', 'app', false],
+  ['research.turon.one', '/help', 200, '/research-app/help.html', 'app', false],
+  ['research.turon.one', '/parent/abc123', 200, '/research-app/parent.html', 'app', false],
   ['research.turon.one', '/auth/callback', 200, '/research-app/index.html', 'app', false],
   // team.turon.one: the React app (team page, /apply, /admin)
   ['team.turon.one', '/', 200, '/team-app/index.html', 'app', false],
@@ -111,6 +118,9 @@ const cases = [
   ['turon-website-git-x.vercel.app', '/go/debat-register', 307, 'https://turon-website-git-x.vercel.app/debat/register', 'app', true],
   ['turon-website-git-x.vercel.app', '/debat/register', 200, '/page-meta/debate-register.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/research/', 200, '/research/index.html', 'strict', true],
+  ['turon-website-git-x.vercel.app', '/research/about', 200, '/research/about.html', 'strict', true],
+  ['turon-website-git-x.vercel.app', '/research/parent/abc123', 200, '/research-app/parent.html', 'app', true],
+  ['admin.turon.one', '/research/helpers', 200, '/admin-app/index.html', 'app', false],
   ['turon-website-git-x.vercel.app', '/research/apply', 200, '/research-app/index.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/go/mun-apply', 307, 'https://turon-website-git-x.vercel.app/mun/register', 'app', true],
 ];
@@ -162,6 +172,10 @@ const sealedCases = [
   ['research', 'vibe.turon.one', '/', 200, '/hub/soon.html'],
   ['', 'research.turon.one', '/', 200, '/hub/soon.html'],
   ['', 'research.turon.one', '/apply', 200, '/hub/soon.html'],
+  ['', 'research.turon.one', '/about', 200, '/hub/soon.html'],
+  ['', 'research.turon.one', '/parent/abc123', 200, '/hub/soon.html'],
+  ['', 'research.turon.one', '/research/round.json', 200, '/hub/soon.html'],
+  ['', 'mun.turon.one', '/research/me', 200, '/hub/soon.html'],
   ['vibe', 'research.turon.one', '/research/assets/research.css', 200, '/hub/soon.html'],
   ['', 'mun.turon.one', '/vibe', 200, '/hub/soon.html'],
   ['', 'mun.turon.one', '/research/index.html', 200, '/hub/soon.html'],
@@ -188,6 +202,12 @@ for (const [launched, host, path, status, where] of sealedCases) {
     }
   });
 }
+
+test('personal Research pages are not indexed; the public ones are', async () => {
+  const noindex = async path => /name="robots" content="noindex"/.test(readFileSync((await resolve('research.turon.one', path)).file, 'utf8'));
+  for (const path of ['/me', '/parent/abc123']) assert.equal(await noindex(path), true, path);
+  for (const path of ['/', '/about', '/claims', '/help', '/apply']) assert.equal(await noindex(path), false, path);
+});
 
 test('hub variants are not reachable directly', async () => {
   const r = await resolve('turon.one', '/hub/v/vibe-research/index.html');

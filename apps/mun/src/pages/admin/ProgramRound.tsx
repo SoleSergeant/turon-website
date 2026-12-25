@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ExternalLink, Loader2, Lock, Plus, Trash2 } from 'lucide-react';
+import { AcceptedDetails } from '@/components/admin/ResearchAdmin';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
@@ -311,7 +312,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
                 {!locked && questions.length < MAX_QUESTIONS && <button type="button" onClick={addQ} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50"><Plus className="h-4 w-4" /> Add question</button>}
               </div>
               <p className="mt-1 text-sm text-gray-500">
-                Name, email, phone, Telegram, school, grade and city are always asked{project === 'vibe' ? ', and so is the team name' : ''}.
+                {project === 'research' ? 'Name, grade, school and region are always asked. Paragraph answers need at least 20 words.' : <>Name, email, phone, Telegram, school, grade and city are always asked{project === 'vibe' ? ', and so is the team name' : ''}.</>}
                 {' '}Every question is asked of everyone unless you pick answers under "Who sees this": then it appears only after an applicant picks one of them{project === 'team' ? ' (for example a role in question 1)' : ''}.
               </p>
               {locked && (
@@ -376,6 +377,8 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
             </div>
           </form>
         )}
+
+        {project === 'research' && round && <AcceptedDetails roundId={round.id} />}
 
         {project === 'vibe' && (
           <section className="rounded-lg border bg-white p-5 shadow-sm">

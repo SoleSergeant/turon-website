@@ -19,6 +19,12 @@ test('codes and sign-in tokens are left out', () => {
   assert.equal(analyticsUrl('https://mun.turon.one/auth/callback?code=abc&next=/x#access_token=t'), 'https://mun.turon.one/auth/callback');
 });
 
+test('a parent’s permission code is left out; the example page is counted as itself', () => {
+  assert.equal(analyticsUrl('https://research.turon.one/parent/0123456789abcdef0123'), 'https://research.turon.one/parent/[code]');
+  assert.equal(analyticsUrl('https://x.vercel.app/research/parent/0123456789abcdef0123'), 'https://x.vercel.app/research/parent/[code]');
+  assert.equal(analyticsUrl('https://research.turon.one/parent/example'), 'https://research.turon.one/parent/example');
+});
+
 test('utm tags stay', () => {
   assert.equal(analyticsUrl('https://mun.turon.one/?utm_source=telegram&redirect=/x'), 'https://mun.turon.one/?utm_source=telegram');
 });

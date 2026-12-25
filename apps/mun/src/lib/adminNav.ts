@@ -145,6 +145,7 @@ export const PROJECTS: NavProject[] = [
     id: 'research', label: 'Turon Research', groups: [
       { id: 'rapps', label: 'Applications', icon: 'users', badge: 'research', tabs: [
         { path: '/research/applications', label: 'Applications', ...research('lead', 'reviewer') },
+        { path: '/research/helpers', label: 'Helpers', ...research('lead') },
       ] },
       { id: 'rround', label: 'Round', icon: 'calendar', tabs: [
         { path: '/research/round', label: 'Round', ...research('lead') },

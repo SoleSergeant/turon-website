@@ -70,8 +70,15 @@ export const sharePages = {
     page('/apply', 'apply', 'Apply · Vibe Turon', 'Apply to Vibe Turon on your own or as a team.', art(['Apply to', 'Vibe Turon'], 'Individual and team applications')),
   ],
   research: [
-    page('/', 'home', 'Turon Research', 'Free and open to school students to learn research and develop a paper with university mentors.', art(['Turon', 'Research'], 'Research and writing for school students')),
-    page('/apply', 'apply', 'Apply · Turon Research', 'Apply for the Turon Research programme for school students.', art(['Apply to', 'Turon Research'], 'Free and open to school students')),
+    page('/', 'home', 'Turon Research', 'A free programme for students in Uzbekistan. Take a question from your own village, school or town, and answer it with real evidence.', art(['Turon', 'Research'], 'Answer your own question with real evidence')),
+    page('/about', 'about', 'About · Turon Research', 'How Turon Research works: the Research School, the competition and the Mentored Program, who can join and how long it takes.'),
+    page('/claims', 'claims', 'Claims · Turon Research', 'Things people say, and how to find out if they are true. In the competition you pick one and test it.'),
+    page('/papers', 'papers', 'Papers · Turon Research', 'Papers by Turon Research students, reviewed and free to read.'),
+    page('/parents', 'parents', 'For parents · Turon Research', 'What your child does in Turon Research: time, safety, who works with them and your permission.'),
+    page('/help', 'help', 'Help out · Turon Research', 'Mentor a student, lead a small group or review papers for Turon Research.'),
+    page('/apply', 'apply', 'Apply · Turon Research', 'Apply to the Turon Research School. It is free, for grades 8–11, and takes about 10 minutes.', art(['Apply to', 'Turon Research'], 'Free, for grades 8–11')),
+    page('/me', 'me', 'My paper · Turon Research', 'See your Turon Research application and what to do next.'),
+    page('/parent', 'parent', 'Parent permission · Turon Research', 'Ota-ona ruxsati. A parent’s permission for the Turon Research School.'),
   ],
   admin: [
     page('/', 'home', 'Turon Admin', 'Sign in to manage the Turon projects.', art(['Staff sign-in'], 'Manage Turon projects')),

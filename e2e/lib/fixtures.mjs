@@ -38,7 +38,7 @@ export async function fixtures() {
   r = await (await as('mate1@test.local')).rpc('join_team', { p_code: F.code, p_profile: { full_name: 'Mona Mate', phone: '+998905556677' } });
   assert.ifError(r.error);
   r = await (await as('student@test.local')).rpc('apply_to_round', { p_round_id: F.researchRound, p_team_name: null,
-    p_answers: { topic: 'Water use in cotton farming', why: 'My family farms' }, p_profile: { full_name: 'Sara Student' } });
+    p_answers: { wonder: 'How much water does cotton farming use?', why: 'My family farms', time: 'Yes', net: 'Yes' }, p_profile: { full_name: 'Sara Student' } });
   assert.ifError(r.error);
   F.researchApp = r.data;
   sql(`UPDATE program_applications SET admin_notes = 'internal note' WHERE id IN ('${F.vibeApp}', '${F.researchApp}')`);

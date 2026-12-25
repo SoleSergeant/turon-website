@@ -50,12 +50,15 @@ const APP_HOST = /^(team|admin|chair)\.turon\.one$/i;
 // research.turon.one paths served by the React app (with the MUN app's headers, see vercel.json):
 // the apply form and the pages a sign-in link comes back to. /assets/ holds the app's hashed
 // files (the static site's own files are under /research/assets/).
-const RESEARCH_APP = /^\/(apply(\/.*)?|auth\/callback|reset-password-change)$/;
+const RESEARCH_APP = /^\/((?:apply|me|help|parent)(\/.*)?|auth\/callback|reset-password-change)$/;
 // The same app pages under /research/ on other hosts: the apply form on previews, and the
 // admin pages for Turon Research (admin.turon.one/research/applications). Without this the
 // /research/* rewrite in vercel.json would send them to the static site's 404 page.
-const RESEARCH_APP_PATH = /^\/research\/(apply|applications|round)\/?$/;
-const RESEARCH_APP_PAGE = '/research-app/index.html';
+const RESEARCH_APP_PATH = /^\/research\/(?:(apply|me|help|parent)(?:\/.*)?|applications|helpers|round)\/?$/;
+// Each app page has its own copy of the app's HTML, for its title and link preview (share-cards.mjs).
+const researchAppPage = (page) => `/research-app/${['me', 'help', 'parent'].includes(page) ? page : 'index'}.html`;
+// The static pages (scripts/research-pages.mjs): /about is the file about.html.
+const RESEARCH_PAGE = /^\/(about|claims|papers|parents)(\/?)$/;
 
 // The hub's own files (apps/hub). Keep in sync with HUB_FILES in vercel.json.
 // MUN app files never clash: its assets have hashed names (index-AbC123.js).
@@ -128,6 +131,37 @@ async function launchedProjects() {
     launchCache = { launched: launchCache ? launchCache.launched : [], at: Date.now() - LAUNCH_TTL + 10_000 };
   }
   return launchCache.launched;
+}
+// The dates of Turon Research's current round, for the static pages (site.js): they follow
+// Admin → Round without a deploy. Public data; {} when there is no round or it can't be read.
+let roundCache = null;
+async function researchRound() {
+  if (roundCache && Date.now() - roundCache.at < LAUNCH_TTL) return roundCache.round;
+  const env = typeof process !== 'undefined' ? process.env : {};
+  const base = env.VITE_SUPABASE_URL, key = env.VITE_SUPABASE_ANON_KEY;
+  if (!base || !key) return {};
+  try {
+    const res = await fetch(`${base}/rest/v1/program_rounds?project=eq.research&is_current=is.true&select=opens_at,closes_at`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) throw new Error(`round: ${res.status}`);
+    roundCache = { round: (await res.json())[0] || {}, at: Date.now() };
+  } catch {
+    roundCache = { round: roundCache ? roundCache.round : {}, at: Date.now() - LAUNCH_TTL + 10_000 };
+  }
+  return roundCache.round;
+}
+/** A static Research page or the round's dates; `path` is what comes after research.turon.one or /research. */
+async function researchStatic(path, prefix, request) {
+  if (path === '/round.json') {
+    return Response.json(await researchRound(), { headers: { 'Cache-Control': 'public, max-age=30' } });
+  }
+  const page = RESEARCH_PAGE.exec(path);
+  if (!page) return null;
+  // The pages link to each other relatively, so the address has no slash at the end.
+  if (page[2]) return Response.redirect(new URL(`${prefix}/${page[1]}`, request.url), 308);
+  return rewrite(`/research/${page[1]}.html`, request);
 }
 const isLaunched = async (project) => (await launchedProjects()).includes(project);
 const SOON_PAGE = '/hub/soon.html';
@@ -236,7 +270,12 @@ export default async function middleware(request) {
   // which pass straight through; everything else on the host is mapped into that folder.
   if (RESEARCH_HOST.test(host)) {
     if (!(await isLaunched('research'))) return url.pathname.startsWith('/hub/') ? undefined : rewrite(SOON_PAGE, request);
-    if (RESEARCH_APP.test(url.pathname)) return rewrite(RESEARCH_APP_PAGE, request);
+    if (RESEARCH_APP.test(url.pathname)) return rewrite(researchAppPage(url.pathname.split('/')[1]), request);
+    // /research/about (the 404 page's links, preview-style addresses) → /about.
+    const inner = url.pathname.startsWith('/research/') ? url.pathname.slice('/research'.length) : null;
+    if (inner && (RESEARCH_PAGE.test(inner) || RESEARCH_APP.test(inner))) return Response.redirect(new URL(inner + url.search, request.url), 308);
+    const page = await researchStatic(inner ?? url.pathname, '', request);
+    if (page) return page;
     if (url.pathname.startsWith('/assets/')) return;
     if (url.pathname === '/research' || url.pathname === '/research/') return rewrite('/research/index.html', request);
     if (url.pathname.startsWith('/research/')) return;
@@ -247,9 +286,9 @@ export default async function middleware(request) {
   // App pages under /research/ (not on turon.one itself: the hub's strict headers cover it).
   const m = RESEARCH_APP_PATH.exec(url.pathname);
   if (m && (TEST_HOST.test(host) || !HUB_HOST.test(host))) {
-    if (m[1] === 'apply' && !preview && !(await isLaunched('research'))) return rewrite(SOON_PAGE, request);
+    if (m[1] && !preview && !(await isLaunched('research'))) return rewrite(SOON_PAGE, request);
     const app = APP_HOST.exec(host);
-    return rewrite(m[1] === 'apply' ? RESEARCH_APP_PAGE : app ? APP_PAGE[app[1].toLowerCase()] : '/index.html', request);
+    return rewrite(m[1] ? researchAppPage(m[1]) : app ? APP_PAGE[app[1].toLowerCase()] : '/index.html', request);
   }
 
   if (HUB_HOST.test(host)) {
@@ -260,6 +299,10 @@ export default async function middleware(request) {
     // Test address: /research/ is the Research site; anything else that isn't the hub goes on to the MUN app.
     if (test && url.pathname === '/research') return Response.redirect(new URL('/research/', request.url).toString(), 308);
     if (test && url.pathname === '/research/') return rewrite('/research/index.html', request);
+    if (test && url.pathname.startsWith('/research/')) {
+      const page = await researchStatic(url.pathname.slice('/research'.length), '/research', request);
+      if (page) return page;
+    }
     if (test && url.pathname !== '/' && !HUB_FILES.test(url.pathname)) return;
     let path = url.pathname === '/' ? '/index.html' : url.pathname === '/privacy' ? '/privacy.html' : url.pathname;
     if (path === '/index.html' || path === '/privacy.html') {

@@ -155,6 +155,7 @@ function headWithCard(html, site, page, canonical, image, managed = []) {
 export function buildShareCards(hubDirectories) {
   const helmetRoutes = ['description', 'canonical', 'og:title', 'og:description', 'og:url'];
   const homes = {};
+  const researchApp = readFileSync('dist/research-app/index.html', 'utf8');
   mkdirSync('dist/page-meta', { recursive: true });
   for (const [key, site] of Object.entries(shareSites)) {
     const origin = siteOrigin(site);
@@ -171,9 +172,13 @@ export function buildShareCards(hubDirectories) {
           const path = `${dir}/${page.path === '/' ? 'index' : 'privacy'}.html`;
           writeFileSync(path, headWithCard(readFileSync(path, 'utf8'), site, page, canonical, image));
         }
-      } else if (key === 'research' && page.path === '/apply') {
-        const path = 'dist/research-app/index.html';
-        writeFileSync(path, headWithCard(readFileSync(path, 'utf8'), site, page, canonical, image, ['description']));
+      } else if (key === 'research' && page.path !== '/') {
+        // Written in place: static pages in dist/research/, app pages from the app's own HTML.
+        const inApp = ['apply', 'me', 'help', 'parent'].includes(page.slug);
+        const path = inApp ? `dist/research-app/${page.slug === 'apply' ? 'index' : page.slug}.html` : `dist/research/${page.slug}.html`;
+        let html = inApp ? researchApp : readFileSync(path, 'utf8');
+        if (['me', 'parent'].includes(page.slug)) html = html.replace('</head>', '  <meta name="robots" content="noindex" />\n</head>');
+        writeFileSync(path, headWithCard(html, site, page, canonical, image));
       } else {
         const path = page.path === '/' ? shell : `dist/page-meta/${key}-${page.slug}.html`;
         const managed = key === 'mun'

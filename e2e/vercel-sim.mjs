@@ -26,6 +26,9 @@ const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
 // Which projects count as launched (middleware.js reads it instead of the database). Both, unless a
 // test sets it: routing.test.mjs checks the sealed state too.
 process.env.TURON_LAUNCHED ??= 'vibe,research';
+// The middleware reads the Research round's dates with the public key (same one as in build.sh).
+process.env.VITE_SUPABASE_URL ??= SUPABASE.origin;
+process.env.VITE_SUPABASE_ANON_KEY ??= 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
 const { default: middleware } = await import(pathToFileURL(join(ROOT, 'middleware.js')).href);
 
 // vercel.json sources here are regex-style path patterns; match them on the whole path.
@@ -74,9 +77,12 @@ export async function resolve(host, rawUrl) {
   }
   // A response of the middleware's own (e.g. 404 for /hub/v/...).
   if (res && res.status >= 400) return { status: res.status, headers };
-  let path = url.pathname;
   const rw = res && res.headers.get('x-middleware-rewrite');
-  if (rw) path = new URL(rw).pathname;
+  // … or a 200 with its own content (/research/round.json).
+  if (res && !rw && res.body) {
+    return { status: res.status, headers: { ...headers, ...Object.fromEntries(res.headers) }, body: await res.text() };
+  }
+  let path = rw ? new URL(rw).pathname : url.pathname;
   let file = fileFor(path);
   if (!file) {
     for (const r of vercel.rewrites) {
@@ -124,6 +130,7 @@ export function start(port = 8443) {
     try {
       const r = await resolve(host, req.url);
       if (r.location) { res.writeHead(r.status, { ...r.headers, location: r.location }); return res.end(); }
+      if (r.body !== undefined) { res.writeHead(r.status, r.headers); return res.end(r.body); }
       if (!r.file) { res.writeHead(404, r.headers); return res.end('Not found'); }
       res.writeHead(r.status, { 'content-type': TYPES[extname(r.file)] || 'application/octet-stream', ...r.headers });
       res.end(readFileSync(r.file));

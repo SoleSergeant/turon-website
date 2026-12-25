@@ -1,7 +1,7 @@
 // Runs after `vite build`: writes dist/research-app/index.html, a copy of the
-// app page whose link-preview tags describe Turon Research. middleware.js
-// serves it for research.turon.one/apply (and /research/apply on previews), so
-// a shared apply link shows the Turon Research card, not TuronMUN's.
+// app page whose tags describe Turon Research, not TuronMUN. share-cards.mjs
+// makes one per app page from it (apply, me, help, parent); middleware.js serves
+// them on research.turon.one and under /research/ on previews.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const URL = 'https://research.turon.one';
@@ -27,7 +27,10 @@ set(/<meta property="og:image:height" content="[^"]*"/, '<meta property="og:imag
 set(/<meta name="twitter:card" content="[^"]*"/, '<meta name="twitter:card" content="summary"');
 set(/<meta name="twitter:image" content="[^"]*"/, `<meta name="twitter:image" content="${IMAGE}"`);
 set(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="/research/assets/favicon.svg" />');
-set(/<meta name="theme-color" content="[^"]*"/, '<meta name="theme-color" content="#001644"');
+set(/<meta name="theme-color" content="[^"]*"/, '<meta name="theme-color" content="#013399"');
+
+// Research has its own copies of its fonts (research.css), so nothing is asked from Google Fonts.
+html = html.replace(/[\t ]*(?:<noscript>)?<link [^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>(?:<\/noscript>)?\n?/g, '');
 
 mkdirSync('dist/research-app', { recursive: true });
 writeFileSync('dist/research-app/index.html', html);

@@ -5,6 +5,7 @@
 import { cpSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { allVariants, applyLaunch, variantKey } from './launch.mjs';
 import { buildShareCards } from './share-cards.mjs';
+import { buildResearchPages } from './research-pages.mjs';
 
 rmSync('dist', { recursive: true, force: true });
 if (!existsSync('apps/mun/dist/index.html')) throw new Error('assemble: apps/mun/dist missing — run the MUN build first');
@@ -14,6 +15,7 @@ cpSync('apps/hub', 'dist/hub', {
   filter: (src) => !/[\/]vercel\.json$/.test(src),
 });
 cpSync('apps/research', 'dist/research', { recursive: true });
+buildResearchPages('dist/research');
 
 // Projects not launched yet: the hub pages exist once per combination of launched projects.
 // dist/hub/index.html (and privacy.html) = nothing launched, the safe default; the others are in

@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, Copy, Download, ExternalLink, Loader2, Mail, Phone, Search, Send, Users, X } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { StudentSteps } from '@/components/admin/ResearchAdmin';
 import StatTiles from '@/components/admin/StatTiles';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
@@ -100,7 +101,7 @@ export default function ProgramApplications({ project }: { project: ProgramProje
   const people = apps.reduce((n, a) => n + (a.program_members?.length ?? 0), 0);
 
   // The form's first one-choice question (on team.turon.one: the role) becomes a filter and a column.
-  const choiceQ = round?.questions.find(q => q.type === 'choice' && (q.options?.length ?? 0) > 0) ?? null;
+  const choiceQ = tagQuestion(round);
   const choiceOf = (a: ProgramApplication) => (choiceQ ? a.answers?.[choiceQ.id] ?? '' : '');
   const choiceCounts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -379,6 +380,10 @@ function ContactLine({ icon: Icon, label, value, href }: { icon: typeof Mail; la
   );
 }
 
+/** The one-choice question whose answer is shown as a tag (a role, say). Research's are plain yes/no questions, so none. */
+const tagQuestion = (round: ProgramRound | null) =>
+  (round?.project === 'research' ? null : round?.questions.find(q => q.type === 'choice' && (q.options?.length ?? 0) > 0) ?? null);
+
 function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNext, onAutoNext, onClose, onDecide, onNote }: {
   app: ProgramApplication; round: ProgramRound; teams: boolean; busy: string | null;
   position: { index: number; total: number } | null; onPrev?: () => void; onNext?: () => void;
@@ -402,7 +407,7 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
   }, [onClose, onNext, onPrev, onDecide]);
 
   const members = app.program_members ?? [];
-  const choiceQ = round.questions.find(q => q.type === 'choice' && (q.options?.length ?? 0) > 0);
+  const choiceQ = tagQuestion(round);
   const choice = choiceQ ? app.answers?.[choiceQ.id] : '';
   // The choice (role) is shown as a tag in the header, so it isn't repeated here.
   const answers = matchAnswers(round.questions.filter(q => !(choice && q.id === choiceQ?.id)), app.answers ?? {}, round.questions);
@@ -460,6 +465,8 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
               ))}
             </ul>
           </section>
+
+          {app.project === 'research' && app.status === 'accepted' && <StudentSteps applicationId={app.id} />}
 
           {answers.length > 0 && (
             <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
