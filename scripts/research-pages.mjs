@@ -39,7 +39,7 @@ const PHASES = [
     ['Week 1', 'Meet your mentor', 'Better question'], ['Weeks 2–3', 'Read sources, plan the method', 'Approved plan'], ['Weeks 4–6', 'Collect data', 'Full dataset'], ['Week 7', 'Analyse', 'Main results'], ['Week 8', 'Write', 'Full draft'], ['Week 9', 'Answer the outside reader', 'Second draft'], ['Week 10', 'Finish and present', 'Paper and talk']] },
 ];
 
-const CLAIMS = ['The bazaar is always cheaper than the supermarket.', 'Students with private tutors get better marks.', 'Boys spend more time on their phones than girls.', 'Students in the front row get better marks.', 'Nobody reads books any more.', 'The minibus comes more often in the morning.'];
+const CLAIMS = ['The bazaar is always cheaper than the supermarket.', 'Boys spend more time on their phones than girls.', 'Nobody reads books any more.'];
 
 const FAQ = [
   ['Do I need experience or good English?', 'No. We start from the beginning and teach in Uzbek, with key terms in English too. Competition papers can be in Uzbek or English.'],
@@ -89,9 +89,9 @@ const about =
     note('Who can message me?', 'If you’re under 18, messages stay in group chats with a Turon coordinator.')) +
   row(`<h2 id="faq">Questions</h2>${FAQ.map(f => `<details name="faq"><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}<p class="top14">Something else? Write to <a href="mailto:${MAIL}">${MAIL}</a>.</p>`);
 
-const claims = row(`<h1 class="sm">Things people say. Are they true?</h1><p class="lead top14">In the competition you pick one, collect your own evidence and answer it. These are examples. The real wall opens with the competition.</p>
+const claims = row(`<h1 class="sm">Things people say. Are they true?</h1><p class="lead top14">In the competition you pick a claim like these, or bring your own, and test it with real evidence.</p>
 <ul class="claims">${CLAIMS.map(c => `<li><q>${c}</q></li>`).join('')}</ul><div class="bs">${tg('Tell me when it opens')}<a class="t" href="about">See how it works</a></div>`,
-  note('How do I enter?', 'When the competition opens, each claim gets a button. You can also bring your own.') + note('What if it turns out false?', 'Then you found something out. A clear “no” scores as well as a “yes”.'));
+  note('What if it turns out false?', 'Then you found something out. A clear “no” scores as well as a “yes”.'));
 
 const papers = row(`<h1 class="sm">Papers by our students</h1><p class="lead top14">The first papers appear here when the first cycle ends. Every one is reviewed before we publish it, and all of them are free to read.</p><div class="bs"><a class="b o" href="about">See how it works</a></div>`,
   note('Want to write one?', 'It starts with the Research School, or with the competition.'));
