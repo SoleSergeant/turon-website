@@ -37,8 +37,8 @@ const PHASES = [
 const TIMELINE = [
   { name: 'Research School', length: '8 weeks', load: 'One 90-minute online session and 2–3 hours of homework a week.', weeks: [
     ['Week 1', 'Thinking like a researcher', 'Your question'], ['Week 2', 'Finding and reading sources', 'Introduction'], ['Week 3', 'Methods and ethics', 'Methods'], ['Week 4', 'Making sense of data', 'Results, with a chart'], ['Week 5', 'Writing the paper', 'Full first draft'], ['Week 6', 'Improving and presenting', 'Better draft'], ['Week 7', 'Feedback clinic', 'Last changes'], ['Week 8', 'Closing day', 'Finished paper']] },
-  { name: 'Research Competition', length: '7 weeks', load: 'A weekly online support group and a Friday question hour.', weeks: [
-    ['Week 1', 'Question, method and prediction', 'Safety check within 3 days'], ['Week 2', 'Collect your data', 'Data'], ['Week 3', 'Analyse it', 'Main finding'], ['Week 4', 'Write and send', 'Paper'], ['Weeks 5–6', 'Reviewers read', '10–12 finalists'], ['Week 7', 'Live final', 'Answers and awards']] },
+  { name: 'Research Competition', length: '4 weeks', load: 'A weekly online support group and a Friday question hour.', weeks: [
+    ['Week 1', 'Question, method and prediction', 'Safety check within 3 days'], ['Week 2', 'Collect your data', 'Data'], ['Week 3', 'Analyse it, write and send', 'Paper'], ['Week 4', 'Reviewers read, then the live final', '10–12 finalists and the awards']] },
   { name: 'Mentored Program', length: '10 weeks', load: 'An hour with your mentor, an hour with the group, and 4–6 hours of your own work a week.', weeks: [
     ['Week 1', 'Meet your mentor', 'Better question'], ['Weeks 2–3', 'Read sources, plan the method', 'Approved plan'], ['Weeks 4–6', 'Collect data', 'Full dataset'], ['Week 7', 'Analyse', 'Main results'], ['Week 8', 'Write', 'Full draft'], ['Week 9', 'Answer the outside reader', 'Second draft'], ['Week 10', 'Finish and present', 'Paper and talk']] },
 ];
@@ -84,7 +84,7 @@ const about =
 <details name="faq" id="rules"><summary>What are the rules?</summary><ul class="rules"><li>Everyone you ask agrees first. Under 18, a parent agrees too.</li><li>No names, phone numbers or faces without consent.</li><li>Nothing about health conditions, family income, religion, politics or violence.</li><li>No risky experiments. A reviewer approves your method before you collect data.</li><li>Invented data or copied text means disqualification. AI is only for wording and formatting, and you say that you used it.</li><li>If you’re under 18, messages stay in group chats with a Turon coordinator.</li></ul></details>
 <p class="top14">Something else? Write to <a href="mailto:${MAIL}">${MAIL}</a>.</p>`);
 
-const timeline = row(`<h1 class="sm">The timeline, week by week</h1><p class="lead top14">All three stages take 25 weeks. You can stop after any of them and keep your paper.</p>
+const timeline = row(`<h1 class="sm">The timeline, week by week</h1><p class="lead top14">All three stages take 22 weeks. You can stop after any of them and keep your paper.</p>
 ${TIMELINE.map((s, i) => `<details name="stage"${i ? '' : ' open'}><summary>${s.name}, ${s.length}</summary><p>${s.load}</p><ol class="wk">${s.weeks.map(w => `<li><b>${w[0]}</b><span>${w[1]}</span><span>${w[2]}</span></li>`).join('')}</ol></details>`).join('\n')}
 <div class="bs"><a class="b o" href="about">Back to how it works</a></div>`,
   note('When does it start?', 'The front page always shows the next date.', '<a class="t" href="./">Go to the front page</a>') + note('Is this final?', 'Small things may change before we start.'));

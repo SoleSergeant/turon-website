@@ -48,6 +48,8 @@ test('About: choosing a paper shows it, with the keyboard too, and no venue is n
   await page.getByRole('heading', { name: 'The timeline, week by week' }).waitFor();
   assert.equal(page.url(), `${SITE}/timeline`);
   await page.getByText('Finding and reading sources').waitFor();
+  await page.getByText('Research Competition, 4 weeks').click();
+  await page.getByText('Reviewers read, then the live final').waitFor();
   await page.getByText('Mentored Program, 10 weeks').click();
   await page.getByText('Meet your mentor').waitFor();
   assert.doesNotMatch(await page.locator('main').innerHTML(), /Fergana/);
