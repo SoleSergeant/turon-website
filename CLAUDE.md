@@ -135,6 +135,8 @@ One repo, one Vercel project (`turon-website`, built from the repo root):
       - **Admin → Turon Research → School** (Lead, Owners): Groups (leaders, who is in which group and team) and Weeks and files (dates, links, recordings, starter pack). The week number comes from the session dates.
       - Pictures: private bucket `research`, folder = team id, JPEG made in the browser.
       - Not in it yet: the closing score out of 25 and the certificate (wait for the first papers), notifications.
+    - **Venues aren’t fixed (user, 2026-12-26):** opening, closing and final days can be in Fergana, Tashkent or on Zoom, so the pages name no place (parents read that these days may be in person). This replaces the plan’s “in Fergana”.
+    - **Keep About short (user, 2026-12-26):** what it is, who it’s for, what you get. No week-by-week tables.
     - **Not built yet:** the closing score and certificate; then the competition (claims, safety check, data upload, reviewer's desk, scores, votes); then mentors and the collection. Each before its phase begins.
     - Still true: we don't promise publication; no mentor names until confirmed; no turon. hub link on the pages; no dates, prizes or target numbers; possible partners stay out. The competition is just "the competition" (name undecided). Hub card 04 links here.
 

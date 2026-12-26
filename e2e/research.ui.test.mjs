@@ -31,22 +31,19 @@ test('public pages load under the strict CSP and every link between them works',
   noProblems(ctx);
 });
 
-test('About: choosing a paper shows it, with its weeks on request, with the keyboard too', async () => {
+test('About: choosing a paper shows it, with the keyboard too, and no venue is named', async () => {
   const { ctx, page } = await open(null, `${SITE}/about`);
-  await page.getByRole('heading', { name: 'Research School', exact: true }).waitFor();
-  const week = page.getByText('Thinking like a researcher, in Fergana');
-  assert.equal(await week.isVisible(), false);
-  await page.locator('#p1 summary').click();
-  await week.waitFor();
+  const school = page.getByRole('heading', { name: 'Research School', exact: true });
+  await school.waitFor();
   await page.locator('label[for=ph3]').click();
-  await page.locator('#p3 summary').click();
-  await page.getByText('Meet your mentor').waitFor();
-  assert.equal(await week.isVisible(), false);
+  await page.getByRole('heading', { name: 'Mentored Program' }).waitFor();
+  assert.equal(await school.isVisible(), false);
   await page.locator('#ph3').focus();
   await page.keyboard.press('ArrowLeft');
   await page.getByRole('heading', { name: 'Research Competition' }).waitFor();
   await page.getByText('What are the rules?').click();
   await page.getByText('No risky experiments.').waitFor();
+  assert.doesNotMatch(await page.locator('main').innerHTML(), /Fergana/);
   noProblems(ctx);
 });
 

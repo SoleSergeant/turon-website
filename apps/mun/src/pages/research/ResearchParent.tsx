@@ -9,9 +9,9 @@ type Lang = 'uz' | 'en';
 const T = {
   uz: {
     title: (n: string) => `${n} Turon Research maktabida o‘qishni xohlaydi`,
-    about: 'Bu 8 haftalik bepul tadqiqot maktabi. Darslar haftada bir marta, onlayn, 90 daqiqa. Birinchi va oxirgi kun Farg‘onada o‘tadi.',
+    about: 'Bu 8 haftalik bepul tadqiqot maktabi. Darslar haftada bir marta, onlayn, 90 daqiqa. Birinchi va oxirgi kun yuzma-yuz o‘tishi mumkin. Joyini oldindan aytamiz.',
     to: 'Siz nimaga ruxsat berasiz',
-    list: (n: string) => [`${n} darslarda va Farg‘onadagi ikki kunda qatnashadi.`, `${n} ismlar yozilmaydigan so‘rovnomada qatnashadi.`, 'Yozishmalar faqat Turon koordinatori bor guruhda bo‘ladi.'],
+    list: (n: string) => [`${n} darslarda, jumladan birinchi va oxirgi kunda qatnashadi.`, `${n} ismlar yozilmaydigan so‘rovnomada qatnashadi.`, 'Yozishmalar faqat Turon koordinatori bor guruhda bo‘ladi.'],
     change: 'Fikringiz o‘zgarsa, istalgan vaqtda shu sahifada ruxsatni qaytarib olishingiz mumkin.',
     name: 'Ism va familiyangiz', yes: 'Ruxsat beraman', ask: 'Savolim bor', noName: 'Ism va familiyangizni yozing.',
     done: 'Rahmat! Ruxsatingizni oldik.', doneText: 'Farzandingiz buni o‘z sahifasida ko‘radi. Sahifani yopsangiz bo‘ladi.',
@@ -21,9 +21,9 @@ const T = {
   },
   en: {
     title: (n: string) => `${n} wants to join the Turon Research School`,
-    about: 'It’s a free, eight-week research school. Sessions are online, once a week, for 90 minutes. The first and last days are in Fergana.',
+    about: 'It’s a free, eight-week research school. Sessions are online, once a week, for 90 minutes. The first and last days may be in person. We tell you where beforehand.',
     to: 'What you are agreeing to',
-    list: (n: string) => [`${n} joins the sessions and the two days in Fergana.`, `${n} takes part in a survey that doesn’t record names.`, 'Messages stay in a group that includes a Turon coordinator.'],
+    list: (n: string) => [`${n} joins the sessions, including the first and last days.`, `${n} takes part in a survey that doesn’t record names.`, 'Messages stay in a group that includes a Turon coordinator.'],
     change: 'If you change your mind, you can take your permission back on this page at any time.',
     name: 'Your full name', yes: 'I give permission', ask: 'I have a question', noName: 'Please write your full name.',
     done: 'Thank you. We have your permission.', doneText: 'Your child will see it on their page. You can close this one.',

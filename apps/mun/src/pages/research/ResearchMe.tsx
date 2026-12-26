@@ -152,14 +152,14 @@ const Tick = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 function Accepted({ place, school, setPlace, account, sent }: { place: ResearchPlace; school: School | null; setPlace: (p: ResearchPlace) => void; account: React.ReactNode; sent: React.ReactNode }) {
   const todo = thingsToDo(place);
   const first = school ? sessionOf(school.sessions, 1) : null;
-  const when = first?.starts_at ? `Week 1 is in Fergana on ${sessionTime(first.starts_at)}${first.place ? `, ${first.place}` : ''}.` : null;
+  const when = first?.starts_at ? `Week 1 is on ${sessionTime(first.starts_at)}${first.place ? `, ${first.place}` : ''}.` : null;
   return (
-    <Row margin={<><Note q="Can’t come to Fergana?">Tell us early. We’ll look for a way together. <a className="t" href={`mailto:${MAIL}`}>Write to us</a></Note>{account}</>}>
+    <Row margin={<><Note q="Can’t make week 1?">Tell us early. We’ll look for a way together. <a className="t" href={`mailto:${MAIL}`}>Write to us</a></Note>{account}</>}>
       <h1 className="sm">You have a place</h1>
       <div aria-live="polite">
         {todo.length > 0
           ? <Now title={`${todo.length} ${todo.length === 1 ? 'thing' : 'things'} to do before week 1`} text={<>{place.confirm_by ? `It takes a few minutes. Please finish by ${tashkentDateTime(place.confirm_by)}, or we may offer the place to someone who is waiting.` : 'It takes a few minutes.'}{when && <><br />{when}</>}</>} />
-          : <Now title="You’re ready" text={when ?? (place.group_url ? 'Week 1 is in Fergana. We’ll send the address and the time to the group.' : 'Week 1 is in Fergana. The link to your group will appear here.')} />}
+          : <Now title="You’re ready" text={when ?? (place.group_url ? 'We’ll send the time and place of week 1 to the group.' : 'The link to your group will appear here, with the time and place of week 1.')} />}
       </div>
       <Checklist place={place} setPlace={setPlace} />
       {sent}

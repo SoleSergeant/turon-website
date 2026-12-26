@@ -26,32 +26,23 @@ const tg = (label, c = 'b') => `<a class="${c}" href="${TG}" ${ext}>${label}</a>
 /** The one thing to do now. site.js replaces it when a round has dates (/research/round.json). */
 const NOW = `<div class="now" id="now"><h2>The first Research School opens soon</h2><p>Dates aren’t set yet. We’ll post them on Telegram first.</p><div class="bs">${tg('Get the start date on Telegram')}</div></div>`;
 
-const RULER = `<div class="ruler" role="img" aria-label="One cycle is 25 weeks: Research School 8, Competition 7, Mentored Program 10">${[['Research School', 8], ['Competition', 7], ['Mentored Program', 10]]
-  .map(([n, c]) => `<div><div class="ticks">${'<i></i>'.repeat(c)}</div><span>${n}</span></div>`).join('')}</div>`;
-
 // ── Text ────────────────────────────────────────────────────────────────
 const PHASES = [
-  { k: 'School paper', s: '3–4 pages, with a team', pages: 4, name: 'Research School', who: 'Grades 8–11. Chosen for curiosity and effort, not grades or English.', time: '8 weeks. One 90-minute online session and 2–3 hours of homework a week, plus two days in Fergana.', end: 'A practice paper with your team, comments on it, and a certificate.', w: [
-    ['Week 1', 'Thinking like a researcher, in Fergana', 'Your question'], ['Week 2', 'Finding and reading sources', 'Introduction'], ['Week 3', 'Methods and ethics', 'Methods'], ['Week 4', 'Making sense of data', 'Results, with a chart'], ['Week 5', 'Writing the paper', 'Full first draft'], ['Week 6', 'Improving and presenting', 'Better draft'], ['Week 7', 'Feedback clinic', 'Last changes'], ['Week 8', 'Closing day, in Fergana', 'Finished paper']] },
-  { k: 'Competition paper', s: '2–4 pages, your own', pages: 4, name: 'Research Competition', who: 'Anyone from grade 8 up, adults too. You don’t need the School first.', time: '7 weeks. Four small steps, a weekly online support group and a Friday question hour.', end: 'Your own answer to a claim, tested with evidence you collected.', w: [
-    ['Week 1', 'Question, method and prediction', 'Safety check within 3 days'], ['Week 2', 'Collect your data', 'Data'], ['Week 3', 'Analyse it', 'Main finding'], ['Week 4', 'Write and send', 'Paper'], ['Weeks 5–6', 'Reviewers read', '10–12 finalists'], ['Week 7', 'Live final', 'Answers and awards']] },
-  { k: 'Full paper', s: '8–12 pages, with a mentor', pages: 12, name: 'Mentored Program', who: 'The 4–6 competition winners.', time: '10 weeks. An hour with your mentor, an hour with the group, and 4–6 hours of your own work a week.', end: 'A full paper, reviewed by an outside reader, and a public talk.', w: [
-    ['Week 1', 'Meet your mentor', 'Better question'], ['Weeks 2–3', 'Read sources, plan the method', 'Approved plan'], ['Weeks 4–6', 'Collect data', 'Full dataset'], ['Week 7', 'Analyse', 'Main results'], ['Week 8', 'Write', 'Full draft'], ['Week 9', 'Answer the outside reader', 'Second draft'], ['Week 10', 'Finish and present', 'Paper and talk']] },
+  { k: 'School paper', s: '3–4 pages, with a team', pages: 4, name: 'Research School', who: 'Grades 8–11. Chosen for curiosity and effort, not grades or English.', time: '8 weeks. One 90-minute online session and 2–3 hours of homework a week.', end: 'A practice paper with your team, comments on it, and a certificate.' },
+  { k: 'Competition paper', s: '2–4 pages, your own', pages: 4, name: 'Research Competition', who: 'Anyone from grade 8 up, adults too. You don’t need the School first.', time: '7 weeks. Four small steps, a weekly online support group and a Friday question hour.', end: 'Your own answer to a claim, tested with evidence you collected.' },
+  { k: 'Full paper', s: '8–12 pages, with a mentor', pages: 12, name: 'Mentored Program', who: 'The 4–6 competition winners.', time: '10 weeks. An hour with your mentor, an hour with the group, and 4–6 hours of your own work a week.', end: 'A full paper, reviewed by an outside reader, and a public talk.' },
 ];
 
 const CLAIMS = ['The bazaar is always cheaper than the supermarket.', 'Boys spend more time on their phones than girls.', 'Nobody reads books any more.'];
 
 const FAQ = [
   ['Do I need experience or good English?', 'No. We start from the beginning and teach in Uzbek, with key terms in English too. Competition papers can be in Uzbek or English.'],
-  ['What if I don’t get into the School?', 'You can still enter the competition. It has no limit on entries, and School graduates get no extra points.'],
-  ['What if my answer is “no”?', 'That counts just as much. Judges score your evidence, not whether the claim was true.'],
   ['My internet is weak. Can I join?', 'Yes. We share recordings and slides after each session. Tell us in the form, and we’ll look for a partner school you can join from.'],
-  ['Can I use AI?', 'For wording and formatting, if you say so. Never to make data or results.'],
   ['Will my paper be published?', 'Papers from the Mentored Program go into Turon’s own free online collection after an outside review. We can’t promise that a journal will accept them.'],
 ];
 
 const PARENTS = [
-  ['Time', '8 weeks. One 90-minute online session at the weekend and 2–3 hours of homework a week. The first and last days are in Fergana.'],
+  ['Time', '8 weeks. One 90-minute online session at the weekend and 2–3 hours of homework a week. The first and last days may be in person. We tell you where well before.'],
   ['Who they talk to', 'Messages stay in group chats with a Turon coordinator. Adults and under-18s have separate support groups.'],
   ['Who works with them', 'We interview every mentor and volunteer first. You may join any meeting with a mentor.'],
   ['What they study', 'Nothing about health conditions, family income, religion, politics or violence. No risky experiments.'],
@@ -74,13 +65,13 @@ const home = `<section class="p land"><div><h1>What if you’re the one who find
 
 const phases = `<fieldset class="pick"><legend class="vh"><h2>The three papers</h2></legend>${PHASES.map((_, i) => `<input type="radio" name="ph" id="ph${i + 1}"${i ? '' : ' checked'}>`).join('')}
 <div class="papers">${PHASES.map((x, i) => `<label for="ph${i + 1}">${stack(x.pages)}<span>${x.k}<small>${x.s}</small></span></label>`).join('')}</div>
-${PHASES.map((p, i) => `<div class="phase" id="p${i + 1}"><h3>${p.name}</h3><p><b>Who:</b> ${p.who}</p><p><b>Time:</b> ${p.time}</p><p><b>You finish with:</b> ${p.end}</p><details class="byweek"><summary>Week by week</summary><ol class="wk">${p.w.map(w => `<li><b>${w[0]}</b><span>${w[1]}</span><span>${w[2]}</span></li>`).join('')}</ol></details></div>`).join('\n')}</fieldset>`;
+${PHASES.map((p, i) => `<div class="phase" id="p${i + 1}"><h3>${p.name}</h3><p><b>Who:</b> ${p.who}</p><p><b>Time:</b> ${p.time}</p><p><b>You finish with:</b> ${p.end}</p></div>`).join('\n')}</fieldset>`;
 
 const about =
   row(`<h1 class="sm">How Turon Research works</h1><p class="lead top14">You learn research by doing it: three papers, each one a step further. Choose one to see how it works.</p>${phases}<div class="bs" id="main">${tg('Get the start date on Telegram')}</div>`,
-    note('Where do I start?', 'Grades 8–11: the School. Anyone else, or in a hurry: the competition.') + note('Is it really free?', 'Yes, all of it. Places are earned, never paid for.') + note('Not in Fergana?', 'Most of it is online. The School’s first and last days are in Fergana.')) +
+    note('Where do I start?', 'Grades 8–11: the School. Anyone else, or in a hurry: the competition.') + note('Is it really free?', 'Yes, all of it. Places are earned, never paid for.')) +
   row(`<h2 id="faq">Questions</h2>${FAQ.map(f => `<details name="faq"><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}
-<details name="faq" id="rules"><summary>What are the rules?</summary><ul class="rules"><li>Everyone you ask agrees first. Under 18, a parent agrees too.</li><li>No names, phone numbers or faces without consent.</li><li>Nothing about health conditions, family income, religion, politics or violence.</li><li>No risky experiments. A reviewer approves your method before you collect data.</li><li>Invented data or copied text means disqualification.</li><li>If you’re under 18, messages stay in group chats with a Turon coordinator.</li></ul></details>
+<details name="faq" id="rules"><summary>What are the rules?</summary><ul class="rules"><li>Everyone you ask agrees first. Under 18, a parent agrees too.</li><li>No names, phone numbers or faces without consent.</li><li>Nothing about health conditions, family income, religion, politics or violence.</li><li>No risky experiments. A reviewer approves your method before you collect data.</li><li>Invented data or copied text means disqualification. AI is only for wording and formatting, and you say that you used it.</li><li>If you’re under 18, messages stay in group chats with a Turon coordinator.</li></ul></details>
 <p class="top14">Something else? Write to <a href="mailto:${MAIL}">${MAIL}</a>.</p>`);
 
 const claims = row(`<h1 class="sm">Things people say. Are they true?</h1><p class="lead top14">In the competition you pick a claim like these, or bring your own, and test it with real evidence.</p>
@@ -97,17 +88,17 @@ const parents = row(`<h1 class="sm">For parents</h1><p class="lead top14">Your c
 
 const missing = row('<h1 class="sm">This page doesn’t exist</h1><p class="lead top14">It may have moved, or the link has a typo.</p><div class="bs"><a class="b" href="/research/">Go to the front page</a></div>', note('A “no result”', 'is a result too.'));
 
-/** file, title and description (the head is finished by share-cards.mjs), body, ruler above the sheet. */
+/** file, title and description (the head is finished by share-cards.mjs), body. */
 const PAGES = {
   'index.html': { title: 'Turon Research', body: home },
-  'about.html': { title: 'About · Turon Research', body: about, ruler: true, nav: 'about' },
+  'about.html': { title: 'About · Turon Research', body: about, nav: 'about' },
   'claims.html': { title: 'Claims · Turon Research', body: claims, nav: 'claims' },
   'papers.html': { title: 'Papers · Turon Research', body: papers, nav: 'papers' },
   'parents.html': { title: 'For parents · Turon Research', body: parents },
   '404.html': { title: 'Page not found · Turon Research', body: missing, abs: true, noindex: true },
 };
 
-function render({ title, body, ruler, nav, abs, noindex }, v) {
+function render({ title, body, nav, abs, noindex }, v) {
   // The 404 page can be served at any depth, so its links are absolute.
   const to = (p) => (abs ? `/research/${p === './' ? '' : p}` : p);
   const item = (p, label) => `<a href="${to(p)}"${nav === p ? ' aria-current="page"' : ''}>${label}</a>`;
@@ -131,7 +122,6 @@ function render({ title, body, ruler, nav, abs, noindex }, v) {
 <a class="skip" href="#content">Skip to content</a>
 <div class="wrap">
 <header class="top">${logo(to('./'))}<nav class="main" aria-label="Main">${item('about', 'About')}${item('claims', 'Claims')}${item('papers', 'Papers')}${item('help', 'Help out')}<a href="${to('me')}" class="me" id="me">Sign in</a></nav></header>
-${ruler ? RULER : ''}
 <main id="content">
 ${body}
 </main>
