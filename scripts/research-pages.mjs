@@ -28,9 +28,19 @@ const NOW = `<div class="now" id="now"><h2>The first Research School opens soon<
 
 // ── Text ────────────────────────────────────────────────────────────────
 const PHASES = [
-  { k: 'School paper', s: '3–4 pages, with a team', pages: 4, name: 'Research School', who: 'Grades 8–11. Chosen for curiosity and effort, not grades or English.', time: '8 weeks. One 90-minute online session and 2–3 hours of homework a week.', end: 'A practice paper with your team, comments on it, and a certificate.' },
-  { k: 'Competition paper', s: '2–4 pages, your own', pages: 4, name: 'Research Competition', who: 'Anyone from grade 8 up, adults too. You don’t need the School first.', time: '7 weeks. Four small steps, a weekly online support group and a Friday question hour.', end: 'Your own answer to a claim, tested with evidence you collected.' },
-  { k: 'Full paper', s: '8–12 pages, with a mentor', pages: 12, name: 'Mentored Program', who: 'The 4–6 competition winners.', time: '10 weeks. An hour with your mentor, an hour with the group, and 4–6 hours of your own work a week.', end: 'A full paper, reviewed by an outside reader, and a public talk.' },
+  { k: 'School paper', s: '3–4 pages, with a team', pages: 4, name: 'Research School', who: 'Grades 8–11. Chosen for curiosity and effort, not grades or English.', how: 'Online lessons and a little homework every week, in a small team.', end: 'A practice paper with your team, comments on it, and a certificate.' },
+  { k: 'Competition paper', s: '2–4 pages, your own', pages: 4, name: 'Research Competition', who: 'Anyone from grade 8 up, adults too. You don’t need the School first.', how: 'On your own, in small steps, with an online group to help you.', end: 'Your own answer to a claim, tested with evidence you collected.' },
+  { k: 'Full paper', s: '8–12 pages, with a mentor', pages: 12, name: 'Mentored Program', who: 'The 4–6 competition winners.', how: 'With your own mentor, from the question to the final talk.', end: 'A full paper, reviewed by an outside reader, and a public talk.' },
+];
+
+/** The exact plan, for people who want it. About stays general and links here. */
+const TIMELINE = [
+  { name: 'Research School', length: '8 weeks', load: 'One 90-minute online session and 2–3 hours of homework a week.', weeks: [
+    ['Week 1', 'Thinking like a researcher', 'Your question'], ['Week 2', 'Finding and reading sources', 'Introduction'], ['Week 3', 'Methods and ethics', 'Methods'], ['Week 4', 'Making sense of data', 'Results, with a chart'], ['Week 5', 'Writing the paper', 'Full first draft'], ['Week 6', 'Improving and presenting', 'Better draft'], ['Week 7', 'Feedback clinic', 'Last changes'], ['Week 8', 'Closing day', 'Finished paper']] },
+  { name: 'Research Competition', length: '7 weeks', load: 'A weekly online support group and a Friday question hour.', weeks: [
+    ['Week 1', 'Question, method and prediction', 'Safety check within 3 days'], ['Week 2', 'Collect your data', 'Data'], ['Week 3', 'Analyse it', 'Main finding'], ['Week 4', 'Write and send', 'Paper'], ['Weeks 5–6', 'Reviewers read', '10–12 finalists'], ['Week 7', 'Live final', 'Answers and awards']] },
+  { name: 'Mentored Program', length: '10 weeks', load: 'An hour with your mentor, an hour with the group, and 4–6 hours of your own work a week.', weeks: [
+    ['Week 1', 'Meet your mentor', 'Better question'], ['Weeks 2–3', 'Read sources, plan the method', 'Approved plan'], ['Weeks 4–6', 'Collect data', 'Full dataset'], ['Week 7', 'Analyse', 'Main results'], ['Week 8', 'Write', 'Full draft'], ['Week 9', 'Answer the outside reader', 'Second draft'], ['Week 10', 'Finish and present', 'Paper and talk']] },
 ];
 
 const CLAIMS = ['The bazaar is always cheaper than the supermarket.', 'Boys spend more time on their phones than girls.', 'Nobody reads books any more.'];
@@ -61,18 +71,23 @@ const PICTURE = '<svg class="pic" viewBox="0 0 430 470" role="img" aria-label="A
 const door = (href, h, t) => `<li><a href="${href}"><b>${h}</b><span>${t}</span></a></li>`;
 
 const home = `<section class="p land"><div><h1>What if you’re the one who finds out?</h1><p class="lead">Turon Research is a free programme. You take a question from your own village, school or town, and answer it with real evidence.</p>${NOW}</div>${PICTURE}</section>
-<section class="p doors"><h2>What brings you here?</h2><ul>${door('about', 'I want to do research', 'How it works, who can join and how long it takes')}${door('parents', 'My child wants to join', 'Safety, time and your permission')}${door('help', 'I want to help', 'Mentor a student, lead a group or review papers')}${door('claims', 'I’m just curious', 'Things people say, and how to find out')}</ul></section>`;
+<section class="p doors"><h2>What brings you here?</h2><ul>${door('about', 'I want to do research', 'How it works and who can join')}${door('parents', 'My child wants to join', 'Safety, time and your permission')}${door('help', 'I want to help', 'Mentor a student, lead a group or review papers')}${door('claims', 'I’m just curious', 'Things people say, and how to find out')}</ul></section>`;
 
 const phases = `<fieldset class="pick"><legend class="vh"><h2>The three papers</h2></legend>${PHASES.map((_, i) => `<input type="radio" name="ph" id="ph${i + 1}"${i ? '' : ' checked'}>`).join('')}
 <div class="papers">${PHASES.map((x, i) => `<label for="ph${i + 1}">${stack(x.pages)}<span>${x.k}<small>${x.s}</small></span></label>`).join('')}</div>
-${PHASES.map((p, i) => `<div class="phase" id="p${i + 1}"><h3>${p.name}</h3><p><b>Who:</b> ${p.who}</p><p><b>Time:</b> ${p.time}</p><p><b>You finish with:</b> ${p.end}</p></div>`).join('\n')}</fieldset>`;
+${PHASES.map((p, i) => `<div class="phase" id="p${i + 1}"><h3>${p.name}</h3><p><b>Who:</b> ${p.who}</p><p><b>How:</b> ${p.how}</p><p><b>You finish with:</b> ${p.end}</p></div>`).join('\n')}</fieldset>`;
 
 const about =
-  row(`<h1 class="sm">How Turon Research works</h1><p class="lead top14">You learn research by doing it: three papers, each one a step further. Choose one to see how it works.</p>${phases}<div class="bs" id="main">${tg('Get the start date on Telegram')}</div>`,
+  row(`<h1 class="sm">How Turon Research works</h1><p class="lead top14">You learn research by doing it: three papers, each one a step further. Choose one to see how it works.</p>${phases}<p class="top14">Want the exact plan? <a href="timeline">See the full timeline</a>.</p><div class="bs" id="main">${tg('Get the start date on Telegram')}</div>`,
     note('Where do I start?', 'Grades 8–11: the School. Anyone else, or in a hurry: the competition.') + note('Is it really free?', 'Yes, all of it. Places are earned, never paid for.')) +
   row(`<h2 id="faq">Questions</h2>${FAQ.map(f => `<details name="faq"><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}
 <details name="faq" id="rules"><summary>What are the rules?</summary><ul class="rules"><li>Everyone you ask agrees first. Under 18, a parent agrees too.</li><li>No names, phone numbers or faces without consent.</li><li>Nothing about health conditions, family income, religion, politics or violence.</li><li>No risky experiments. A reviewer approves your method before you collect data.</li><li>Invented data or copied text means disqualification. AI is only for wording and formatting, and you say that you used it.</li><li>If you’re under 18, messages stay in group chats with a Turon coordinator.</li></ul></details>
 <p class="top14">Something else? Write to <a href="mailto:${MAIL}">${MAIL}</a>.</p>`);
+
+const timeline = row(`<h1 class="sm">The timeline, week by week</h1><p class="lead top14">All three stages take 25 weeks. You can stop after any of them and keep your paper.</p>
+${TIMELINE.map((s, i) => `<details name="stage"${i ? '' : ' open'}><summary>${s.name}, ${s.length}</summary><p>${s.load}</p><ol class="wk">${s.weeks.map(w => `<li><b>${w[0]}</b><span>${w[1]}</span><span>${w[2]}</span></li>`).join('')}</ol></details>`).join('\n')}
+<div class="bs"><a class="b o" href="about">Back to how it works</a></div>`,
+  note('When does it start?', 'The front page always shows the next date.', '<a class="t" href="./">Go to the front page</a>') + note('Is this final?', 'Small things may change before we start.'));
 
 const claims = row(`<h1 class="sm">Things people say. Are they true?</h1><p class="lead top14">In the competition you pick a claim like these, or bring your own, and test it with real evidence.</p>
 <ul class="claims">${CLAIMS.map(c => `<li><q>${c}</q></li>`).join('')}</ul><div class="bs">${tg('Tell me when it opens')}<a class="t" href="about">See how it works</a></div>`,
@@ -92,6 +107,7 @@ const missing = row('<h1 class="sm">This page doesn’t exist</h1><p class="lead
 const PAGES = {
   'index.html': { title: 'Turon Research', body: home },
   'about.html': { title: 'About · Turon Research', body: about, nav: 'about' },
+  'timeline.html': { title: 'Timeline · Turon Research', body: timeline, nav: 'about' },
   'claims.html': { title: 'Claims · Turon Research', body: claims, nav: 'claims' },
   'papers.html': { title: 'Papers · Turon Research', body: papers, nav: 'papers' },
   'parents.html': { title: 'For parents · Turon Research', body: parents },

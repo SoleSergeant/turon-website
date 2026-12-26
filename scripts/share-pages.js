@@ -71,7 +71,8 @@ export const sharePages = {
   ],
   research: [
     page('/', 'home', 'Turon Research', 'A free programme for students in Uzbekistan. Take a question from your own village, school or town, and answer it with real evidence.', art(['Turon', 'Research'], 'Answer your own question with real evidence')),
-    page('/about', 'about', 'About · Turon Research', 'How Turon Research works: the Research School, the competition and the Mentored Program, who can join and how long it takes.'),
+    page('/about', 'about', 'About · Turon Research', 'How Turon Research works: the Research School, the competition and the Mentored Program, and who can join.'),
+    page('/timeline', 'timeline', 'Timeline · Turon Research', 'What happens in each week of the Research School, the competition and the Mentored Program.'),
     page('/claims', 'claims', 'Claims · Turon Research', 'Things people say, and how to find out if they are true. In the competition you pick one and test it.'),
     page('/papers', 'papers', 'Papers · Turon Research', 'Papers by Turon Research students, reviewed and free to read.'),
     page('/parents', 'parents', 'For parents · Turon Research', 'What your child does in Turon Research: time, safety, who works with them and your permission.'),

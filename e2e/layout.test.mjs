@@ -35,7 +35,7 @@ for (const [w, h] of SIZES) {
   });
 }
 
-const PAGES = ['https://research.turon.one/', 'https://vibe.turon.one/', 'https://vibe.turon.one/apply', 'https://research.turon.one/apply', 'https://research.turon.one/about', 'https://research.turon.one/claims',
+const PAGES = ['https://research.turon.one/', 'https://vibe.turon.one/', 'https://vibe.turon.one/apply', 'https://research.turon.one/apply', 'https://research.turon.one/about', 'https://research.turon.one/timeline', 'https://research.turon.one/claims',
   'https://research.turon.one/papers', 'https://research.turon.one/parents', 'https://research.turon.one/help', 'https://research.turon.one/me', 'https://research.turon.one/parent/example',
   'https://debat.turon.one/', 'https://mun.turon.one/', 'https://mun.turon.one/register', 'https://admin.turon.one/', 'https://chair.turon.one/'];
 for (const [w, h] of [[390, 664], [360, 640]]) {

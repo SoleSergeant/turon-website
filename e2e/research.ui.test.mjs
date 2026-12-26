@@ -43,6 +43,13 @@ test('About: choosing a paper shows it, with the keyboard too, and no venue is n
   await page.getByRole('heading', { name: 'Research Competition' }).waitFor();
   await page.getByText('What are the rules?').click();
   await page.getByText('No risky experiments.').waitFor();
+  assert.doesNotMatch(await page.locator('main').innerHTML(), /Fergana|\d+ (weeks|hours)/);
+  await page.getByRole('link', { name: 'See the full timeline' }).click();
+  await page.getByRole('heading', { name: 'The timeline, week by week' }).waitFor();
+  assert.equal(page.url(), `${SITE}/timeline`);
+  await page.getByText('Finding and reading sources').waitFor();
+  await page.getByText('Mentored Program, 10 weeks').click();
+  await page.getByText('Meet your mentor').waitFor();
   assert.doesNotMatch(await page.locator('main').innerHTML(), /Fergana/);
   noProblems(ctx);
 });

@@ -47,6 +47,7 @@ const cases = [
   ['research.turon.one', '/research/assets/research.css', 200, '/research/assets/research.css', 'strict', false],
   ['research.turon.one', '/apply', 200, '/research-app/index.html', 'app', false],
   ['research.turon.one', '/about', 200, '/research/about.html', 'strict', false],
+  ['research.turon.one', '/timeline', 200, '/research/timeline.html', 'strict', false],
   ['research.turon.one', '/parents', 200, '/research/parents.html', 'strict', false],
   ['research.turon.one', '/about/', 308, 'https://research.turon.one/about', 'strict', false],
   ['research.turon.one', '/research/claims', 308, 'https://research.turon.one/claims', 'strict', false],
@@ -209,7 +210,7 @@ for (const [launched, host, path, status, where] of sealedCases) {
 test('personal Research pages are not indexed; the public ones are', async () => {
   const noindex = async path => /name="robots" content="noindex"/.test(readFileSync((await resolve('research.turon.one', path)).file, 'utf8'));
   for (const path of ['/me', '/me/files', '/group', '/parent/abc123']) assert.equal(await noindex(path), true, path);
-  for (const path of ['/', '/about', '/claims', '/help', '/apply']) assert.equal(await noindex(path), false, path);
+  for (const path of ['/', '/about', '/timeline', '/claims', '/help', '/apply']) assert.equal(await noindex(path), false, path);
 });
 
 test('hub variants are not reachable directly', async () => {

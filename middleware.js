@@ -58,7 +58,7 @@ const RESEARCH_APP_PATH = /^\/research\/(?:(apply|me|help|parent|group)(?:\/.*)?
 // Each app page has its own copy of the app's HTML, for its title and link preview (share-cards.mjs).
 const researchAppPage = (page) => `/research-app/${['me', 'help', 'parent', 'group'].includes(page) ? page : 'index'}.html`;
 // The static pages (scripts/research-pages.mjs): /about is the file about.html.
-const RESEARCH_PAGE = /^\/(about|claims|papers|parents)(\/?)$/;
+const RESEARCH_PAGE = /^\/(about|timeline|claims|papers|parents)(\/?)$/;
 
 // The hub's own files (apps/hub). Keep in sync with HUB_FILES in vercel.json.
 // MUN app files never clash: its assets have hashed names (index-AbC123.js).
