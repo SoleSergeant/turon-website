@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { reloadContent, useContent } from '@/content/store';
 import { adminPath } from '@/lib/adminPath';
 import { DEBATE_SITE_URL } from '@/pages/debate/paths';
-import { useDebateRegistrationOpen } from '@/pages/debate/DebateLayout';
+import { useDebateRegistrationOpen } from '@/hooks/useDebateRegistrationOpen';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useToast } from '@/hooks/use-toast';

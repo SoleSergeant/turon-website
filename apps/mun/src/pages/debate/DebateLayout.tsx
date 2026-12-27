@@ -5,18 +5,11 @@ import { Send, Instagram, Mail } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useContent } from '@/content/store';
 import { useAuth } from '@/hooks/useAuth';
+import { useDebateRegistrationOpen } from '@/hooks/useDebateRegistrationOpen';
 import { useDebatePath } from './paths';
 import { TEAM_URL, DEBATE_URL } from '@/lib/domains';
 import MobileSectionMenu from '@/components/navbar/MobileSectionMenu';
 import { debateHomeShareTitle, debateHomeTitleSuffix, debateShareDescription } from './share-copy';
-
-/** Registration is open when switched on and the deadline (if any) hasn't passed. */
-export function useDebateRegistrationOpen() {
-  const d = useContent('debate');
-  const deadline = d.registration_deadline ? new Date(d.registration_deadline) : null;
-  const beforeDeadline = !deadline || isNaN(deadline.getTime()) || Date.now() < deadline.getTime();
-  return { open: !!d.registration_open && beforeDeadline, deadline };
-}
 
 // ── Brand tokens ──────────────────────────────────────────────────────
 // Turon Debate: blue #013399 leads, maroon #800032 is for actions (the two

@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, ChevronRight, RefreshCw } from 'lucide-rea
 import AdminLayout from '@/components/admin/AdminLayout';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useContent } from '@/content/store';
-import { useDebateRegistrationOpen } from '@/pages/debate/DebateLayout';
+import { useDebateRegistrationOpen } from '@/hooks/useDebateRegistrationOpen';
 import { adminPath } from '@/lib/adminPath';
 import { PROJECT_KEY, PROJECT_LABELS, visibleProjects, type ProjectId } from '@/lib/adminNav';
 import { ageLabel, total, type TodayProject, type WaitingItem } from '@/lib/adminToday';
