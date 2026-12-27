@@ -8,19 +8,20 @@ import { formatDuration, timerShare, timerTone } from '@/lib/munTimer';
 import { Clock, Placard, PageHeader, Panel, Empty, Loading, ConnectionNote, Flag } from '@/components/desk/Desk';
 import { SESSION_MODE_LABELS, MOTION_TYPE_LABELS } from '@/types/munCommand';
 import type { Motion } from '@/types/munCommand';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Seat { applicationId: string; committeeId: string; committeeName: string; country: string | null }
 
 /** The delegate's seat this season: their accepted application with a committee. */
 function useSeat() {
   const { user } = useAuth();
-  const [seat, setSeat] = useState<Seat | null | undefined>(undefined);
+  const [seat, setSeat] = useState<Seat | null | undefined | 'failed'>(undefined);
   useEffect(() => {
     if (!user) return;
     (async () => {
       // Applications can be linked by account or by email (accounts made after applying).
       const filter = user.email ? `user_id.eq.${user.id},email.eq."${user.email}"` : `user_id.eq.${user.id}`;
-      const { data: app } = await inSeason(supabase.from('applications')
+      const { data: app, error } = await inSeason(supabase.from('applications')
         .select('id, assigned_committee_id, status')
         .or(filter), await getCurrentSeason())
         .not('assigned_committee_id', 'is', null)
@@ -28,6 +29,7 @@ function useSeat() {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (error) { setSeat('failed'); return; }
       if (!app?.assigned_committee_id) { setSeat(null); return; }
       const [c, a] = await Promise.all([
         supabase.from('committees').select('name').eq('id', app.assigned_committee_id).maybeSingle(),
@@ -39,7 +41,7 @@ function useSeat() {
         committeeName: (c.data as any)?.name || 'Your committee',
         country: (a.data as any)?.country_name || (a.data as any)?.country || null,
       });
-    })();
+    })().catch(() => setSeat('failed'));
   }, [user]);
   return seat;
 }
@@ -47,6 +49,7 @@ function useSeat() {
 export default function LiveSession() {
   const seat = useSeat();
   if (seat === undefined) return <Loading />;
+  if (seat === 'failed') return <LoadFailed what="your committee seat" />;
   if (!seat) {
     return (
       <>

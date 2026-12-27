@@ -30,3 +30,10 @@ test('the database has the same limits', () => {
   const sql = readFileSync(new URL('../supabase/migrations/089_email_texts.sql', import.meta.url), 'utf8');
   assert.ok(sql.includes(`BETWEEN 1 AND ${LIMITS.subject}`) && sql.includes(`BETWEEN 1 AND ${LIMITS.body}`) && sql.includes(`length(button) <= ${LIMITS.button}`));
 });
+
+test('an accepted student is told to confirm the place and to ask a parent', () => {
+  const e = emailDef('research_accepted');
+  assert.match(e.body, /confirm that you will take part/);
+  assert.match(e.body, /permission from your parent or guardian/);
+  assert.doesNotMatch(emailDef('team_accepted').body, /at Turon team/);
+});

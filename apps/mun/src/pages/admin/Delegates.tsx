@@ -19,6 +19,7 @@ import { getCurrentSeason, inSeason } from '@/lib/season';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 import { buildEmail, customEmail, loadEmailTexts, paymentAmount, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
 import { describe, type Participation } from '@/lib/participations';
+import LoadFailed from '@/components/LoadFailed';
 
 /**
  * Delegates: the whole delegate pipeline on one page, from application to
@@ -72,6 +73,7 @@ const Delegates = () => {
   const [seats, setSeats] = useState<Record<string, Seat>>({});
   const [committees, setCommittees] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [committeeFilter, setCommitteeFilter] = useState('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -105,7 +107,8 @@ const Delegates = () => {
         supabase.from('country_assignments').select('application_id, committee_id, country, country_name, committees(name)'),
         supabase.from('committees').select('id, name').eq('is_active', true).order('name'),
       ]);
-      if (apps.error) throw apps.error;
+      const failure = apps.error || asg.error || comms.error;
+      if (failure) throw failure;
       setRows(((apps.data || []) as Row[]).map(r => ({ ...r, status: r.status || 'pending' })));
       const map: Record<string, Seat> = {};
       for (const a of (asg.data || []) as any[]) {
@@ -114,8 +117,11 @@ const Delegates = () => {
       setSeats(map);
       setCommittees((comms.data || []) as any);
       loadedRef.current = true;
+      setFailed(false);
     } catch (err: any) {
-      toast({ title: 'Could not load delegates', description: err.message, variant: 'destructive' });
+      // With a list on screen, keep it and say so; with none, the page says it didn't load.
+      if (loadedRef.current) toast({ title: 'Could not refresh the list', description: err.message, variant: 'destructive' });
+      else setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -306,6 +312,8 @@ const Delegates = () => {
     <AdminLayout title="Delegates">
       {loading ? (
         <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-panel-600" /></div>
+      ) : failed ? (
+        <LoadFailed what="the delegates" onRetry={load} />
       ) : (
         <div className="space-y-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -313,7 +321,7 @@ const Delegates = () => {
               <p className="text-gray-600">Every delegate from application to check-in. Chair applications are in Chairs.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => remind(false)} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50">
+              <button onClick={() => remind(false)} disabled={busy || !counts.unpaid} title={counts.unpaid ? undefined : 'Every accepted delegate has paid'} className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50">
                 <Mail className="h-4 w-4" /> Remind unpaid
               </button>
               {isOwner && <div className="relative">

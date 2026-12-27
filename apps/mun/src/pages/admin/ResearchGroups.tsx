@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PROGRAMS, errorMessage, fetchCurrentRound } from '@/lib/program';
 import { deleteGroup, placeStudent, saveGroup, schoolAdmin, type SchoolGroup } from '@/lib/research';
 import { LAST_WEEK, MAY_MISS, TEAM_NUMBERS } from '@/lib/researchSchool';
+import LoadFailed from '@/components/LoadFailed';
 
 type Data = NonNullable<Awaited<ReturnType<typeof schoolAdmin>>>;
 type Draft = Omit<SchoolGroup, 'id'> & { id?: string };
@@ -60,7 +61,7 @@ export default function ResearchGroups() {
 
   return (
     <AdminLayout title="Groups">
-      {error ? <p role="alert" className="text-sm text-red-700">{error} <button type="button" onClick={() => void load()} className="underline">Try again</button></p>
+      {error ? <LoadFailed what="the groups" onRetry={() => void load()} />
         : round === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading" />
         : !data ? <p className="rounded-lg border bg-white p-5 text-sm text-gray-600">There is no round yet. An owner starts one on the Round page.</p>
         : (

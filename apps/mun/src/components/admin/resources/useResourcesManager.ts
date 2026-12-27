@@ -16,6 +16,7 @@ export const initialFormState = {
 export const useResourcesManager = () => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState(initialFormState);
   const { toast } = useToast();
@@ -40,13 +41,10 @@ export const useResourcesManager = () => {
       }));
 
       setResources(mappedResources);
+      setFailed(false);
     } catch (error) {
       console.error('Error fetching resources:', error);
-      toast({
-        title: "Could not load resources",
-        description: (error as any)?.message,
-        variant: "destructive",
-      });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -90,6 +88,7 @@ export const useResourcesManager = () => {
   return {
     resources,
     loading,
+    failed,
     isEditing,
     formData,
     setFormData,

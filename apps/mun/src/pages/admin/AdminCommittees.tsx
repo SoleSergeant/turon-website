@@ -6,6 +6,7 @@ import CommitteeList from '@/components/admin/committees/CommitteeList';
 import CommitteeForm from '@/components/admin/committees/CommitteeForm';
 import { initialFormState, CommitteeFormData } from '@/components/admin/committees/types';
 import { useCommitteeData } from '@/components/admin/committees/hooks/useCommitteeData';
+import LoadFailed from '@/components/LoadFailed';
 
 const AdminCommittees = () => {
   const [isEditing, setIsEditing] = useState(false);
@@ -14,6 +15,7 @@ const AdminCommittees = () => {
   const { 
     committees, 
     loading, 
+    failed,
     authLoading, 
     isAuthenticated, 
     setIsAuthenticated, 
@@ -88,12 +90,14 @@ const AdminCommittees = () => {
             </button>
           </div>
           
-          <CommitteeList 
-            committees={committees}
-            onEdit={handleEdit}
-            loading={loading}
-            fetchCommittees={fetchCommittees}
-          />
+          {failed ? <LoadFailed what="the committees" onRetry={fetchCommittees} /> : (
+            <CommitteeList
+              committees={committees}
+              onEdit={handleEdit}
+              loading={loading}
+              fetchCommittees={fetchCommittees}
+            />
+          )}
         </>
       )}
     </AdminLayout>

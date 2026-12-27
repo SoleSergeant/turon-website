@@ -3,12 +3,10 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Loader2, MailCheck } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import type { ApplyTheme } from './theme';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
+import GoogleIcon from '@/components/GoogleIcon';
 
 type Mode = 'signin' | 'signup' | 'reset';
-
-const GoogleIcon = () => (
-  <svg className="h-5 w-5" viewBox="0 0 48 48" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-);
 
 /**
  * Sign in / create an account, inside the apply page (same accounts as the
@@ -36,7 +34,6 @@ export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to 
         if (!res.success) throw new Error(res.error?.message || 'Could not sign in');
         // useAuth in the page picks up the new session and shows the form.
       } else if (mode === 'signup') {
-        if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
         const res = await signup(email.trim(), password, fullName.trim(), returnTo);
         if (!res.success) throw new Error(res.error?.message || 'Could not create the account');
         setNotice(`We sent a confirmation link to ${email.trim()}. Open it and it will bring you back here.`);
@@ -88,22 +85,25 @@ export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to 
         </>
       )}
 
-      <form onSubmit={submit} className={`space-y-4 ${mode === 'reset' ? 'mt-5' : ''}`}>
+      <CheckedForm key={mode} onSubmit={submit} className={`space-y-4 ${mode === 'reset' ? 'mt-5' : ''}`}>
         {mode === 'signup' && (
           <label className="block text-sm">
             <span className={t.label}>Full name</span>
-            <input required value={fullName} onChange={e => setFullName(e.target.value)} className={t.input} autoComplete="name" />
+            <input id="signin-name" required value={fullName} onChange={e => setFullName(e.target.value)} className={t.input} autoComplete="name" />
+            <FieldProblem of="signin-name" />
           </label>
         )}
         <label className="block text-sm">
           <span className={t.label}>Email</span>
-          <input required type="email" value={email} onChange={e => setEmail(e.target.value)} className={t.input} autoComplete="email" />
+          <input id="signin-email" required type="email" value={email} onChange={e => setEmail(e.target.value)} className={t.input} autoComplete="email" />
+          <FieldProblem of="signin-email" />
         </label>
         {mode !== 'reset' && (
           <label className="block text-sm">
             <span className={t.label}>Password</span>
             <span className="relative block">
               <input
+                id="signin-password"
                 required
                 type={showPassword ? 'text' : 'password'}
                 value={password}
@@ -122,6 +122,7 @@ export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to 
               </button>
             </span>
             {mode === 'signup' && <span className={`mt-1 block text-xs ${t.muted}`}>At least 8 characters.</span>}
+            <FieldProblem of="signin-password" />
           </label>
         )}
 
@@ -131,7 +132,7 @@ export default function ProgramSignIn({ t, returnTo, intro, title = 'Sign in to 
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
         </button>
-      </form>
+      </CheckedForm>
 
       <div className={`mt-5 space-y-2 text-center text-sm ${t.muted}`}>
         {mode === 'signin' ? (

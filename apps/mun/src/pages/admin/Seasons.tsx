@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { exportApplicationsToCsv } from '@/utils/applicationsCsv';
 import { useToast } from '@/hooks/use-toast';
 import { resetSeasonCache } from '@/lib/season';
+import LoadFailed from '@/components/LoadFailed';
 
 interface SeasonRow {
   number: number;
@@ -32,7 +33,7 @@ const Seasons = () => {
   const [seasons, setSeasons] = useState<SeasonRow[]>([]);
   const [stats, setStats] = useState<Record<number, SeasonStats>>({});
   const [loading, setLoading] = useState(true);
-  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [newNumber, setNewNumber] = useState('');
   const [newName, setNewName] = useState('');
   const [confirmText, setConfirmText] = useState('');
@@ -44,8 +45,8 @@ const Seasons = () => {
     const { data, error } = await supabase.from('seasons')
       .select('*')
       .order('number', { ascending: false });
+    setFailed(!!error);
     if (error) {
-      setMissing(true);
       setLoading(false);
       return;
     }
@@ -116,10 +117,8 @@ const Seasons = () => {
           <p className="text-gray-600">The admin panel shows the current season. Past seasons are kept, never deleted.</p>
         </div>
 
-        {missing ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            Seasons aren't set up yet. Run <code className="font-mono">supabase/migrations/039_seasons.sql</code> first.
-          </div>
+        {failed ? (
+          <LoadFailed what="the seasons" onRetry={load} />
         ) : loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : (

@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { RUN_SHEET_STORE } from '@/components/admin/DebateRunSheet';
 import { errorMessage, setDebateRegistration } from '@/lib/program';
 import { fromLocalInput, toLocalInput } from '@/lib/programRules';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Snapshot {
   byStatus: Record<string, number>;
@@ -92,10 +93,7 @@ export default function DebateHome() {
   return (
     <AdminLayout title="Turon Debate">
       {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
-          <h3 className="mb-1 flex items-center gap-2 font-semibold"><AlertCircle className="h-5 w-5" /> Couldn't load Turon Debate</h3>
-          <p className="text-sm">{error}</p>
-        </div>
+        <LoadFailed what="Turon Debate" onRetry={() => { setError(null); setReload(n => n + 1); }} />
       ) : !snap ? (
         <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-panel-600" /></div>
       ) : (

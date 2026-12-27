@@ -12,6 +12,7 @@ import {
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import QrScanDialog from '@/components/admin/QrScanDialog';
 import { parseCheckInCode } from '@/lib/checkInCode';
+import LoadFailed from '@/components/LoadFailed';
 
 type PersonKind = 'delegate' | 'chair';
 
@@ -38,6 +39,7 @@ const CheckIn = () => {
   const [search, setSearch] = useState('');
   const [hideArrived, setHideArrived] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<Person | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -64,8 +66,9 @@ const CheckIn = () => {
       if (list.error) throw list.error;
       setPeople((list.data as Person[]) ?? []);
       setCommittees(comms.data ?? []);
-    } catch (err: any) {
-      if (!quiet) toast({ title: 'Error loading check-in list', description: err.message, variant: 'destructive' });
+      setFailed(false);
+    } catch {
+      if (!quiet) setFailed(true);
     } finally {
       if (!quiet) setLoading(false);
     }
@@ -219,7 +222,7 @@ const CheckIn = () => {
         </div>
 
         {/* Progress: one compact line so search stays near the top on a phone */}
-        <div className="rounded-lg border bg-white px-4 py-3">
+        <div hidden={failed} className="rounded-lg border bg-white px-4 py-3">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span><span className="text-xl font-semibold tabular-nums text-gray-900">{arrivedCount}</span> <span className="text-gray-500">of {totalCount} arrived</span></span>
             <span className="text-gray-500">{totalCount - arrivedCount} to come</span>
@@ -269,6 +272,8 @@ const CheckIn = () => {
         {/* People grid */}
         {loading ? (
           <div className="text-center py-16 text-gray-500"><Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" /> Loading…</div>
+        ) : failed ? (
+          <LoadFailed what="the check-in list" onRetry={() => fetchAll()} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {filtered.length === 0 && (

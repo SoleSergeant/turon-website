@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, Printer } from 'lucide-react';
 import { useContent } from '@/content/store';
 import { type EventData, type Criterion, loadEvent, seatLabel } from '@/lib/debateEvent';
+import { LoadFailedPage } from '@/components/LoadFailed';
 
 const line = 'border-b border-gray-400';
 
@@ -19,8 +20,8 @@ export default function JudgingPrint() {
 
   useEffect(() => { loadEvent().then(setData).catch(() => setError(true)); }, []);
 
-  if (error) return <p className="p-8 text-red-700">Could not load the teams.</p>;
-  if (!data) return <div className="flex justify-center p-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>;
+  if (error) return <LoadFailedPage what="the teams" />;
+  if (!data) return <div className="flex min-h-screen justify-center bg-white p-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>;
 
   const header = (title: string) => (
     <div className="mb-6 flex items-end justify-between border-b-2 border-gray-900 pb-2">

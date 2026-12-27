@@ -14,6 +14,7 @@ import {
   type EventData, type Debater, loadEvent, generatePairings, splitIntoTeams, nextSlot, seatLabel, TEAM_TONES,
   teamRankings, pairResults,
 } from '@/lib/debateEvent';
+import LoadFailed from '@/components/LoadFailed';
 
 type Tab = 'teams' | 'pairings' | 'rounds' | 'results';
 
@@ -22,7 +23,7 @@ export default function DebateDay() {
   const { toast } = useToast();
   const debate = useContent('debate');
   const [data, setData] = useState<EventData | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('teams');
   const [busy, setBusy] = useState(false);
 
@@ -36,8 +37,9 @@ export default function DebateDay() {
       if (arrived.error) throw arrived.error;
       const ids = new Set((arrived.data || []).map(r => r.id));
       setData({ ...event, roster: event.roster.filter(d => ids.has(d.id)) });
+      setFailed(false);
     } catch {
-      setMissing(true);
+      setFailed(true);
     }
   }, []);
 
@@ -207,10 +209,8 @@ export default function DebateDay() {
           </Link>
         </div>
 
-        {missing ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            Debate day isn't set up yet. Run <code className="font-mono">supabase/migrations/045_debate_judging.sql</code> first.
-          </div>
+        {failed && !data ? (
+          <LoadFailed what="debate day" onRetry={load} />
         ) : !data ? (
           <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : (

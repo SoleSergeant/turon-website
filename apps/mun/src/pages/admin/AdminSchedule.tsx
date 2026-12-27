@@ -5,6 +5,8 @@ import { PlusCircle, Edit, Trash2, Clock, MapPin, Calendar } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import LoadFailed from '@/components/LoadFailed';
+import { clock, dayText } from '@/lib/tashkentTime';
 
 interface ScheduleEvent {
   id: string;
@@ -35,6 +37,7 @@ const AdminSchedule = () => {
   const [scheduleEvents, setScheduleEvents] = useState<ScheduleEvent[]>([]);
   const [conferenceDate, setConferenceDate] = useState<string>(todayISO());
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
   const [isSubmittingEvent, setIsSubmittingEvent] = useState(false);
   const [isUpdatingDate, setIsUpdatingDate] = useState(false);
@@ -56,6 +59,7 @@ const AdminSchedule = () => {
 
       const sorted = events || [];
       setScheduleEvents(sorted);
+      setFailed(false);
 
       // Derive conference date from the first event, or keep current
       if (sorted.length > 0) {
@@ -63,7 +67,7 @@ const AdminSchedule = () => {
       }
     } catch (error) {
       console.error('Error fetching schedule:', error);
-      toast({ title: 'Could not load schedule', description: error?.message, variant: 'destructive' });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -181,9 +185,7 @@ const AdminSchedule = () => {
   };
 
   const formattedDate = conferenceDate
-    ? new Date(`${conferenceDate}T00:00:00`).toLocaleDateString('en-US', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-      })
+    ? dayText(conferenceDate, { weekday: 'long' })
     : null;
 
   return (
@@ -316,6 +318,8 @@ const AdminSchedule = () => {
             </div>
           </form>
         </div>
+      ) : failed ? (
+        <LoadFailed what="the schedule" onRetry={fetchSchedule} />
       ) : (
         /* ── List view ── */
         <>
@@ -377,9 +381,9 @@ const AdminSchedule = () => {
                     <div className="w-28 flex-shrink-0 pt-0.5">
                       <div className="flex items-center gap-1 text-panel-700 font-semibold text-sm">
                         <Clock size={13} />
-                        {event.start_time}
+                        {clock(event.start_time)}
                       </div>
-                      <div className="text-gray-400 text-xs mt-0.5 pl-[17px]">– {event.end_time}</div>
+                      <div className="text-gray-400 text-xs mt-0.5 pl-[17px]">– {clock(event.end_time)}</div>
                     </div>
 
                     {/* Content */}

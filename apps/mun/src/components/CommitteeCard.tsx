@@ -14,8 +14,6 @@ interface CommitteeCardProps {
   headingLevel?: 'h2' | 'h3';
 }
 
-const FALLBACK = '/images/committees/unga.png';
-
 /**
  * Committee tile. Everything is visible without hovering (phones can't
  * hover), and the emblem is shown whole instead of cropped.
@@ -25,12 +23,12 @@ export default function CommitteeCard({
   abbreviation,
   description,
   topics,
-  imageUrl = FALLBACK,
+  imageUrl,
   icon: Icon = Globe,
   chairs = [],
   headingLevel: Heading = 'h3',
 }: CommitteeCardProps) {
-  const [src, setSrc] = useState(imageUrl);
+  const [src, setSrc] = useState(imageUrl); // undefined: no picture, or it didn't load
 
   return (
     <motion.div
@@ -40,21 +38,26 @@ export default function CommitteeCard({
       transition={{ duration: 0.4 }}
     >
       <div className="relative flex h-40 items-center justify-center border-b border-neutral-100 bg-white p-5">
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => src !== FALLBACK && setSrc(FALLBACK)}
-          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-        />
+        {src ? (
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setSrc(undefined)}
+            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          // No picture: never another committee's emblem.
+          <span aria-hidden className="font-display text-3xl font-bold text-diplomatic-200">{abbreviation || <Icon size={56} strokeWidth={1.25} />}</span>
+        )}
         <span className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-diplomatic-50">
           <Icon size={16} className="text-diplomatic-700" />
         </span>
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <span className="mb-2 self-start rounded-md bg-diplomatic-700 px-2.5 py-1 text-xs font-semibold text-white">{abbreviation}</span>
+        {abbreviation && <span className="mb-2 self-start rounded-md bg-diplomatic-700 px-2.5 py-1 text-xs font-semibold text-white">{abbreviation}</span>}
         <Heading className="font-display text-lg font-semibold leading-snug text-diplomatic-900">{name}</Heading>
         {description && <p className="mt-2 line-clamp-3 text-sm text-neutral-600">{description}</p>}
 

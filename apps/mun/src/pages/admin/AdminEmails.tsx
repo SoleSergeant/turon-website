@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { buildEmail, hasButton, loadEmailTexts, sendEmails, type EmailTexts } from '@/lib/email';
 import { EMAILS, emailDef, emailTextProblem, fillWords, LIMITS, type EmailId, type EmailText } from '@/lib/emailTexts';
+import { plainError } from '@/lib/plainError';
 
 const GROUPS = [...new Set(EMAILS.map(e => e.group))].map(group => ({ group, emails: EMAILS.filter(e => e.group === group) }));
 const words = (id: EmailId, texts: EmailTexts): EmailText => {
@@ -35,7 +36,7 @@ export default function AdminEmails() {
 
   const load = async () => {
     setFailed('');
-    try { const t = await loadEmailTexts(); setTexts(t); setDraft(words(id, t)); } catch (e) { setFailed(errorText(e).replace(' Nothing was sent.', '')); }
+    try { const t = await loadEmailTexts(); setTexts(t); setDraft(words(id, t)); } catch (e) { setFailed(plainError(errorText(e).replace(' Nothing was sent.', ''))); }
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

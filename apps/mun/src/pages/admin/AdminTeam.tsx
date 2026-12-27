@@ -8,6 +8,7 @@ import { photoStyle, type TeamMember } from '@/lib/teamPhoto';
 import { TEAM_GROUP_KEYS } from '@/components/team/teamGroups';
 import { TEAM_URL } from '@/lib/domains';
 import { dateToMonth, monthToDate, type ServiceEntry } from '@/lib/teamRecord';
+import LoadFailed from '@/components/LoadFailed';
 
 /** Owners-only details (migration 082): dashboard sign-in email and earlier roles. */
 type Private = { email: string | null; verify_code: string };
@@ -115,6 +116,7 @@ const AdminTeam = () => {
   const { toast } = useToast();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState<TeamMember | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -134,7 +136,7 @@ const AdminTeam = () => {
   const fetchAll = async () => {
     setLoading(true);
     const { data, error } = await supabase.from('team_members').select('*').order('team').order('sort_order').order('name');
-    if (error) fail('Could not load the team (has migration 046 been run?)', error);
+    setFailed(!!error);
     setMembers(data || []);
     // Owners-only details; missing before migration 082, so failures stay quiet.
     const [{ data: priv }, { data: svc }] = await Promise.all([
@@ -333,6 +335,8 @@ const AdminTeam = () => {
 
         {loading ? (
           <div className="text-center py-16 text-gray-400">Loading…</div>
+        ) : failed ? (
+          <LoadFailed what="the team list" onRetry={fetchAll} />
         ) : members.length === 0 ? (
           <div className="text-center py-16 text-gray-500 bg-white rounded-xl border border-gray-200">No one yet. Add the first person.</div>
         ) : (

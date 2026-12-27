@@ -16,6 +16,7 @@ import { PROGRAMS } from '@/lib/program';
 import {
   MAX_QUESTIONS, choiceQuestionsBefore, cleanQuestions, followRenamedOptions, formatWhen, fromLocalInput, newQuestionId, questionProblem, roundState, toLocalInput,
 } from '@/lib/programRules';
+import LoadFailed from '@/components/LoadFailed';
 
 const TYPES: { value: QuestionType; label: string }[] = [
   { value: 'short', label: 'Short answer' },
@@ -270,7 +271,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : loadError ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Could not load the round: {loadError}</div>
+          <LoadFailed what="the round" onRetry={load} />
         ) : !round ? (
           <div className="rounded-lg border bg-white p-6 text-sm text-gray-600">No round yet. {isOwner ? 'Start one below: it comes with the basic questions, ready to edit.' : 'An owner starts the first round.'}</div>
         ) : (
@@ -380,7 +381,8 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
 
         {project === 'research' && round && <AcceptedDetails roundId={round.id} />}
 
-        {project === 'vibe' && (
+        {/* Nothing below makes sense while the round is unknown: a new one could be started by mistake. */}
+        {project === 'vibe' && !loading && !loadError && (
           <section className="rounded-lg border bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Vibe Turon site</h2>
             <p className="mt-1 text-sm text-gray-500">What the landing page at {PROGRAMS.vibe.site.replace('https://', '')} shows.</p>
@@ -409,7 +411,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
           </section>
         )}
 
-        {isOwner && (
+        {isOwner && !loading && !loadError && (
           <form onSubmit={start} className="rounded-lg border bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Start a new round</h2>
             <p className="mt-1 text-sm text-gray-500">For the next edition. The current round and its applications are kept; the new one starts with the same questions (the basic questions if there are none) and no dates.</p>

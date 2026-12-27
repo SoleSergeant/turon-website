@@ -6,6 +6,7 @@ import Footer from '../components/Footer';
 import { cn } from '@/lib/utils';
 import { useSchedule } from '@/hooks/useSchedule';
 import { useContent, useFill, rich } from '@/content/store';
+import LoadFailed from '@/components/LoadFailed';
 
 const categoryConfig: Record<string, { dot: string; badge: string; badgeText: string }> = {
   general:   { dot: 'bg-blue-500',        badge: 'bg-blue-100 text-blue-800',         badgeText: 'General' },
@@ -15,7 +16,7 @@ const categoryConfig: Record<string, { dot: string; badge: string; badgeText: st
 
 const Schedule = () => {
   const text = useContent('pages');
-  const { scheduleData, loading, error } = useSchedule();
+  const { scheduleData, loading, failed, refresh } = useSchedule();
   const [filter, setFilter] = useState<string | null>(null);
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null);
 
@@ -50,11 +51,6 @@ const Schedule = () => {
               <p className="text-diplomatic-100 max-w-2xl">
                 {text.schedule_intro}
               </p>
-              {error && (
-                <div className="mt-4 p-3 bg-yellow-500/20 border border-yellow-500 rounded-md">
-                  <p className="text-yellow-100 text-sm">{error}. Showing sample schedule.</p>
-                </div>
-              )}
             </motion.div>
           </div>
           <div className="absolute bottom-0 left-0 right-0">
@@ -108,6 +104,8 @@ const Schedule = () => {
               <div className="flex justify-center py-20">
                 <div className="w-10 h-10 border-4 border-diplomatic-500 border-t-transparent rounded-full animate-spin" />
               </div>
+            ) : failed ? (
+              <LoadFailed what="the schedule" onRetry={refresh} />
             ) : !day ? (
               <div className="text-center py-16">
                 <Calendar size={48} className="mx-auto text-diplomatic-300 mb-4" />
@@ -127,7 +125,7 @@ const Schedule = () => {
                   </div>
                   <div>
                     <h2 className="text-2xl font-bold text-diplomatic-900">{day.date}</h2>
-                    <p className="text-neutral-500 text-sm">{visibleEvents.length} events</p>
+                    <p className="text-neutral-500 text-sm">{visibleEvents.length} {visibleEvents.length === 1 ? 'event' : 'events'}</p>
                   </div>
                 </div>
 
@@ -167,8 +165,8 @@ const Schedule = () => {
                                 className="w-full text-left p-4 hover:bg-neutral-50 transition-colors"
                               >
                                 <div className="flex flex-wrap items-start justify-between gap-2">
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-1.5 text-sm text-neutral-500 mb-1">
+                                  <div className="min-w-0 flex-[1_1_14rem]">
+                                    <div className="mb-1 flex flex-wrap items-center gap-x-1.5 text-sm text-neutral-500">
                                       <Clock size={13} className="flex-shrink-0" />
                                       <span className="font-medium">{event.time}</span>
                                       {event.location && (

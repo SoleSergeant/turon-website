@@ -11,6 +11,8 @@ import { CONSENT_PROBLEM, consentMissing } from '@/lib/consent';
 import DebateLayout, { useDebateRegistrationOpen, inputCls, primaryButton, focusRing, headingCls } from './DebateLayout';
 import { useDebatePath } from './paths';
 import { useSideStats } from './sides';
+import LoadFailed from '@/components/LoadFailed';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
 
 export interface DebateRegistration {
   id: string;
@@ -66,12 +68,13 @@ const emptyForm = (name: string, email: string): Form => ({
   city: '', english_level: '', experience: '', past_tournaments: '', motivation: '', heard_from: '', preferred_side: '', agreed_to_rules: false,
 });
 
-function Field({ label, required, children, hint }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
+function Field({ label, required, children, hint, of }: { label: string; /** The field's id, for its problem. */ of?: string; required?: boolean; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-slate-700">{label}{required && <span className="text-debate-maroon"> *</span>}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {of && <FieldProblem of={of} />}
     </label>
   );
 }
@@ -86,6 +89,8 @@ export default function DebateRegister() {
   const [form, setForm] = useState<Form | null>(null);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   const [saving, setSaving] = useState(false);
   const [guardianConsent, setGuardianConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,12 +110,14 @@ export default function DebateRegister() {
 
   useEffect(() => {
     if (!user) return;
+    setFailed(false);
     (async () => {
       const { data, error: loadErr } = await supabase.from('debate_registrations')
         .select('*')
         .eq('user_id', user.id)
         .maybeSingle();
-      if (loadErr) setError('Registration is not available yet. Please try again later.');
+      // A blank form here would hide a registration that already exists.
+      if (loadErr) { setFailed(true); setLoading(false); return; }
       setExisting((data as DebateRegistration) || null);
       if ((data as DebateRegistration | null)?.status === 'approved') {
         const { data: mine } = await supabase.rpc('my_debate_assignment');
@@ -119,17 +126,13 @@ export default function DebateRegister() {
       setForm(data ? { ...emptyForm('', ''), ...(data as DebateRegistration) } : { ...emptyForm(user.user_metadata?.full_name || '', user.email || ''), ...readDraft<Form>(draftKey('debate', user.id)), email: user.email || '' });
       setLoading(false);
     })();
-  }, [user]);
+  }, [user, reload]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(f => (f ? { ...f, [key]: value } : f));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !form) return;
-    if (sideStats.sides.length > 0 && !form.preferred_side) { setError('Please choose the side you would like to be on.'); return; }
-    if (!form.motivation?.trim()) { setError('Please tell us why you want to join.'); return; }
-    if (!form.agreed_to_rules) { setError('Please agree to the rules to continue.'); return; }
-    if (!existing && consentMissing(guardianConsent, form.date_of_birth)) { setError(CONSENT_PROBLEM); return; }
     setError(null);
     setSaving(true);
     const payload = {
@@ -174,6 +177,14 @@ export default function DebateRegister() {
   // Signed-out visitors go to the debate sign-in page and come back here.
   if (!authLoading && !user) {
     return <Navigate to={`${path('/login')}?redirect=${encodeURIComponent(path('/register'))}`} replace />;
+  }
+
+  if (failed) {
+    return (
+      <DebateLayout title="Register">
+        <LoadFailed what="your registration" className="mx-auto my-20 max-w-xl" onRetry={() => { setLoading(true); setReload(n => n + 1); }} />
+      </DebateLayout>
+    );
   }
 
   if (loading || !form) {
@@ -282,18 +293,26 @@ export default function DebateRegister() {
         <h1 className={`${headingCls} text-3xl text-debate-blue text-center`}>{d.form_title}</h1>
         <p className="mt-2 text-center text-slate-600">{d.form_intro}</p>
 
-        <form onSubmit={submit} className="mt-8 space-y-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-debate-blue/5 sm:p-8">
+        <CheckedForm
+          onSubmit={submit}
+          check={() => ({
+            phone: form.phone.replace(/\D/g, '').length < 7 && 'Please enter a phone number we can call.',
+            preferred_side: sideStats.sides.length > 0 && !form.preferred_side && 'Please choose the side you would like to be on.',
+            agreed_to_rules: !form.agreed_to_rules && 'Please agree to the rules.',
+            'guardian-consent': !existing && consentMissing(guardianConsent, form.date_of_birth) && CONSENT_PROBLEM,
+          })}
+          className="mt-8 space-y-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-debate-blue/5 sm:p-8">
           <fieldset className="space-y-4">
             <legend className="mb-2 text-xs font-semibold uppercase tracking-widest text-debate-maroon">About you</legend>
-            <Field label="Full name" required>
-              <input required value={form.full_name} onChange={e => set('full_name', e.target.value)} className={inputCls} autoComplete="name" />
+            <Field label="Full name" required of="full_name">
+              <input id="full_name" required value={form.full_name} onChange={e => set('full_name', e.target.value)} className={inputCls} autoComplete="name" />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Email" hint="From your account">
                 <input value={user?.email || form.email} disabled className={`${inputCls} bg-slate-50 text-slate-500`} />
               </Field>
-              <Field label="Phone" required>
-                <input required type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="+998 90 123 45 67" className={inputCls} />
+              <Field label="Phone" required of="phone">
+                <input id="phone" required type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="+998 90 123 45 67" className={inputCls} />
               </Field>
               <Field label="Telegram username">
                 <input value={form.telegram ?? ''} onChange={e => set('telegram', e.target.value)} autoComplete="off" placeholder="@username" className={inputCls} />
@@ -318,8 +337,8 @@ export default function DebateRegister() {
           <fieldset className="space-y-4">
             <legend className="mb-2 text-xs font-semibold uppercase tracking-widest text-debate-maroon">Education</legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="School / university" required>
-                <input required value={form.institution} onChange={e => set('institution', e.target.value)} autoComplete="organization" className={inputCls} />
+              <Field label="School / university" required of="institution">
+                <input id="institution" required value={form.institution} onChange={e => set('institution', e.target.value)} autoComplete="organization" className={inputCls} />
               </Field>
               <Field label="Grade / year">
                 <input value={form.grade ?? ''} onChange={e => set('grade', e.target.value)} placeholder="e.g. 10th grade" className={inputCls} />
@@ -367,6 +386,7 @@ export default function DebateRegister() {
                     );
                   })}
                 </div>
+                <FieldProblem of="preferred_side" />
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -383,11 +403,11 @@ export default function DebateRegister() {
                 </select>
               </Field>
             </div>
-            <Field label="Why do you want to join?" required>
-              <textarea required rows={4} value={form.motivation ?? ''} onChange={e => set('motivation', e.target.value)} className={inputCls} />
+            <Field label="Why do you want to join?" required of="motivation">
+              <textarea id="motivation" required rows={4} value={form.motivation ?? ''} onChange={e => set('motivation', e.target.value)} className={inputCls} />
             </Field>
-            <Field label="How did you hear about us?" required>
-              <select required value={form.heard_from ?? ''} onChange={e => set('heard_from', e.target.value)} className={inputCls}>
+            <Field label="How did you hear about us?" required of="heard_from">
+              <select id="heard_from" required value={form.heard_from ?? ''} onChange={e => set('heard_from', e.target.value)} className={inputCls}>
                 <option value="">—</option>
                 {HEARD_FROM.map(h => <option key={h}>{h}</option>)}
               </select>
@@ -402,12 +422,13 @@ export default function DebateRegister() {
           )}
           <label className="flex items-start gap-3 text-sm text-slate-700">
             <input
+              id="agreed_to_rules"
               type="checkbox"
               checked={form.agreed_to_rules}
               onChange={e => set('agreed_to_rules', e.target.checked)}
               className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 accent-debate-maroon"
             />
-            <span>{d.rules_label} <span className="text-debate-maroon">*</span></span>
+            <span>{d.rules_label} <span className="text-debate-maroon">*</span><FieldProblem of="agreed_to_rules" /></span>
           </label>
 
           {!existing && (
@@ -429,7 +450,7 @@ export default function DebateRegister() {
               {existing ? 'Save changes' : 'Submit registration'}
             </button>
           </div>
-        </form>
+        </CheckedForm>
         {signedInAs}
       </div>
     </DebateLayout>

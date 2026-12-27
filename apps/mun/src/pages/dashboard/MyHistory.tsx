@@ -1,4 +1,3 @@
-import { plainError } from '@/lib/plainError';
 import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useEffect, useState } from 'react';
 import { Award, Download, History, Loader2 } from 'lucide-react';
@@ -8,12 +7,13 @@ import { downloadCertificate } from '@/lib/certificate';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ROLE_LABEL, type Participation } from '@/lib/participations';
+import LoadFailed from '@/components/LoadFailed';
 
 /** Every TuronMUN / Turon Debate event this account took part in, newest first. */
 export default function MyHistory() {
   const { user } = useAuth();
   const [rows, setRows] = useState<Participation[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -21,7 +21,7 @@ export default function MyHistory() {
       // Rows are saved when each event ends, so this is newest event first (debates have no season).
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (error) setError(plainError(error.message));
+        if (error) setError(true);
         setRows(data ?? []);
       });
   }, [user?.id]);
@@ -55,7 +55,7 @@ export default function MyHistory() {
       {rows === null ? (
         <div className="flex items-center gap-2 text-desk-muted"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
       ) : error ? (
-        <div className="desk-panel p-6 text-desk-fail">Could not load your history: {error}</div>
+        <LoadFailed what="your history" />
       ) : rows.length === 0 ? (
         <Empty title="No past conferences yet">
           Your record appears here after each conference ends. Took part in an earlier season with a different email? Ask the Secretariat to link it.

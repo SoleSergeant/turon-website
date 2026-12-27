@@ -229,3 +229,6 @@
   }
 }
 
+
+/* CheckedForm: the field with a problem, beside its message. */
+.checked-form :is(input, select, textarea)[aria-invalid="true"]:not([type="radio"], [type="checkbox"]) { border-color: #dc2626; }

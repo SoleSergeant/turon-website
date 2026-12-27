@@ -8,6 +8,7 @@ import { refreshAdminRole, useAdminRole } from '@/hooks/useAdminRole';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { LEVEL_HINTS, LEVEL_LABELS, PROJECT_LABELS, PROJECT_LEVELS, type Level, type Scope } from '@/lib/adminNav';
 import { addAdminMembership, listAdminMemberships, removeAdminMembership, type MembershipRow, errorMessage } from '@/lib/program';
+import LoadFailed from '@/components/LoadFailed';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -203,7 +204,7 @@ const AdminAccounts = () => {
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : loadError ? (
-            <p className="p-4 text-sm text-red-700">Could not load accounts: {loadError}</p>
+            <LoadFailed what="the accounts" onRetry={load} className="border-0" />
           ) : people.length === 0 ? (
             <p className="py-12 text-center text-gray-500">{rows.length ? 'Nothing matches.' : 'No one yet.'}</p>
           ) : (

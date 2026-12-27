@@ -9,6 +9,7 @@ import { downloadCertificate, openPrintWindow, printCertificates } from '@/lib/c
 import { ROLE_LABEL, type Participation } from '@/lib/participations';
 import { adminPath } from '@/lib/adminPath';
 import { readProject } from '@/lib/adminNav';
+import LoadFailed from '@/components/LoadFailed';
 
 /**
  * Admin → Certificates: per event, who attended (only they get a
@@ -18,6 +19,7 @@ export default function Certificates() {
   const { toast } = useToast();
   const design = useCertificateDesign();
   const [rows, setRows] = useState<Participation[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [event, setEvent] = useState('');
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -25,9 +27,9 @@ export default function Certificates() {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('participations').select('*').order('created_at', { ascending: false });
-    if (error) toast({ title: 'Could not load records', description: error.message, variant: 'destructive' });
-    setRows(data ?? []);
-  }, [toast]);
+    setFailed(!!error);
+    if (!error) setRows(data ?? []);
+  }, []);
   useEffect(() => { load(); }, [load]);
 
   // This page sits in both menus: show the events of the project you're in.
@@ -97,7 +99,9 @@ export default function Certificates() {
           </button>
         </div>
 
-        {rows === null ? (
+        {failed ? (
+          <LoadFailed what="the records" onRetry={load} />
+        ) : rows === null ? (
           <div className="py-16 text-center text-gray-500"><Loader2 className="mx-auto h-6 w-6 animate-spin" /></div>
         ) : events.length === 0 ? (
           <div className="rounded-lg border bg-white p-10 text-center text-gray-500">

@@ -5,6 +5,7 @@ import { TEAM_URL } from '@/lib/domains';
 import { can as canWith, canLegacy, homePath, showsToday, TEAM_APPLICATIONS, type Access, type Level } from '@/lib/adminNav';
 import { adminPath } from '@/lib/adminPath';
 import TwoStepGate from './TwoStepGate';
+import { LoadFailedPage } from '@/components/LoadFailed';
 
 interface AdminRouteProps {
   children: React.ReactNode;
@@ -25,7 +26,7 @@ interface AdminRouteProps {
  *   - not an admin            → the admin sign-in
  */
 const AdminRoute: React.FC<AdminRouteProps> = ({ children, project, roles, allow }) => {
-  const { memberships, can, loading } = useAdminRole();
+  const { memberships, can, loading, failed } = useAdminRole();
   const { pathname } = useLocation();
 
   if (loading) {
@@ -35,6 +36,8 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children, project, roles, allow
       </div>
     );
   }
+
+  if (failed) return <LoadFailedPage />;
 
   const allowed = project && roles
     ? can(project, roles)
@@ -67,7 +70,7 @@ const SendHome = ({ memberships, pathname }: { memberships: ReturnType<typeof us
  * everyone else goes straight to their first page (sign-in lands here).
  */
 export const TodayRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { memberships, loading } = useAdminRole();
+  const { memberships, loading, failed } = useAdminRole();
   const { pathname } = useLocation();
   if (loading) {
     return (
@@ -76,6 +79,7 @@ export const TodayRoute: React.FC<{ children: React.ReactNode }> = ({ children }
       </div>
     );
   }
+  if (failed) return <LoadFailedPage />;
   if (showsToday(memberships)) return <TwoStepGate>{children}</TwoStepGate>;
   return <SendHome memberships={memberships} pathname={pathname} />;
 };

@@ -32,6 +32,7 @@ import {
 import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from "@/hooks/use-toast";
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import LoadFailed from '@/components/LoadFailed';
 
 // Secondary Supabase client — used to create auth users without logging out the current admin session
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -61,6 +62,7 @@ const ChairManagement = () => {
   const [chairs, setChairs] = useState<Chair[]>([]);
   const [committees, setCommittees] = useState<Committee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -97,6 +99,7 @@ const ChairManagement = () => {
   const [openAppId, setOpenAppId] = useState<string | null>(null);
   const [chairApps, setChairApps] = useState<ChairApp[]>([]);
   const [chairAppsLoading, setChairAppsLoading] = useState(true);
+  const [chairAppsFailed, setChairAppsFailed] = useState(false);
   const [appStatusFilter, setAppStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [assignModal, setAssignModal] = useState<ChairApp | null>(null);
   const [assignRole, setAssignRole] = useState('chair');
@@ -139,8 +142,10 @@ const ChairManagement = () => {
         }));
 
       setChairApps(apps);
+      setChairAppsFailed(false);
     } catch (err: any) {
       console.error('Error fetching chair apps:', err);
+      setChairAppsFailed(true);
     } finally {
       setChairAppsLoading(false);
     }
@@ -322,13 +327,10 @@ const ChairManagement = () => {
       });
 
       setChairs(mappedChairs);
+      setFailed(false);
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      toast({
-        title: 'Could not load chair data',
-        description: error?.message,
-        variant: "destructive",
-      });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -662,12 +664,12 @@ const ChairManagement = () => {
           </button>
         </div>
 
-        <StatTiles items={[
+        {!failed && <StatTiles items={[
           { label: 'Chairs', value: chairs.length },
           { label: 'Active', value: chairs.filter(c => c.is_active).length },
           { label: 'With a committee', value: chairs.filter(c => c.committee_id).length },
           { label: 'Without a committee', value: chairs.filter(c => !c.committee_id).length },
-        ]} />
+        ]} />}
 
         {/* ── Chair Applications ─────────────────────────────────────── */}
         <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
@@ -725,6 +727,8 @@ const ChairManagement = () => {
                       Loading applications...
                     </td>
                   </tr>
+                ) : chairAppsFailed ? (
+                  <tr><td colSpan={6} className="p-0"><LoadFailed what="the chair applications" onRetry={fetchChairApps} className="border-0" /></td></tr>
                 ) : filteredChairApps.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
@@ -803,6 +807,8 @@ const ChairManagement = () => {
                       Loading chairs...
                     </td>
                   </tr>
+                ) : failed ? (
+                  <tr><td colSpan={6} className="p-0"><LoadFailed what="the chairs" onRetry={fetchData} className="border-0" /></td></tr>
                 ) : chairs.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-gray-500">

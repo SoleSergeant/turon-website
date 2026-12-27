@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { errorMessage } from '@/lib/program';
 import { HELPER_ROLES, deleteHelper, listHelpers, markContacted, type Helper } from '@/lib/research';
 import { tashkentDate } from '@/lib/tashkentTime';
+import LoadFailed from '@/components/LoadFailed';
 
 const roleName = (r: string) => HELPER_ROLES.find(x => x.id === r)?.title ?? r;
 
@@ -30,7 +31,7 @@ export default function ResearchHelpers() {
   return (
     <AdminLayout title="Helpers">
       <p className="mb-4 max-w-2xl text-sm text-gray-600">People who left their contact on research.turon.one/help. Interview everyone before they work with students.</p>
-      {error ? <p role="alert" className="text-sm text-red-700">{error} <button type="button" onClick={() => void load()} className="underline">Try again</button></p>
+      {error ? <LoadFailed what="the helpers" onRetry={() => void load()} />
         : !rows ? <Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading" />
         : rows.length === 0 ? <p className="rounded-lg border bg-white p-5 text-sm text-gray-600">Nobody yet. New names appear here.</p>
         : (

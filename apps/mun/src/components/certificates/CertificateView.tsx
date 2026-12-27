@@ -7,6 +7,7 @@ import { certificateDesign } from '@/hooks/useCertificateDesign';
 import {
   downloadCertificate, openPrintWindow, printCertificates, renderCertificate, type CertificateRow,
 } from '@/lib/certificate';
+import LoadFailed from '@/components/LoadFailed';
 
 type State = 'none' | 'loading' | 'ready' | 'missing' | 'error';
 
@@ -81,7 +82,7 @@ export default function CertificateView({ code, primaryClass, secondaryClass, he
   }
 
   if (state === 'error') {
-    return <p className="py-24 text-center text-red-600">Could not load the certificate right now. Please try again in a minute.</p>;
+    return <LoadFailed what="the certificate" className="mx-auto my-24 max-w-xl" />;
   }
 
   if (state === 'ready' && row) {

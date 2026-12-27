@@ -8,6 +8,7 @@ import { CheckCircle, Mail, Trash2, Reply, Loader2, CornerDownRight } from 'luci
 import { useToast } from '@/hooks/use-toast';
 import { buildEmail, loadEmailTexts, sendEmails } from '@/lib/email';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Message {
   id: string;
@@ -36,6 +37,7 @@ const formatDate = (dateString: string) =>
 const AdminMessages = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>('open');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
@@ -55,8 +57,9 @@ const AdminMessages = () => {
         .order('created_at', { ascending: false });
       if (error) throw error;
       setMessages((data as Message[]) || []);
-    } catch (error: any) {
-      toast({ title: 'Could not load messages', description: error?.message, variant: 'destructive' });
+      setFailed(false);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -167,6 +170,8 @@ const AdminMessages = () => {
           <div className="flex justify-center py-12">
             <div className="loader w-8 h-8 border-4 border-panel-500 border-t-transparent rounded-full animate-spin"></div>
           </div>
+        ) : failed ? (
+          <LoadFailed what="the messages" onRetry={fetchMessages} />
         ) : shown.length > 0 ? (
           <div className="grid grid-cols-1 gap-6">
             {shown.map((message) => (

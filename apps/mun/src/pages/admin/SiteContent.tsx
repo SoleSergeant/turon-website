@@ -12,6 +12,7 @@ import { DEBATE_SITE_URL, DEBATE_BASE } from '@/pages/debate/paths';
 import { VIBE_SITE_URL, VIBE_BASE } from '@/pages/vibe/paths';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Row {
   key: string;
@@ -24,7 +25,7 @@ interface Row {
 const PREVIEW: Record<string, string> = {
   general: '/', next_season: '/', hero: '/', home_about: '/', home_sections: '/', faq: '/', sponsors: '/',
   about_page: '/about', past_conferences: '/past-conferences', past_seasons: '/past-conferences',
-  registration: '/register', pages: '/committees', contact: '/contact', seo: '/', extras: '/',
+  registration: '/register', pages: '/committees', contact: '/contact', seo: '/',
 };
 
 /**
@@ -35,7 +36,7 @@ const SiteContent = ({ only }: { only?: string }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [loading, setLoading] = useState(true);
-  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   // `only`: one section without the picker (Turon Debate → Debate website).
   const [activeKey, setActiveKey] = useState(only ?? SECTION_LIST[0].key);
   const [draft, setDraft] = useState<Record<string, unknown>>({});
@@ -53,9 +54,8 @@ const SiteContent = ({ only }: { only?: string }) => {
       supabase.from('site_content').select('key, value, updated_at'),
       (supabase.rpc as unknown as (fn: string) => PromiseLike<{ data: unknown }>).call(supabase, 'site_content_editors'),
     ]);
-    if (error) {
-      setMissing(true);
-    } else {
+    setFailed(!!error);
+    if (!error) {
       const by = new Map<string, string | null>(((editors?.data || []) as { key: string; updated_by: string | null }[]).map(e => [e.key, e.updated_by]));
       setRows(Object.fromEntries(((data || []) as Omit<Row, 'updated_by'>[]).map(r => [r.key, { ...r, updated_by: by.get(r.key) ?? null }])));
     }
@@ -126,10 +126,8 @@ const SiteContent = ({ only }: { only?: string }) => {
 
   return (
     <AdminLayout title={only ? section.title : 'Site content'}>
-      {missing ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-          Site content isn't set up yet. Run <code className="font-mono">supabase/migrations/040_site_content.sql</code> first.
-        </div>
+      {failed ? (
+        <LoadFailed what="the website text" onRetry={load} />
       ) : loading ? (
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
       ) : (

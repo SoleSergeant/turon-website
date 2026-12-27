@@ -8,7 +8,6 @@ import { HelmetProvider } from "react-helmet-async";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { SecretMessage, useSecretMessage } from "@/components/easter-egg/SecretMessage";
 import { useSubdomain } from "./hooks/use-subdomain";
 import { previewBase } from './lib/previewPath';
 import { analyticsUrl } from './lib/analyticsUrl';
@@ -27,6 +26,7 @@ import ChairRoute from "./components/chair/ChairRoute";
 import SplashScreen from "./components/ui/SplashScreen";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Seo } from "./components/seo";
+import { ConfirmHost } from '@/components/admin/ConfirmDialog';
 
 // ── Lazy-loaded pages ────────────────────────────────────────────────
 // Splits each page into its own chunk so the marketing-site visitor
@@ -179,21 +179,32 @@ const RouteFallback = () => {
 };
 
 // Shown instead of a blank page when something crashes. A reload fetches fresh
-// files, which fixes the usual cause (a stale copy after a deploy).
-const CrashScreen = () => (
-  <div className="min-h-screen flex items-center justify-center px-4">
-    <div className="max-w-sm w-full rounded-2xl bg-white p-8 text-center shadow-xl">
-      <h1 className="text-xl font-semibold text-diplomatic-900 mb-2">This page didn't load properly</h1>
-      <p className="text-sm text-neutral-600 mb-6">Reloading usually fixes it.</p>
-      <button
-        onClick={() => window.location.reload()}
-        className="w-full rounded-lg bg-diplomatic-700 px-4 py-2.5 font-semibold text-white hover:bg-diplomatic-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
-      >
-        Reload page
-      </button>
+// files, which fixes the usual cause (a stale copy after a deploy). Offline, a
+// page that wasn't opened before can't load: wait for the internet, then reload.
+const CrashScreen = () => {
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    if (!offline) return;
+    const back = () => window.location.reload();
+    window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
+  }, [offline]);
+  const retry = () => (navigator.onLine ? window.location.reload() : setOffline(true));
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#F3F6FB] px-4">
+      <div role="alert" className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-xl">
+        <h1 className="mb-2 text-xl font-semibold text-diplomatic-900">{offline ? "You're offline" : "This page didn't load properly"}</h1>
+        <p className="mb-6 text-sm text-neutral-600">{offline ? 'This page needs the internet. It opens by itself when you are back online.' : 'Reloading usually fixes it.'}</p>
+        <button
+          onClick={retry}
+          className="w-full rounded-lg bg-diplomatic-700 px-4 py-2.5 font-semibold text-white hover:bg-diplomatic-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
+        >
+          {offline ? 'Try again' : 'Reload page'}
+        </button>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 // Page titles for the public site. Pages that set their own <Seo> (home,
 // team, seasons) override this, since theirs mounts later.
@@ -232,20 +243,6 @@ const PageTitle = () => {
 // Scroll to top on route change
 const ScrollToTop = () => {
   const { pathname } = useLocation();
-  const { openMessage } = useSecretMessage();
-
-  // Add keyboard event listener for question mark key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === '?' && (e.ctrlKey || e.metaKey)) {
-        openMessage();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openMessage]);
-
   useEffect(() => {
     // Scroll to top when pathname changes
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -299,7 +296,6 @@ const MunEntry = ({ children }: { children: ReactNode }) => {
 };
 
 const App = () => {
-  const { isOpen, closeMessage } = useSecretMessage();
   // Splash greets a visitor once per browser session, not on every reload or link.
   const [showSplash, setShowSplash] = useState(() => {
     try { return !sessionStorage.getItem('turonmun:splash'); } catch { return true; }
@@ -570,8 +566,8 @@ const App = () => {
             <ScrollToTop />
             {subdomain === 'none' && <PageTitle />}
 
-            {/* Secret Message Easter Egg */}
-            <SecretMessage isOpen={isOpen} onClose={closeMessage} />
+            {/* "Are you sure?" boxes. Before the pages, so the admin panel's own one wins there. */}
+            <ConfirmHost />
 
             {/* Without this, any crash (e.g. a page file that won't load) leaves a blank page. */}
             <ErrorBoundary fallback={<CrashScreen />}>

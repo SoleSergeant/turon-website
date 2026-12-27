@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { clockRange, dayText } from '@/lib/tashkentTime';
 
 export interface ScheduleEvent {
   id: string;
@@ -43,16 +44,7 @@ const eventTypeToCategory = (eventType: string | null): 'general' | 'committee' 
   }
 };
 
-const formatDate = (dateString: string): string => {
-  // Append T00:00:00 so the date is parsed as local time, not UTC midnight
-  const date = new Date(`${dateString}T00:00:00`);
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-};
+const formatDate = (day: string): string => dayText(day, { weekday: 'long' });
 
 async function fetchSchedule(): Promise<ScheduleDay[]> {
   const { data: events, error } = await supabase
@@ -78,7 +70,7 @@ async function fetchSchedule(): Promise<ScheduleDay[]> {
       date: formatDate(date),
       isoDate: date,
       events: grouped[date].map((event) => ({
-        time: `${event.start_time} - ${event.end_time}`,
+        time: clockRange(event.start_time, event.end_time),
         title: event.title,
         location: event.location || undefined,
         description: event.description || undefined,
@@ -90,7 +82,7 @@ async function fetchSchedule(): Promise<ScheduleDay[]> {
 }
 
 export const useSchedule = () => {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['schedule'],
     queryFn: fetchSchedule,
     staleTime: 5 * 60 * 1000,   // treat data as fresh for 5 minutes
@@ -101,6 +93,8 @@ export const useSchedule = () => {
   return {
     scheduleData: data ?? [],
     loading: isLoading,
-    error: error ? 'Failed to load schedule' : null,
+    /** Couldn't be read and nothing to show; a failed refresh keeps the schedule on screen. */
+    failed: !!error && !data,
+    refresh: () => { void refetch(); },
   };
 };

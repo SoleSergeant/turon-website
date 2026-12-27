@@ -9,38 +9,49 @@ import { PageHeader, Panel, Empty, Loading } from '@/components/desk/Desk';
 import DelegateBadge from '@/components/dashboard/DelegateBadge';
 import DelegateStatusCard from '@/components/dashboard/DelegateStatusCard';
 import { delegateStatus } from '@/lib/delegateStatus';
+import LoadFailed from '@/components/LoadFailed';
+import { dayText } from '@/lib/tashkentTime';
+import ApplyButton from '@/components/ApplyButton';
+import { useFormSettings } from '@/hooks/useFormSettings';
 
 
 function Overview() {
   const general = useContent('general');
   const { user } = useAuth();
+  const form = useFormSettings('delegate');
+  const closed = !form.loading && !form.failed && form.isEffectivelyClosed;
   const [application, setApplication] = useState<Tables<'applications'> | null>(null);
   const [committee, setCommittee] = useState<any | null>(null);
   const [assignment, setAssignment] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [resources, setResources] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!user?.id) { setLoading(false); return; }
     (async () => {
       try {
-        const { data: app } = await inSeason((supabase as any)
+        setFailed(false);
+        const { data: app, error } = await inSeason((supabase as any)
           .from('applications')
           .select('*')
           .eq('user_id', user.id), await getCurrentSeason())
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
+        if (error) throw error;
 
         if (app) {
           setApplication(app);
           const [comm, assign] = await Promise.all([
             app.assigned_committee_id
               ? supabase.from('committees').select('*').eq('id', app.assigned_committee_id).maybeSingle()
-              : Promise.resolve({ data: null }),
+              : Promise.resolve({ data: null, error: null }),
             supabase.from('country_assignments').select('*').eq('application_id', app.id).maybeSingle(),
           ]);
+          if (comm.error || assign.error) throw comm.error || assign.error;
           setCommittee(comm.data);
           setAssignment(assign.data);
         }
@@ -56,19 +67,24 @@ function Overview() {
         ]);
         setEvents(upcoming.data || []);
         setResources(res.data || []);
+      } catch {
+        setFailed(true);
       } finally {
         setLoading(false);
       }
     })();
-  }, [user?.id]);
+  }, [user?.id, reload]);
 
   if (loading) return <Loading />;
+  if (failed) return <LoadFailed what="your dashboard" onRetry={() => { setLoading(true); setReload(n => n + 1); }} />;
 
   const firstName = (application?.full_name || (user?.user_metadata as any)?.full_name || '').split(' ')[0];
-  const conferenceDate = general.conference_date ? new Date(general.conference_date) : null;
+  // The date set in Website text, or else the first day of the published schedule.
+  const day: string | undefined = general.conference_date || events[0]?.event_date;
+  const conferenceDate = day ? new Date(day) : null;
   const daysLeft = conferenceDate ? Math.ceil((conferenceDate.getTime() - Date.now()) / 86_400_000) : null;
   const when = conferenceDate && daysLeft !== null && daysLeft >= 0 ? (
-    <>The conference is on {conferenceDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+    <>The conference is on {dayText(conferenceDate.toISOString())}
       {daysLeft > 1 ? `, in ${daysLeft} days.` : daysLeft === 1 ? ', tomorrow.' : ', today.'}</>
   ) : <>The conference date will be announced soon.</>;
 
@@ -76,8 +92,8 @@ function Overview() {
     return (
       <>
         <PageHeader title={`Hello${firstName ? `, ${firstName}` : ''}`} lede={when} />
-        <Empty title="You haven't applied yet" action={<Link to="/register" className="desk-btn-gold">Apply to {general.season_label || 'the next season'}</Link>}>
-          The delegate application takes about ten minutes. You'll follow every step from this page.
+        <Empty title="You haven't applied yet" action={<ApplyButton variant="accent" label={`Apply to ${general.season_label || 'the next season'}`} />}>
+          {closed ? 'Applications aren\'t open at the moment. When they open, you\'ll follow every step from this page.' : 'The delegate application takes about ten minutes. You\'ll follow every step from this page.'}
         </Empty>
       </>
     );

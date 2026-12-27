@@ -18,6 +18,7 @@ import {
   errorMessage,
 } from '@/lib/program';
 import { STATUS_LABELS, applicationsCsvRows, formatWhen, matchAnswers, roundState } from '@/lib/programRules';
+import LoadFailed from '@/components/LoadFailed';
 
 const STATUSES: ProgramStatus[] = ['pending', 'accepted', 'waitlisted', 'rejected'];
 const DECIDED = ['accepted', 'waitlisted', 'rejected'] as const;
@@ -234,7 +235,7 @@ export default function ProgramApplications({ project }: { project: ProgramProje
             No round yet. {isOwner ? <>Start one in <Link to={adminPath(`/${project}/round`)} className="font-medium text-panel-700 hover:underline">Round</Link>.</> : 'An owner starts the first round.'}
           </div>
         ) : loadError ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Could not load applications: {loadError}</div>
+          <LoadFailed what="the applications" onRetry={roundId ? () => loadApps(roundId) : undefined} />
         ) : (
           <>
             <StatTiles items={[

@@ -68,9 +68,9 @@ export default function Today() {
   };
 
   const headline = !data
-    ? 'Loading what’s waiting…'
+    ? error ? 'Today didn’t load.' : 'Loading what’s waiting…'
     : waiting === 0 && alerts.length === 0
-      ? 'Nothing is waiting.'
+      ? data.failed.length ? 'Some of this didn’t load.' : 'Nothing is waiting.'
       : `${waiting} waiting${alerts.length ? `, ${alerts.length} need${alerts.length === 1 ? 's' : ''} attention` : ''}.`;
 
   return (

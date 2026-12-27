@@ -12,6 +12,7 @@ import { adminPath } from '@/lib/adminPath';
 import {
   type EventData, type DebateTeam, type Criterion, loadEvent, seatLabel, sheetTotal, TEAM_TONES,
 } from '@/lib/debateEvent';
+import LoadFailed from '@/components/LoadFailed';
 
 type Tab = 'scores' | 'pairs' | 'rankings';
 
@@ -111,7 +112,7 @@ export default function Judging() {
   // Reviewers see results and standings only; scoring is lead and judges (RLS agrees).
   const canScore = can('debate', ['lead', 'judge']);
   const [data, setData] = useState<EventData | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>(canScore ? 'scores' : 'rankings');
   const [dirtyTeams, setDirtyTeams] = useState<Record<string, boolean>>({});
   const criteria: Criterion[] = (debate.judging_criteria || []).filter((c: Criterion) => c.label);
@@ -120,7 +121,7 @@ export default function Judging() {
   const onDirty = useCallback((team: string, dirty: boolean) => setDirtyTeams(prev => (prev[team] === dirty ? prev : { ...prev, [team]: dirty })), []);
 
   const load = useCallback(async () => {
-    try { setData(await loadEvent()); } catch { setMissing(true); }
+    try { setData(await loadEvent()); setFailed(false); } catch { setFailed(true); }
   }, []);
 
   useEffect(() => {
@@ -218,8 +219,9 @@ export default function Judging() {
           </div>
         )}
 
-        {missing ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">The judging panel isn't set up yet (migration 045).</div>
+        {/* A refresh that fails keeps the page: somebody may be typing scores. */}
+        {failed && !data ? (
+          <LoadFailed what="the judging panel" onRetry={load} />
         ) : !data || !userId ? (
           <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : (

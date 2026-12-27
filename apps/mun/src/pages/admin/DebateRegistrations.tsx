@@ -18,6 +18,7 @@ import { useContent } from '@/content/store';
 import { adminPath } from '@/lib/adminPath';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useAdminRole } from '@/hooks/useAdminRole';
+import LoadFailed from '@/components/LoadFailed';
 
 type Status = DebateRegistration['status'];
 
@@ -38,7 +39,7 @@ const DebateRegistrations = () => {
   const phone = usePhone();
   const [rows, setRows] = useState<DebateRegistration[]>([]);
   const [loading, setLoading] = useState(true);
-  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<Status | 'all'>('all');
   const [sideFilter, setSideFilter] = useState<string>('all');
@@ -53,7 +54,7 @@ const DebateRegistrations = () => {
     const { data, error } = await supabase.from('debate_registrations')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) setMissing(true);
+    setFailed(!!error);
     setRows((data || []) as DebateRegistration[]);
     setLoading(false);
   };
@@ -250,10 +251,8 @@ const DebateRegistrations = () => {
           </div>
         </div>
 
-        {missing ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            Debate registrations aren't set up yet. Run <code className="font-mono">supabase/migrations/041_turon_debate.sql</code> first.
-          </div>
+        {loading && failed ? null : failed ? (
+          <LoadFailed what="the registrations" onRetry={load} />
         ) : (
           <>
             {isOwner && untold.length > 0 && (

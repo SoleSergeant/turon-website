@@ -30,7 +30,11 @@ let cached: RoleSnapshot | null = null;
 let inflight: Promise<RoleSnapshot> | null = null;
 
 const fetchSnapshot = async (): Promise<RoleSnapshot> => {
-  const { data: { user } } = await supabase.auth.getUser();
+  // The session is on the device; who it is gets asked from the server, which can fail.
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return EMPTY;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error && !(error.status && error.status >= 400 && error.status < 500)) throw error;
   if (!user?.email) return EMPTY;
   const email = user.email.toLowerCase();
 
@@ -84,13 +88,14 @@ export const refreshAdminRole = () => { cached = null; inflight = null; };
 export function useAdminRole() {
   const [snap, setSnap] = useState<RoleSnapshot>(cached ?? EMPTY);
   const [loading, setLoading] = useState(cached === null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (cached) return;
     let cancelled = false;
     getSnapshot()
       .then(s => { if (!cancelled) { setSnap(s); setLoading(false); } })
-      .catch(() => { if (!cancelled) setLoading(false); });
+      .catch(() => { if (!cancelled) { setFailed(true); setLoading(false); } });
     return () => { cancelled = true; };
   }, []);
 
@@ -109,6 +114,8 @@ export function useAdminRole() {
     isOwner,
     can,
     loading,
+    /** The access couldn't be read: say so, never treat it as "no access". */
+    failed,
   };
 }
 

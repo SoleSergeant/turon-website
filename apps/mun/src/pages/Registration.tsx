@@ -17,6 +17,7 @@ import { useFormAutosave } from '@/hooks/useFormAutosave';
 import { AlertCircle, Clock, Save } from 'lucide-react';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import type { Participation } from '@/lib/participations';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 const EMPTY_FORM = {
   // Personal Information
@@ -389,6 +390,8 @@ const Registration = () => {
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
       <Navbar />
+      {/* The notes stay inside <main>: above it they'd be hidden under the fixed header. */}
+      <main className="flex-grow pt-16 pb-12">
       {/* Deadline soon banner */}
       {deadlineSoon && formSettings?.deadline && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-center gap-2 text-amber-800 text-sm">
@@ -410,14 +413,17 @@ const Registration = () => {
           <Save size={15} />
           <span>Restored your saved draft from <strong>{tashkentDateTime(restoredAt)}</strong>. You can carry on where you left off.</span>
           <button
-            onClick={() => { if (confirm('Discard the saved draft and start over?')) { clearDraft(); window.location.reload(); } }}
-            className="ml-2 text-emerald-700 underline hover:text-emerald-900 text-xs"
+            onClick={async () => {
+              if (!(await confirmAction('The answers saved in this browser will be deleted.', { title: 'Start over?', confirmLabel: 'Start over', danger: true }))) return;
+              clearDraft();
+              window.location.reload();
+            }}
+            className="ml-2 min-h-[44px] shrink-0 px-2 font-medium text-emerald-800 underline hover:text-emerald-950"
           >
             Start over
           </button>
         </div>
       )}
-      <main className="flex-grow pt-20 pb-12">
         <RegistrationContent
           step={step}
           formData={formData}

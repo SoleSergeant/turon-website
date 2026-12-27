@@ -9,7 +9,11 @@ import CountdownMini from './CountdownMini';
 const Hero = () => {
   const season = useContent('next_season');
   const hero = useContent('hero');
-  const { settings: delegateSettings, isEffectivelyClosed: delegateClosed, notOpenYet } = useFormSettings('delegate');
+  const { settings: delegateSettings, isEffectivelyClosed, notOpenYet, loading, failed } = useFormSettings('delegate');
+
+  // Until the settings are read, promise neither "open" nor "soon".
+  const unknown = loading || failed;
+  const delegateClosed = unknown || isEffectivelyClosed;
 
   // Countdown logic:
   //  - "Applications open in" → opens_at in the future (form not open yet)
@@ -35,7 +39,7 @@ const Hero = () => {
   ];
   const announced = details.filter(d => !isUnknown(d.value));
   // While delegate applications are closed, "Apply" would promise a form that isn't there.
-  const applyLabel = delegateClosed ? 'Applications open soon' : null;
+  const applyLabel = unknown ? 'Applications' : delegateClosed ? 'Applications open soon' : null;
   const subtitle = season.subtitle && season.subtitle.replace(/[!.]/g, '').toLowerCase() !== (season.badge_label || '').replace(/[!.]/g, '').toLowerCase()
     ? season.subtitle : null;
 

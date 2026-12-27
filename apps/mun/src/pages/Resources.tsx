@@ -4,6 +4,7 @@ import Footer from '../components/Footer';
 import { Book, FileText, Video, Download, BookOpen, ArrowRight, BookMarked, Scale, PenLine, LayoutTemplate, FlaskConical, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useContent, useFill, rich } from '@/content/store';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Resource {
   id: string;
@@ -33,6 +34,7 @@ const Resources = () => {
   const text = useContent('pages');
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,9 +50,11 @@ const Resources = () => {
         .eq('is_public', true)
         .order('created_at', { ascending: true });
 
+      setFailed(!!error);
       if (!error && data) setResources(data);
     } catch (e) {
       console.error('Failed to load resources:', e);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -149,6 +153,8 @@ const Resources = () => {
               <div className="flex justify-center py-20">
                 <Loader2 className="animate-spin text-diplomatic-400" size={36} />
               </div>
+            ) : failed ? (
+              <LoadFailed what="the materials" onRetry={fetchResources} className="mx-auto max-w-xl" />
             ) : activeCategories.length === 0 ? (
               <div className="text-center py-20 text-neutral-500">
                 <BookOpen size={48} className="mx-auto mb-4 opacity-30" />

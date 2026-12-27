@@ -148,27 +148,9 @@ const asArray = <T>(data: unknown): T[] => (Array.isArray(data) ? data : data ? 
 
 // ── Admin access ───────────────────────────────────────────────────────
 
-const OLD_ROLES: Record<string, Membership[]> = {
-  sg: [{ project: 'all', role: 'owner' }],
-  admin: [{ project: 'all', role: 'owner' }],
-  superadmin: [{ project: 'all', role: 'owner' }],
-  academics: [{ project: 'mun', role: 'academics' }],
-  logistics: [{ project: 'mun', role: 'logistics' }],
-  registration: [{ project: 'mun', role: 'desk' }, { project: 'debate', role: 'desk' }],
-  judge: [{ project: 'debate', role: 'judge' }],
-};
-
-/**
- * My memberships. Until the memberships migration is applied, falls back to
- * the old admin_users.role so the panel keeps working.
- */
+/** My memberships. Throws when they can't be read: "couldn't ask" must never look like "no access". */
 export async function fetchMyMemberships(): Promise<Membership[]> {
-  const { data, error } = await db.rpc('my_memberships');
-  if (!error) return asArray<Membership>(data).filter(m => m && m.project && m.role);
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email) return [];
-  const { data: row } = await supabase.from('admin_users').select('role').eq('email', user.email.toLowerCase()).eq('is_active', true).maybeSingle();
-  return OLD_ROLES[(row as { role?: string } | null)?.role ?? ''] ?? [];
+  return asArray<Membership>(await rpc('my_memberships')).filter(m => m && m.project && m.role);
 }
 
 export const listAdminMemberships = async () => asArray<MembershipRow>(await rpc('list_admin_memberships'));

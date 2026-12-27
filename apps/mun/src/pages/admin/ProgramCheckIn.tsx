@@ -5,6 +5,7 @@ import StatTiles from '@/components/admin/StatTiles';
 import { useToast } from '@/hooks/use-toast';
 import { fetchCheckinList, fetchCurrentRound, setCheckIn, type CheckinRow, type ProgramProject, type ProgramRound, errorMessage } from '@/lib/program';
 import { PROGRAMS } from '@/lib/program';
+import LoadFailed from '@/components/LoadFailed';
 
 /**
  * Admin → Vibe Turon → Check-in (owner, lead, desk). Accepted teams only;
@@ -76,7 +77,7 @@ export default function ProgramCheckIn({ project }: { project: ProgramProject })
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : loadError ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Could not load the list: {loadError}</div>
+          <LoadFailed what="the check-in list" onRetry={load} />
         ) : rows.length === 0 ? (
           <div className="rounded-lg border bg-white p-6 text-sm text-gray-600">No accepted teams yet.</div>
         ) : (

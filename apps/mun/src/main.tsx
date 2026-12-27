@@ -14,6 +14,8 @@ if (!rootElement) throw new Error("Root element not found");
 const CHUNK_ERROR = /dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
 const recoverFromChunkError = async (reason: unknown) => {
   if (!CHUNK_ERROR.test(String((reason as any)?.message ?? reason))) return;
+  // Without internet a reload only trades this page for the browser's own error page.
+  if (!navigator.onLine) return;
   try {
     const last = Number(sessionStorage.getItem('turonmun:chunk-reload')) || 0;
     if (Date.now() - last < 60_000) return;

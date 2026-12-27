@@ -18,6 +18,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { assignSeat, unassignSeat, checkSeat, type SeatAssignment } from '@/lib/allocation';
 import { COMMON_COUNTRIES } from '@/data/countries';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Committee {
   id: string;
@@ -68,7 +69,8 @@ const MatrixView = () => {
   const [assignments, setAssignments] = useState<SeatAssignment[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAssigned, setFilterAssigned] = useState('all');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [selectedCountries, setSelectedCountries] = useState<string[]>(COMMON_COUNTRIES);
   const [showAddCountryDialog, setShowAddCountryDialog] = useState(false);
   const [newCountry, setNewCountry] = useState('');
@@ -136,14 +138,11 @@ const MatrixView = () => {
 
       // Build the matrix
       buildMatrix(committeesData || [], delegatesData || [], assignmentsData || [], allCountries);
+      setFailed(false);
 
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      toast({
-        title: 'Could not load data',
-        description: error.message,
-        variant: "destructive",
-      });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -418,6 +417,8 @@ const MatrixView = () => {
       title: "Matrix exported to CSV",
     });
   };
+
+  if (failed) return <LoadFailed what="the seats" onRetry={fetchAllData} />;
 
   return (
     <>

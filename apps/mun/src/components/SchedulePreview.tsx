@@ -17,7 +17,7 @@ interface ScheduleItem {
 
 export default function SchedulePreview() {
   const text = useContent('home_sections');
-  const { scheduleData, loading, error } = useSchedule();
+  const { scheduleData, loading } = useSchedule();
 
   // Preview the next conference day. Past days (last season) aren't shown on
   // the homepage; the section hides until a new schedule is added.
@@ -70,13 +70,6 @@ export default function SchedulePreview() {
           <p className="text-neutral-600 max-w-2xl mx-auto">
             {text.schedule_intro}
           </p>
-          {error && (
-            <div className="mt-4 p-3 bg-yellow-100 border border-yellow-300 rounded-md">
-              <p className="text-yellow-800 text-sm">
-                {error}. Showing available schedule data.
-              </p>
-            </div>
-          )}
         </div>
         
         <div className="max-w-3xl mx-auto">

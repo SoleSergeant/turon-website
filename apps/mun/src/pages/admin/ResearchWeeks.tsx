@@ -7,6 +7,7 @@ import { errorMessage, fetchCurrentRound } from '@/lib/program';
 import { fromLocalInput, toLocalInput } from '@/lib/programRules';
 import { listFiles, listSessions, saveFiles, saveSessions } from '@/lib/research';
 import { WEEKS, scheduleProblem, type SchoolFile, type SchoolSession } from '@/lib/researchSchool';
+import LoadFailed from '@/components/LoadFailed';
 
 const input = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
 const blank = (week: number): SchoolSession => ({ week, starts_at: null, place: null, join_url: null, recording_url: null, slides_url: null });
@@ -58,7 +59,7 @@ export default function ResearchWeeks() {
 
   return (
     <AdminLayout title="Weeks and files">
-      {error ? <p role="alert" className="text-sm text-red-700">{error} <button type="button" onClick={() => void load()} className="underline">Try again</button></p>
+      {error ? <LoadFailed what="the weeks" onRetry={() => void load()} />
         : round === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading" />
         : round === null ? <p className="rounded-lg border bg-white p-5 text-sm text-gray-600">There is no round yet. An owner starts one on the Round page.</p>
         : (

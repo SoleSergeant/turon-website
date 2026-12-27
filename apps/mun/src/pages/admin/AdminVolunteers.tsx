@@ -16,6 +16,7 @@ import {
   Search, Filter, Download, RefreshCw, Heart, CheckCircle, XCircle, Clock,
   MessageSquare, Wallet, Eye, AlertCircle,
 } from 'lucide-react';
+import LoadFailed from '@/components/LoadFailed';
 
 const STATUSES = ['all', 'pending', 'approved', 'rejected', 'waitlisted', 'contacted'] as const;
 type StatusFilter = typeof STATUSES[number];
@@ -190,9 +191,7 @@ const AdminVolunteers: React.FC = () => {
         {loading ? (
           <div className="bg-white border border-gray-200 rounded-xl p-12 text-center text-gray-400">Loading volunteer applications…</div>
         ) : error ? (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-800 text-sm flex items-center gap-3">
-            <AlertCircle size={18} /> {error}
-          </div>
+          <LoadFailed what="the volunteer applications" onRetry={load} />
         ) : filtered.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-xl p-12 text-center text-gray-400">
             {apps.length === 0 ? 'No volunteer applications yet.' : 'No applications match your filters.'}

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Send, Mail, Instagram } from 'lucide-react';
 import PageLayout from '@/components/layout/PageLayout';
 import { CustomButton } from '@/components/ui/custom-button';
@@ -13,6 +13,13 @@ export default function Contact() {
   const general = useContent('general');
   const { formData, problems, isSubmitting, sent, handleChange, handleSubmit, writeAnother } = useContactForm();
   const base = useId();
+  // On a phone the form is long: without this the screen stays at the footer after sending.
+  const done = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sent) return;
+    done.current?.focus({ preventScroll: true });
+    done.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [sent]);
 
   const field = (name: ContactField, label: string, opts: { type?: string; auto?: string; rows?: number } = {}) => {
     const id = `${base}-${name}`;
@@ -65,7 +72,7 @@ export default function Contact() {
 
           <section aria-labelledby={`${base}-form`} className="self-start rounded-xl border border-neutral-200 bg-diplomatic-50 p-5 sm:p-8">
             {sent ? (
-              <div role="status">
+              <div role="status" ref={done} tabIndex={-1} className="focus:outline-none">
                 <h2 id={`${base}-form`} className="font-display text-2xl font-semibold text-diplomatic-900">We have your message</h2>
                 <p className="mt-2 text-neutral-700">We will answer at the email address you gave.</p>
                 <CustomButton type="button" variant="outline" className="mt-5" onClick={writeAnother}>Write another message</CustomButton>

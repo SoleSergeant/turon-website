@@ -6,7 +6,8 @@ import { AlertTriangle, HelpCircle } from 'lucide-react';
  *
  *   if (!(await confirmAction('Delete this event?', { danger: true }))) return;
  *
- * <ConfirmHost /> (mounted once in AdminLayout) renders the dialog.
+ * <ConfirmHost /> renders the dialog. App has one for every page; the admin panel has its own,
+ * so the box follows the panel's dark theme. The one mounted last answers.
  */
 export interface ConfirmOptions {
   /** Short heading. Defaults to "Are you sure?". */
@@ -22,12 +23,13 @@ interface Request extends ConfirmOptions {
   resolve: (ok: boolean) => void;
 }
 
-let show: ((r: Request) => void) | null = null;
+const hosts: ((r: Request) => void)[] = [];
 
 export function confirmAction(message: string, options: ConfirmOptions = {}): Promise<boolean> {
-  // Fallback if the host isn't mounted (shouldn't happen inside the panel).
+  const show = hosts[hosts.length - 1];
+  // Fallback if no host is mounted (shouldn't happen).
   if (!show) return Promise.resolve(window.confirm(message));
-  return new Promise(resolve => show!({ ...options, message, resolve }));
+  return new Promise(resolve => show({ ...options, message, resolve }));
 }
 
 export function ConfirmHost() {
@@ -36,11 +38,12 @@ export function ConfirmHost() {
   const confirmRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    show = r => setReq(prev => {
+    const show = (r: Request) => setReq(prev => {
       prev?.resolve(false); // a newer question replaces an unanswered one
       return r;
     });
-    return () => { show = null; };
+    hosts.push(show);
+    return () => { hosts.splice(hosts.indexOf(show), 1); };
   }, []);
 
   const close = (ok: boolean) => {

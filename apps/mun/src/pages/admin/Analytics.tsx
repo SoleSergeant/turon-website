@@ -16,6 +16,7 @@ import {
   Merge
 } from 'lucide-react';
 import MergeDemographicsModal, { Bucket, Alias } from '@/components/admin/MergeDemographicsModal';
+import LoadFailed from '@/components/LoadFailed';
 
 // Existing region normalization, extracted verbatim so it can run before the
 // admin alias map is applied. Turns "Fergana, Uzbekistan" → "Fergana", etc.
@@ -67,6 +68,7 @@ interface AnalyticsData {
 
 const Analytics = () => {
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [data, setData] = useState<AnalyticsData>({
     totalRegistrations: 0,
     schoolsCount: 0,
@@ -91,6 +93,8 @@ const Analytics = () => {
   }, []);
 
   const fetchAnalytics = async () => {
+    setLoading(true);
+    setFailed(false);
     try {
       // Fetch all applications
       const season = await getCurrentSeason();
@@ -260,6 +264,7 @@ const Analytics = () => {
 
     } catch (error) {
       console.error('Error fetching analytics:', error);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -275,6 +280,8 @@ const Analytics = () => {
       </AdminLayout>
     );
   }
+
+  if (failed) return <AdminLayout title="Analytics"><LoadFailed what="the numbers" onRetry={fetchAnalytics} /></AdminLayout>;
 
   return (
     <AdminLayout title="Analytics">

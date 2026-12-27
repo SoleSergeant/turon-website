@@ -8,6 +8,7 @@ import type { Tables } from '@/integrations/supabase/types';
 import { getFlagUrl, useFlagOverrides } from '@/hooks/useFlagOverrides';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { PrivateFileLink } from '@/components/PrivateFile';
+import LoadFailed from '@/components/LoadFailed';
 
 interface PositionPaperRow {
   id?: string;
@@ -37,6 +38,7 @@ function MyCommittee() {
   const [flagError, setFlagError] = useState(false);
   useFlagOverrides(); // loads admin-uploaded flags so getFlagUrl can use them
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [positionPaperRecord, setPositionPaperRecord] = useState<PositionPaperRow | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -59,7 +61,8 @@ function MyCommittee() {
           .maybeSingle();
 
 
-        if (!error && app) {
+        if (error) throw error;
+        if (app) {
           setApplication(app);
 
           const { data: seat } = await supabase.from('country_assignments')
@@ -76,7 +79,8 @@ function MyCommittee() {
               .single();
 
 
-            if (comm) setCommittee(comm);
+            if (commError) throw commError;
+            setCommittee(comm);
 
             const { data: events } = await supabase
               .from('schedule_events')
@@ -95,12 +99,16 @@ function MyCommittee() {
               .maybeSingle();
 
 
+            // Without this, a paper already sent would look like one never written.
+            if (paperError) throw paperError;
             if (paper) {
               setPositionPaperRecord(paper as PositionPaperRow);
               setPositionPaperText(paper.content || '');
             }
           }
         }
+      } catch {
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -212,6 +220,7 @@ function MyCommittee() {
   };
 
   if (loading) return <Loading />;
+  if (failed) return <LoadFailed what="your committee" />;
 
   const paper = positionPaperRecord as any;
   const graded = paper && (paper.score !== null && paper.score !== undefined || paper.chair_feedback);

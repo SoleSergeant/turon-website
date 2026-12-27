@@ -34,18 +34,26 @@ const debate = (status: 'approved' | 'waitlisted' | 'rejected', subject: string,
   words: [NAME, { word: 'event', means: 'the debate\'s name (Website text → Turon Debate → Name)', sample: 'Turon Debate' }],
 });
 
+/** What an accepted person does next. Research students lose the place if they don't confirm it. */
+const ACCEPTED_NEXT: Record<'vibe' | 'research' | 'team', string> = {
+  vibe: 'We will email the schedule and details closer to the date.',
+  research: 'Your place is not final yet: please open your page and confirm that you will take part, by the date shown there. If you are under 18, we also need permission from your parent or guardian. The link to send them is on the same page.',
+  team: 'We will email the schedule and details closer to the date.',
+};
+
 const program = (project: 'vibe' | 'research' | 'team', name: string): EmailDef[] => {
   const teams = project === 'vibe';
   const YOU: EmailWord = { word: 'you', means: '"your team, Bus Busters," for a team with a name, otherwise "you"', sample: 'your team, Bus Busters,' };
   const you = teams ? '{you}' : 'you';
+  const at = project === 'team' ? 'in the Turon team' : `at ${name}`;
   const lines: Record<Decision, [string, string]> = {
-    accepted: [`${name}: you have a place`, `Good news: ${you} got a place at ${name}. We will email the schedule and details closer to the date.`],
+    accepted: [`${name}: you have a place`, `Good news: ${you} got a place ${at}. ${ACCEPTED_NEXT[project]}`],
     waitlisted: [`${name}: you are on the waiting list`, `Thank you for applying to ${name}. All places are taken for now, so ${teams ? 'your application is' : 'you are'} on the waiting list. We will email you if a place opens.`],
     rejected: [`Your ${name} application`, `Thank you for applying to ${name}. We can't offer ${you} a place this time. We hope you apply again.`],
   };
   return (Object.keys(lines) as Decision[]).map(s => ({
     id: `${project}_${s}` as EmailId, group: name, label: STATUS[s], sentFrom: `${name} → Applications → Send decision emails`,
-    subject: lines[s][0], body: `Dear {name},\n\n${lines[s][1]}\n\nBest regards,\nThe ${name}${project === 'team' ? '' : ' team'}`, button: 'See my application',
+    subject: lines[s][0], body: `Dear {name},\n\n${lines[s][1]}\n\nBest regards,\nThe ${name}${project === 'team' ? '' : ' team'}`, button: project === 'research' && s === 'accepted' ? 'Confirm my place' : 'See my application',
     words: teams ? [NAME, YOU] : [NAME],
   }));
 };

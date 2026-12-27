@@ -3,6 +3,7 @@ import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { useCommittees } from '@/hooks/useCommittees';
 import { fieldProblems } from '@/lib/requiredFields';
 import type { FormQuestion } from '@/hooks/useFormSettings';
+import LoadFailed from '@/components/LoadFailed';
 
 interface DynamicFormStepProps {
   stepTitle: string;
@@ -70,7 +71,7 @@ const FormField: React.FC<{
 const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
   stepTitle, stepSubtitle, questions, formData, handleChange, nextStep, prevStep, isFirst = false,
 }) => {
-  const committees = useCommittees({ fallback: false });
+  const committees = useCommittees();
   const committeeCount = committees.committees.length;
   const [tried, setTried] = useState(false);
   const card = useRef<HTMLDivElement>(null);
@@ -80,9 +81,9 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
     .sort((a, b) => a.order - b.order);
   const committeeQs = asked.filter(q => q.widget === 'committee_select');
   // Never ask for more preferences than there are committees (see lib/committeePrefs.ts).
-  const visible = asked.filter(q => q.widget !== 'committee_select' || committees.loading || committeeQs.indexOf(q) < committeeCount);
+  const visible = asked.filter(q => q.widget !== 'committee_select' || committees.loading || committees.failed || committeeQs.indexOf(q) < committeeCount);
   const chosen = committeeQs.map(q => formData[q.name]).filter(Boolean);
-  const noCommittees = committeeQs.length > 0 && !committees.loading && committeeCount === 0;
+  const noCommittees = committeeQs.length > 0 && !committees.loading && !committees.failed && committeeCount === 0;
 
   const problems = fieldProblems(visible.filter(q => q.required), formData);
   const shown = tried ? problems : {};
@@ -100,6 +101,7 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
       <h2 className="mb-2 font-display text-2xl font-semibold">{stepTitle}</h2>
       {stepSubtitle && <p className="mb-6 text-neutral-600">{stepSubtitle}</p>}
 
+      {committeeQs.length > 0 && committees.failed && <LoadFailed what="the committees" onRetry={committees.refresh} className="mb-6" />}
       {noCommittees && (
         <p role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           Committees have not been announced yet. Please check back soon.
@@ -124,7 +126,7 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
             <ArrowLeft size={16} /> Back
           </button>
         ) : <div />}
-        <button type="button" onClick={next} disabled={noCommittees || (committeeQs.length > 0 && committees.loading)}
+        <button type="button" onClick={next} disabled={noCommittees || (committeeQs.length > 0 && (committees.loading || committees.failed))}
           className="btn-primary min-h-[44px]">
           Next Step <ArrowRight size={16} />
         </button>

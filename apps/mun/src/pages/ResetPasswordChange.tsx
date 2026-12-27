@@ -6,6 +6,8 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { CustomButton } from '../components/ui/custom-button';
 import { supabase } from '@/integrations/supabase/client';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
+import { plainError } from '@/lib/plainError';
 
 const ResetPasswordChange = () => {
   const navigate = useNavigate();
@@ -33,22 +35,6 @@ const ResetPasswordChange = () => {
     e.preventDefault();
     setSuccessMessage('');
     setError(null);
-
-    // Validation
-    if (!formData.password || !formData.confirmPassword) {
-      setError({ message: 'Please fill in all fields' });
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setError({ message: 'Passwords do not match!' });
-      return;
-    }
-
-    if (formData.password.length < 8) {
-      setError({ message: 'Password must be at least 8 characters long' });
-      return;
-    }
 
     try {
       setIsLoading(true);
@@ -110,13 +96,13 @@ const ResetPasswordChange = () => {
                 className="inline-flex items-center gap-2 text-diplomatic-600 hover:text-diplomatic-700 font-medium transition-colors"
               >
                 <ArrowLeft size={18} />
-                Back to Login
+                Back to sign in
               </button>
             </motion.div>
 
             {/* Header */}
             <motion.div variants={itemVariants} className="text-center mb-8">
-              <h1 className="text-4xl font-bold text-diplomatic-900 mb-2">Create New Password</h1>
+              <h1 className="text-4xl font-bold text-diplomatic-900 mb-2">Choose a new password</h1>
               <p className="text-neutral-600">Enter your new password below</p>
             </motion.div>
 
@@ -129,8 +115,8 @@ const ResetPasswordChange = () => {
               >
                 <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
                 <div>
-                  <p className="text-red-800 font-medium">Error</p>
-                  <p className="text-red-700 text-sm">{error.message}</p>
+                  <p className="text-red-800 font-medium">Your password was not changed</p>
+                  <p className="text-red-700 text-sm">{plainError(error.message)}</p>
                 </div>
               </motion.div>
             )}
@@ -154,11 +140,15 @@ const ResetPasswordChange = () => {
               variants={itemVariants}
               className="bg-white rounded-2xl shadow-elegant border border-neutral-100 p-8"
             >
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <CheckedForm
+                onSubmit={handleSubmit}
+                className="space-y-6"
+                check={() => ({ confirmPassword: !!formData.confirmPassword && formData.password !== formData.confirmPassword && 'The two passwords are not the same.' })}
+              >
                 {/* New Password Field */}
                 <div>
                   <label htmlFor="password" className="block text-sm font-medium text-neutral-700 mb-2">
-                    New Password
+                    New password
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3.5 text-diplomatic-500" size={20} />
@@ -170,6 +160,8 @@ const ResetPasswordChange = () => {
                       onChange={handleChange}
                       className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                       placeholder="••••••••"
+                      autoComplete="new-password"
+                      minLength={8}
                       required
                       disabled={isLoading}
                     />
@@ -184,14 +176,15 @@ const ResetPasswordChange = () => {
                     </button>
                   </div>
                   <p className="text-xs text-neutral-500 mt-2">
-                    Minimum 8 characters
+                    At least 8 characters.
                   </p>
+                  <FieldProblem of="password" />
                 </div>
 
                 {/* Confirm Password Field */}
                 <div>
                   <label htmlFor="confirmPassword" className="block text-sm font-medium text-neutral-700 mb-2">
-                    Confirm Password
+                    New password again
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3.5 text-diplomatic-500" size={20} />
@@ -203,6 +196,8 @@ const ResetPasswordChange = () => {
                       onChange={handleChange}
                       className="w-full pl-10 pr-12 py-3 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-diplomatic-500 focus:border-transparent transition-all"
                       placeholder="••••••••"
+                      autoComplete="new-password"
+                      minLength={8}
                       required
                       disabled={isLoading}
                     />
@@ -216,6 +211,7 @@ const ResetPasswordChange = () => {
                       {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
                   </div>
+                  <FieldProblem of="confirmPassword" />
                 </div>
 
                 {/* Submit Button */}
@@ -226,10 +222,10 @@ const ResetPasswordChange = () => {
                   disabled={isLoading}
                   className="w-full group"
                 >
-                  {isLoading ? 'Updating Password...' : 'Update Password'}
+                  {isLoading ? 'Saving…' : 'Save new password'}
                   {!isLoading && <ArrowRight className="transition-transform group-hover:translate-x-1" size={18} />}
                 </CustomButton>
-              </form>
+              </CheckedForm>
             </motion.div>
 
             {/* Info Box */}
