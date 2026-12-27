@@ -10,8 +10,6 @@ import { useSubdomain } from "./hooks/use-subdomain";
 import { previewBase } from './lib/previewPath';
 import { analyticsUrl } from './lib/analyticsUrl';
 
-// Import animations
-import '@/styles/animations.css';
 import '@/styles/mobile.css';
 
 // Route guards stay eager — they're tiny and run before any page renders.

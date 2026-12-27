@@ -48,7 +48,6 @@ select {
 }
 
 /* Better touch scrolling for modals and overlays */
-.modal-content,
 .overflow-auto,
 .overflow-y-auto {
   -webkit-overflow-scrolling: touch;
@@ -83,16 +82,6 @@ body {
   /* Better spacing for mobile */
   .space-y-6 > * + * {
     margin-top: 1rem;
-  }
-
-  /* Hide decorative elements on small screens */
-  .hidden-mobile {
-    display: none !important;
-  }
-
-  /* Full width buttons on mobile */
-  .btn-mobile-full {
-    width: 100%;
   }
 }
 
