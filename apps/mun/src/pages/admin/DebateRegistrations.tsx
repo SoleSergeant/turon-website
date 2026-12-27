@@ -20,7 +20,7 @@ import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import LoadFailed from '@/components/LoadFailed';
 import DialogPanel from '@/components/DialogPanel';
-import { tashkentDateTime, tashkentDate } from '@/lib/tashkentTime';
+import { shortDate, tashkentDateTime } from '@/lib/tashkentTime';
 
 type Status = DebateRegistration['status'];
 
@@ -381,7 +381,7 @@ const DebateRegistrations = () => {
                             <td className="hidden px-4 py-3 text-gray-700 md:table-cell">{r.institution}{r.grade ? <span className="text-gray-400"> · {r.grade}</span> : null}</td>
                             <td className="hidden px-4 py-3 text-gray-700 md:table-cell">{r.preferred_side || '—'}</td>
                             <td className="hidden px-4 py-3 text-gray-700 lg:table-cell">{experienceLabel(r.experience)}</td>
-                            <td className="hidden px-4 py-3 text-gray-500 lg:table-cell">{tashkentDate(r.created_at)}</td>
+                            <td className="hidden px-4 py-3 text-gray-500 lg:table-cell">{shortDate(r.created_at)}</td>
                             <td className="px-4 py-3">
                               <select
                                 aria-label={`Status for ${r.full_name}`}

@@ -332,7 +332,7 @@ export default function VolunteerApplication() {
                               value={opt}
                               checked={selected}
                               onChange={handleChange}
-                              className="w-4 h-4 text-diplomatic-700 focus:ring-diplomatic-400"
+                              className="w-5 h-5 text-diplomatic-700 focus:ring-diplomatic-400"
                             />
                             <span className="text-sm font-medium capitalize text-diplomatic-900">{opt}</span>
                           </label>

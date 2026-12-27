@@ -177,7 +177,7 @@ const seasonFields: Field[] = [
   { key: 'route', label: 'Page address', type: 'text', hint: 'e.g. /seasons/7 — must start with /seasons/' },
   { key: 'id', label: 'Internal ID', type: 'text', hint: 'Unique, no spaces, e.g. season7' },
   { key: 'year', label: 'Year', type: 'text' },
-  { key: 'date', label: 'Date', type: 'text', hint: 'As shown, e.g. March 29, 2026' },
+  { key: 'date', label: 'Date', type: 'text', hint: 'As shown, e.g. 29 March 2026' },
   { key: 'endDate', label: 'End date (optional)', type: 'text' },
   { key: 'location', label: 'Location', type: 'text' },
   { key: 'theme', label: 'Theme', type: 'text' },

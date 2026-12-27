@@ -17,7 +17,7 @@ import {
   MessageSquare, Wallet, Eye, AlertCircle,
 } from 'lucide-react';
 import LoadFailed from '@/components/LoadFailed';
-import { tashkentDate } from '@/lib/tashkentTime';
+import { shortDate } from '@/lib/tashkentTime';
 
 const STATUSES = ['all', 'pending', 'approved', 'rejected', 'waitlisted', 'contacted'] as const;
 type StatusFilter = typeof STATUSES[number];
@@ -33,7 +33,7 @@ const statusBadge = (s: string) => {
 };
 
 const formatDate = (d: string) => {
-  try { return tashkentDate(d); }
+  try { return shortDate(d); }
   catch { return d; }
 };
 

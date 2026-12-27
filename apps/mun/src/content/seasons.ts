@@ -1,11 +1,16 @@
+import { useMemo } from 'react';
 import { seasonsData } from '@/data/seasonsData';
 import { useContent } from './store';
 import type { PastSeason } from './sections';
 
 /** All past seasons, in the order set in Admin → Site content → Seasons. */
 export function usePastSeasons(): PastSeason[] {
-  return useContent('past_seasons').seasons as PastSeason[];
+  const { seasons } = useContent('past_seasons') as { seasons: PastSeason[] };
+  return useMemo(() => seasons.map(s => ({ ...s, date: dayFirst(s.date) })), [seasons]);
 }
+
+/** "March 29, 2026" (how older seasons were saved) → "29 March 2026", like every other date. */
+const dayFirst = (date: string) => (date ?? '').replace(/\b([A-Z][a-z]+) (\d{1,2}), (\d{4})/g, '$2 $1 $3');
 
 /**
  * One season by its internal ID (e.g. "season3"). Falls back to the built-in

@@ -15,12 +15,12 @@ after(async () => { await closeContexts(); await close(); });
 
 test('delegate signs in on mun.turon.one; a wrong password shows an error', async () => {
   const { ctx, page } = await open(null, 'https://mun.turon.one/login');
-  await page.getByLabel('Email Address').fill('delegate1@test.local');
+  await page.getByLabel('Email', { exact: true }).fill('delegate1@test.local');
   await page.locator('input[type=password]').fill('wrong-password');
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await page.getByText(/invalid|incorrect|wrong/i).first().waitFor();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByText("That email and password don't match").waitFor();
   await page.locator('input[type=password]').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   // The failed attempt above is an expected 400 from the auth server.
   ctx.problems.splice(0, ctx.problems.length, ...ctx.problems.filter((p) => !/auth\/v1\/token|status of 400/.test(p)));
@@ -45,7 +45,7 @@ test('admin sign-in sends each level to its first page; non-admins are refused',
 
 test('password reset: email arrives, the link opens on mun.turon.one, the new password works', async () => {
   const { ctx, page } = await open(null, 'https://mun.turon.one/reset-password');
-  await page.getByLabel('Email Address').fill('nobody@test.local');
+  await page.getByLabel('Email', { exact: true }).fill('nobody@test.local');
   await page.getByRole('button', { name: 'Send Reset Link' }).click();
   let link;
   for (let i = 0; i < 20 && !link; i++) {
@@ -65,7 +65,7 @@ test('password reset: email arrives, the link opens on mun.turon.one, the new pa
   await settle(page, 800);
   const boxes = page.locator('input[type=password]');
   for (let i = 0; i < await boxes.count(); i++) await boxes.nth(i).fill('New-pass-2026!');
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Save new password' }).click();
   await page.getByText('Password updated').waitFor();
   const { error } = await anon().auth.signInWithPassword({ email: 'nobody@test.local', password: 'New-pass-2026!' });
   assert.ifError(error);

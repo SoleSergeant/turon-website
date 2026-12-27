@@ -129,7 +129,7 @@ export default function Telegram() {
       setPeople([]);
       setPeopleFailed(true);
     }
-  }, [list, pasted, debate.name, general.site_name]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [list, pasted, debate.name, general.site_name]);
 
   useEffect(() => { if (list !== 'paste') loadPeople(); }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
 

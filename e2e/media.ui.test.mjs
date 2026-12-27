@@ -82,7 +82,8 @@ test('the whole way: task, photos, changes, a second version, approval, archive,
   await head.getByText('No open tasks').waitFor();
   await head.getByRole('link', { name: 'New task' }).click();
   await head.getByRole('button', { name: 'Give task' }).click();
-  await head.getByRole('alert').waitFor();
+  await head.getByText('Please fill this in.').first().waitFor();
+  assert.equal(await head.getByLabel('What is it?').evaluate((el) => el === document.activeElement), true, 'the first empty field has the focus');
   await head.getByLabel('What is it?').fill('Turon Debate recap reel');
   await head.getByLabel('What to make').fill('45 seconds, vertical.');
   await head.getByLabel('Who does it').selectOption({ label: 'Aziza' });

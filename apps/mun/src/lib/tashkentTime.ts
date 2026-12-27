@@ -1,6 +1,8 @@
 /** Dates people read, always in Tashkent time and never as 1/5/2027 (which day is that?). */
 const zone = 'Asia/Tashkent';
 export const tashkentDate = (iso: string | Date) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone });
+/** For table cells: "20 Mar 2027", with spaces that don't break. */
+export const shortDate = (iso: string | Date) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: zone }).replace(/ /g, '\u00a0');
 export const tashkentDateTime = (iso: string | Date) => `${tashkentDate(iso)}, ${new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone })}`;
 /** "09:00:00" → "09:00". */
 export const clock = (time?: string | null) => (time ?? '').slice(0, 5);

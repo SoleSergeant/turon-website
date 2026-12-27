@@ -225,7 +225,7 @@ function QuestionList({ t, questions, value, onChange }: { t: ApplyTheme; questi
               <div className="mt-2 space-y-2">
                 {(q.options ?? []).map(o => (
                   <label key={o} className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${value[q.id] === o ? 'border-current' : 'border-black/10'} ${t.body}`}>
-                    <input type="radio" name={id} value={o} checked={value[q.id] === o} onChange={() => set(q.id, o)} required={q.required} className="h-4 w-4" />
+                    <input type="radio" name={id} value={o} checked={value[q.id] === o} onChange={() => set(q.id, o)} required={q.required} className="h-5 w-5 shrink-0" />
                     {o}
                   </label>
                 ))}

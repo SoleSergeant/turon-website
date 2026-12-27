@@ -1,8 +1,27 @@
 # UI audit: every Turon site
 
-Checked on 27 December 2026. No code was changed. Everything ran on a local copy with made-up people; the live sites were only read (page heads, share images, links, Lighthouse).
+> **All issues below were fixed on 27 December 2026** (branch `claude/determined-tesla-g86eo0`; live once merged). What is still open, and before and after pictures: [section 0](#0-after-the-fixes). The rest of this file is the original report, kept as it was.
+
+Checked on 27 December 2026. No code was changed during the check. Everything ran on a local copy with made-up people; the live sites were only read (page heads, share images, links, Lighthouse).
 
 **How to read it.** Issues are numbered H (High), M (Medium) and L (Low). Screenshots are in [`ui-audit/`](ui-audit/). File paths without a folder in front start at `apps/mun/src/`. In full-page screenshots the menu bar can appear in the middle of the page; that comes from the screenshot, not the site.
+
+## 0. After the fixes
+
+Every issue in section 3 (H1–H7, M1–M26, L1–L18) has a fix in the code. The changed pages were opened again on the local copy, at phone and desktop size, with the same accessibility scan.
+
+**Before and after:** [when loading fails](ui-audit/after/1-when-loading-fails.jpg) · [forms and sign-in](ui-audit/after/2-forms.jpg) · [admin panel](ui-audit/after/3-admin.jpg) · [public pages](ui-audit/after/4-public.jpg) · [Android app](ui-audit/after/5-android.jpg)
+
+**Found while fixing, not in the original report (fixed too):** on the TuronMUN application forms, the "Draft saved" bar was hidden under the menu.
+
+**Decided by the team:** the phone number in the TuronMUN footer and the personal Telegram link stay public; the hidden message is gone (M22); "Parents" is no longer offered as a debate side.
+
+**Still needs a person**
+
+- **M24:** the Observer card now says "Not open yet" until an owner adds a new form link in Website text → Registration.
+- **M26:** the Android app needs a new version with the signing key before phones get the fix.
+
+The live database was checked (read only): no saved text there overrides the new Observer, debate side or Research email wording.
 
 ## 1. Summary
 

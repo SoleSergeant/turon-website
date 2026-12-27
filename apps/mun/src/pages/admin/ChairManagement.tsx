@@ -34,7 +34,7 @@ import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from "@/hooks/use-toast";
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import LoadFailed from '@/components/LoadFailed';
-import { tashkentDate } from '@/lib/tashkentTime';
+import { shortDate, tashkentDate } from '@/lib/tashkentTime';
 
 // Secondary Supabase client — used to create auth users without logging out the current admin session
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -756,7 +756,7 @@ const ChairManagement = () => {
                       </td>
                       <td className="px-4 py-4">
                         <span className="text-xs text-gray-500">
-                          {tashkentDate(app.created_at)}
+                          {shortDate(app.created_at)}
                         </span>
                       </td>
                       <td className="px-4 py-4">
@@ -848,7 +848,7 @@ const ChairManagement = () => {
                       </td>
                       <td className="px-4 py-4">
                         <span className="text-sm text-gray-900">
-                          {chair.last_login ? tashkentDate(chair.last_login) : 'Never'}
+                          {chair.last_login ? shortDate(chair.last_login) : 'Never'}
                         </span>
                       </td>
                       <td className="px-4 py-4">

@@ -22,7 +22,8 @@ import { describe, type Participation } from '@/lib/participations';
 import LoadFailed from '@/components/LoadFailed';
 import DialogPanel from '@/components/DialogPanel';
 import ScrollX from '@/components/ScrollX';
-import { tashkentDateTime, tashkentDate } from '@/lib/tashkentTime';
+import { shortDate, tashkentDate, tashkentDateTime } from '@/lib/tashkentTime';
+import { statusWord } from '@/lib/statusWord';
 
 /**
  * Delegates: the whole delegate pipeline on one page, from application to
@@ -404,7 +405,7 @@ const Delegates = () => {
                       lines={[r.institution, seat ? `${seat.country} · ${seat.committee}` : r.committee_preference1 ? `1. ${r.committee_preference1}` : null]}
                       status={STATUS_LABEL[r.status] ?? r.status} tone={STATUS_TONE[r.status] ?? ''}
                       extra={(r.status === 'approved' || past > 0) && <>
-                        {r.status === 'approved' && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentTone(r.payment_status)}`}>Payment: {r.payment_status || 'pending'}</span>}
+                        {r.status === 'approved' && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentTone(r.payment_status)}`}>Payment: {statusWord(r.payment_status || 'pending')}</span>}
                         {r.checked_in_at && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Checked in</span>}
                         {past > 0 && <span className="rounded-full bg-panel-50 px-2 py-0.5 text-xs font-medium text-panel-700">Returning</span>}
                       </>}
@@ -499,7 +500,7 @@ const Delegates = () => {
                                   aria-label={`Payment of ${r.full_name}`}
                                   className={`rounded-full border-0 px-2 py-1 text-xs font-semibold ${paymentTone(r.payment_status)}`}
                                 >
-                                  {PAYMENT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                                  {PAYMENT_STATUSES.map(s => <option key={s} value={s}>{statusWord(s)}</option>)}
                                 </select>
                                 {r.payment_amount != null && <div className="mt-1 text-xs text-gray-500">{r.payment_amount.toLocaleString()} UZS</div>}
                               </>
@@ -511,7 +512,7 @@ const Delegates = () => {
                             ) : <span className="text-gray-400">—</span>}
                             {r.checked_in_at && <div className="mt-1 font-medium text-green-700">Checked in</div>}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-gray-500">{tashkentDate(r.created_at)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-gray-500">{shortDate(r.created_at)}</td>
                           <td className="px-4 py-3 align-top text-right">
                             <button onClick={() => setOpenId(r.id)} className="inline-flex items-center gap-1 rounded-lg bg-panel-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-panel-700">
                               <Settings className="h-3.5 w-3.5" /> Manage
