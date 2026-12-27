@@ -95,7 +95,9 @@ export default function ChairSchedule() {
               >
                 <button
                   type="button"
-                  className="w-full text-left px-5 py-4 hover:bg-desk-wash transition-colors"
+                  className="w-full text-left px-5 py-4 enabled:hover:bg-desk-wash transition-colors"
+                  disabled={!event.description}
+                  aria-expanded={event.description ? isExpanded : undefined}
                   onClick={() => event.description ? setExpandedEvent(isExpanded ? null : id) : undefined}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -118,7 +120,7 @@ export default function ChairSchedule() {
                           )}
                         </div>
                         {/* Title */}
-                        <h4 className="text-desk-ink font-semibold text-sm leading-snug">{event.title}</h4>
+                        <h2 className="text-desk-ink font-semibold text-sm leading-snug">{event.title}</h2>
                       </div>
                     </div>
 

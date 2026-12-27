@@ -84,7 +84,7 @@ function LetterPage() {
   return (
     <div className="min-h-screen bg-[#F3F6FB] font-sans print:bg-white">
       <TeamHead title={r ? `Letter of service · ${r.name}` : 'Letter of service · Turon'} description="Letter of service, Turon team." />
-      <div className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-4 print:hidden">
+      <nav aria-label="Letter" className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-4 print:hidden">
         <Link to="/dashboard" className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-1 text-sm font-medium text-[#013399] ${teamFocus}`}>
           <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the dashboard
         </Link>
@@ -93,7 +93,7 @@ function LetterPage() {
             <Printer className="h-4 w-4" aria-hidden /> Print or save as PDF
           </button>
         )}
-      </div>
+      </nav>
       <main className="px-4 pb-12 print:p-0">
         {isLoading ? <MemberSpinner /> : isError ? (
           <p role="alert" className="mx-auto max-w-xl py-12 text-[#42557E]">The letter didn't load. Reloading the page usually fixes it.</p>

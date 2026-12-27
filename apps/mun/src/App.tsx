@@ -170,7 +170,8 @@ const isProjectPath = () => /^\/(debat|vibe|research)(\/|$)/.test(window.locatio
 // pages are light.
 const RouteFallback = () => {
   const subdomain = useSubdomain();
-  const dark = subdomain === 'none' && !isProjectPath();
+  // Only the TuronMUN home page opens dark; every other page is light.
+  const dark = subdomain === 'none' && window.location.pathname === '/';
   return (
     <div className={`min-h-screen flex items-center justify-center ${dark ? 'bg-diplomatic-900' : 'bg-white'}`}>
       <div className={`w-8 h-8 border-4 border-t-transparent rounded-full animate-spin ${dark ? 'border-gold-400' : 'border-diplomatic-500'}`} />
@@ -382,7 +383,7 @@ const App = () => {
           <Route path="/verify" element={<DebateCertificate />} />
           <Route path="/verify/:code" element={<DebateCertificate />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
-          <Route path="*" element={<SiteNotFound name="Turon Debate" buttonClass="bg-debate-maroon hover:opacity-90 focus-visible:outline-debate-maroon" />} />
+          <Route path="*" element={<SiteNotFound site="debate" />} />
         </Routes>
       );
     }
@@ -394,7 +395,7 @@ const App = () => {
           <Route path="/apply" element={<VibeApply />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
-          <Route path="*" element={<SiteNotFound name="Vibe Turon" buttonClass="bg-vibe-navy hover:bg-vibe-navy-800 focus-visible:outline-vibe-navy" />} />
+          <Route path="*" element={<SiteNotFound site="vibe" />} />
         </Routes>
       );
     }
@@ -429,7 +430,7 @@ const App = () => {
           </Route>
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/reset-password-change" element={<ResetPasswordChange />} />
-          <Route path="*" element={<SiteNotFound name="Turon team" buttonClass="bg-[#013399] hover:bg-[#001644] focus-visible:outline-[#013399]" />} />
+          <Route path="*" element={<SiteNotFound site="team" />} />
         </Routes>
       );
     }

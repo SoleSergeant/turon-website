@@ -49,7 +49,7 @@ export default function CommitteeCard({
           />
         ) : (
           // No picture: never another committee's emblem.
-          <span aria-hidden className="font-display text-3xl font-bold text-diplomatic-200">{abbreviation || <Icon size={56} strokeWidth={1.25} />}</span>
+          <span aria-hidden className="font-display text-3xl font-bold text-diplomatic-500">{abbreviation || <Icon size={56} strokeWidth={1.25} />}</span>
         )}
         <span className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-diplomatic-50">
           <Icon size={16} className="text-diplomatic-700" />

@@ -101,7 +101,7 @@ const Schedule = () => {
           <div className="container max-w-3xl mx-auto">
 
             {loading ? (
-              <div className="flex justify-center py-20">
+              <div className="flex min-h-[100dvh] justify-center py-20" role="status" aria-label="Loading the schedule">
                 <div className="w-10 h-10 border-4 border-diplomatic-500 border-t-transparent rounded-full animate-spin" />
               </div>
             ) : failed ? (
@@ -162,22 +162,23 @@ const Schedule = () => {
                               <button
                                 type="button"
                                 onClick={() => event.description ? toggleEvent(id) : undefined}
+                                disabled={!event.description}
+                                aria-expanded={event.description ? expandedEvent === id : undefined}
                                 className="w-full text-left p-4 hover:bg-neutral-50 transition-colors"
                               >
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                   <div className="min-w-0 flex-[1_1_14rem]">
                                     <div className="mb-1 flex flex-wrap items-center gap-x-1.5 text-sm text-neutral-500">
                                       <Clock size={13} className="flex-shrink-0" />
-                                      <span className="font-medium">{event.time}</span>
+                                      <span className="whitespace-nowrap font-medium">{event.time}</span>
                                       {event.location && (
                                         <>
-                                          <span className="text-neutral-300">·</span>
-                                          <MapPin size={13} className="flex-shrink-0" />
-                                          <span className="truncate">{event.location}</span>
+                                          <MapPin size={13} className="ml-1 flex-shrink-0" />
+                                          <span className="min-w-0 break-words">{event.location}</span>
                                         </>
                                       )}
                                     </div>
-                                    <h4 className="font-semibold text-neutral-900">{event.title}</h4>
+                                    <h3 className="font-semibold text-neutral-900">{event.title}</h3>
                                   </div>
                                   <div className="flex items-center gap-1.5 flex-shrink-0">
                                     {event.isMandatory && (

@@ -25,3 +25,9 @@ export const seasonSlug = (route: string) => (route || '').replace(/\/+$/, '').s
 /** Season photo URLs may be site paths ("seasons/x/1.jpg") or uploaded URLs. */
 export const photoSrc = (url: string | undefined) =>
   !url ? '' : /^(https?:)?\/\//.test(url) || url.startsWith('/') ? url : `/${url}`;
+
+/** The site's own season photos have a 720px copy beside them (1.jpg → 1-720.webp): enough for the photo grid. */
+export const photoSet = (url: string | undefined) => {
+  const src = photoSrc(url);
+  return src.startsWith('/seasons/') ? encodeURI(`${src.replace(/\.\w+$/, '')}-720.webp`) + ` 720w, ${encodeURI(src)} 1600w` : undefined;
+};

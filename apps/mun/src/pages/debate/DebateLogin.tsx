@@ -73,7 +73,7 @@ export default function DebateLogin() {
       <div className="container mx-auto flex max-w-md flex-col px-4 py-10 sm:py-16">
         <h1 className={`${headingCls} text-3xl text-debate-blue text-center`}>{titles[mode]}</h1>
         <p className="mt-2 text-center text-sm text-slate-600">
-          {mode === 'reset' ? 'Enter your email and we’ll send you a link.' : `To register for ${d.name}. Already have a TuronMUN account? Use it here.`}
+          {mode === 'reset' ? 'Enter your email and we’ll send you a link.' : `${/\/certificates/.test(redirect) ? 'To see your certificates' : `To register for ${d.name}`}. Already have a TuronMUN account? Use it here.`}
         </p>
 
         {notice ? (

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
-import { usePastSeason, photoSrc } from '@/content/seasons';
+import { usePastSeason, photoSrc, photoSet } from '@/content/seasons';
 import PageLayout from '@/components/layout/PageLayout';
 import SeasonOverview from '@/components/past-conferences/SeasonOverview';
 import CallToAction from '@/components/past-conferences/CallToAction';
@@ -70,28 +70,6 @@ export default function Season2() {
             </div>
           </div>
           
-          {/* Floating leaf animations */}
-          <div className="absolute inset-0 overflow-hidden">
-            {[...Array(10)].map((_, i) => (
-              <motion.div
-                key={`leaf-${i}`}
-                className="absolute text-white/20"
-                animate={{ 
-                  x: `${Math.random() * 100}%`,
-                  y: `${Math.random() * 100}%`,
-                  rotate: Math.random() * 360 + 360,
-                }}
-                transition={{ 
-                  duration: 20 + Math.random() * 10, 
-                  repeat: Infinity, 
-                  repeatType: "reverse",
-                  ease: "easeInOut"
-                }}
-              >
-                <Leaf size={24} />
-              </motion.div>
-            ))}
-          </div>
           
           <div className="container mx-auto px-4 relative z-10">
             <motion.div
@@ -295,6 +273,8 @@ export default function Season2() {
                 >
                   <img
                     src={photoSrc(seasonData.photos[num - 1]?.url)}
+                    srcSet={photoSet(seasonData.photos[num - 1]?.url)}
+                    sizes="(min-width: 1024px) 324px, (min-width: 768px) 50vw, 100vw"
                     alt={`${seasonData.title} highlight ${num}`}
                     className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"

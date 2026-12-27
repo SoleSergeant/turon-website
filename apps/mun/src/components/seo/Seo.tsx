@@ -86,14 +86,10 @@ export const Seo: React.FC<SeoProps> = ({
           
           // PWA
           { name: 'application-name', content: general.site_name },
-          { name: 'msapplication-TileColor', content: '#00235c' },
-          { name: 'msapplication-config', content: '/browserconfig.xml' },
         ]}
+        // Icons and the manifest come from each site's own HTML (index.html, host-meta.mjs).
         link={[
           { rel: 'canonical', href: url },
-          { rel: 'icon', type: 'image/png', href: '/favicon.ico' },
-          { rel: 'apple-touch-icon', href: '/icons/icon-192x192.png' },
-          { rel: 'manifest', href: '/manifest.json' },
         ]}
       >
         <html lang="en" />

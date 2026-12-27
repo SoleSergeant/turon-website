@@ -201,9 +201,9 @@ export default {
 				// Wide grotesque close to the Turon Debate wordmark (loaded on debate pages only).
 				debate: ['Archivo', 'Inter', 'system-ui', 'sans-serif'],
 				// Vibe Turon headings (loaded on Vibe Turon pages only), same face as the turon.one hub.
-				vibe: ['Unbounded', 'Inter', 'system-ui', 'sans-serif'],
+				vibe: ['Unbounded', 'Unbounded Fallback', 'Inter', 'system-ui', 'sans-serif'],
 				// Dashboard + chair site headings and the session timer (the hub's display face).
-				desk: ['Unbounded', 'Inter', 'system-ui', 'sans-serif'],
+				desk: ['Unbounded', 'Unbounded Fallback', 'Inter', 'system-ui', 'sans-serif'],
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

@@ -3,6 +3,7 @@ import { History, Loader2, Search } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 interface Entry {
   id: number;
@@ -39,7 +40,7 @@ const ACTION_TONE: Record<string, string> = {
 };
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  tashkentDateTime(iso);
 
 /** Who changed what (SG only). Rows are written by database triggers. */
 const ActivityLog = () => {

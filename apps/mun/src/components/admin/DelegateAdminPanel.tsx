@@ -4,6 +4,7 @@ import { CreditCard, MapPin, Pencil, PhoneCall, ShieldAlert, Loader2 } from 'luc
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { adminPath } from '@/lib/adminPath';
+import { tashkentDateTime, tashkentDate } from '@/lib/tashkentTime';
 
 export const PAYMENT_STATUSES = ['pending', 'paid', 'overdue', 'refunded'] as const;
 export type PaymentStatus = typeof PAYMENT_STATUSES[number];
@@ -105,7 +106,7 @@ export default function DelegateAdminPanel({ app, seat, onChange }: {
                 {PAYMENT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
               {app.payment_amount != null && <p className="mt-1 text-sm text-gray-700">{app.payment_amount.toLocaleString()} UZS</p>}
-              {app.payment_reminded_at && <p className="text-xs text-gray-500">Reminded {new Date(app.payment_reminded_at).toLocaleDateString()}</p>}
+              {app.payment_reminded_at && <p className="text-xs text-gray-500">Reminded {tashkentDate(app.payment_reminded_at)}</p>}
             </>
           ) : (
             <p className="text-sm text-gray-500">After acceptance</p>
@@ -121,7 +122,7 @@ export default function DelegateAdminPanel({ app, seat, onChange }: {
           ) : (
             <p className="text-sm text-gray-500">After payment</p>
           )}
-          {app.checked_in_at && <p className="mt-1 text-xs font-medium text-green-700">Checked in {new Date(app.checked_in_at).toLocaleString()}</p>}
+          {app.checked_in_at && <p className="mt-1 text-xs font-medium text-green-700">Checked in {tashkentDateTime(app.checked_in_at)}</p>}
         </div>
 
         <div>

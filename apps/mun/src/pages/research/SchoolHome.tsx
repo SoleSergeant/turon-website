@@ -65,7 +65,7 @@ function TaskBox({ school }: { school: School }) {
   if (t.kind === 'answer') return <Now title={`Answer the comments on ${t.part.title}`} text="Read them next to your text, change it and send it again."><Link className="b" to={write(t.part.id)}>Open {t.part.title}</Link></Now>;
   if (t.kind === 'write') return (
     <div className="now"><p className="due">{t.late ? `From week ${t.part.week}. Please finish it first` : due}</p>
-      <h2>Write {t.part.led && leadOf(school.team!, t.part.id)?.is_me ? 'your' : 'the'} {t.part.title} {t.part.id === 'question' || t.part.id === 'references' ? '' : 'part'}</h2><p>{t.part.ask}</p>
+      <h2>{t.part.id === 'question' || t.part.id === 'references' ? `Write the ${t.part.title.toLowerCase()}` : `Write ${t.part.led && leadOf(school.team!, t.part.id)?.is_me ? 'your' : 'the'} ${t.part.title} part`}</h2><p>{t.part.ask}</p>
       <div className="bs"><Link className="b" to={write(t.part.id)}>Write {t.part.title}</Link></div></div>
   );
   if (t.kind === 'waiting') return <Now title="Your group leader is reading" text={`${names(t.parts)} ${t.parts.length === 1 ? 'is' : 'are'} with your group leader. Comments will appear in the margin.`} />;

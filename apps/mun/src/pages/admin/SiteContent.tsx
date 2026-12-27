@@ -13,6 +13,7 @@ import { VIBE_SITE_URL, VIBE_BASE } from '@/pages/vibe/paths';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 interface Row {
   key: string;
@@ -166,7 +167,7 @@ const SiteContent = ({ only }: { only?: string }) => {
                 {section.description && <p className="mt-1 text-sm text-gray-600">{section.description}</p>}
                 <p className="mt-1 text-xs text-gray-400">
                   {saved
-                    ? `Last edited ${new Date(saved.updated_at).toLocaleString()}${saved.updated_by ? ` by ${saved.updated_by}` : ''}`
+                    ? `Last edited ${tashkentDateTime(saved.updated_at)}${saved.updated_by ? ` by ${saved.updated_by}` : ''}`
                     : 'Showing the original built-in text'}
                 </p>
               </div>

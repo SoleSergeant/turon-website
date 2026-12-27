@@ -26,7 +26,7 @@ export function Pills<T extends string>({ value, options, onChange }: { value: T
   const reveal = (v: T) => { const x = at.current.get(v); if (x !== undefined) row.current?.scrollTo({ x: Math.max(0, x - 60), animated: false }); };
   useEffect(() => reveal(value), [value]);
   return (
-    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
       {options.map(o => {
         const on = o.value === value;
         return (

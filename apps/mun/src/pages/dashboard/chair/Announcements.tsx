@@ -161,7 +161,7 @@ export default function ChairAnnouncements() {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
-                    <h3 className="text-lg font-semibold text-desk-ink">{ann.title}</h3>
+                    <h2 className="text-lg font-semibold text-desk-ink">{ann.title}</h2>
                     <span className="px-2 py-0.5 bg-desk-pass-wash text-desk-pass text-xs rounded-full flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" /> Sent
                     </span>
@@ -209,7 +209,7 @@ export default function ChairAnnouncements() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-5">
-                <h3 className="text-xl font-bold text-desk-ink">New announcement</h3>
+                <h2 className="text-xl font-bold text-desk-ink">New announcement</h2>
                 <button onClick={() => setShowNewModal(false)} aria-label="Close" className="text-desk-ink2 hover:text-desk-ink transition-colors">
                   <X className="w-5 h-5" />
                 </button>

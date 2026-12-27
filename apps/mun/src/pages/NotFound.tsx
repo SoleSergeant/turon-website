@@ -1,68 +1,28 @@
-
-import React from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { ArrowLeft } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { ArrowLeft } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
 
-const NotFound = () => {
-  return (
-    <div className="page-transition-container min-h-screen flex flex-col bg-white">
-      {/* A single-page app can't send a real 404 status, so tell search engines not to index this page */}
-      <Helmet>
-        <title>Page not found · TuronMUN</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
-      <Navbar />
-      <motion.main 
-        className="flex-grow flex items-center justify-center"
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="container py-20 text-center">
-          <div className="max-w-lg mx-auto">
-            <motion.h1 
-              className="text-6xl font-bold text-diplomatic-600 mb-4"
-              animate={{ y: 0 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-            >
-              404
-            </motion.h1>
-            <motion.h2 
-              className="text-2xl font-semibold mb-4 text-gray-800"
-              animate={{ y: 0 }}
-              transition={{ delay: 0.3, duration: 0.5 }}
-            >
-              Page Not Found
-            </motion.h2>
-            <motion.p 
-              className="text-neutral-600 mb-8"
-              animate={{ y: 0 }}
-              transition={{ delay: 0.4, duration: 0.5 }}
-            >
-              The page you are looking for doesn't exist or has been moved.
-            </motion.p>
-            <motion.div
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.5, duration: 0.5 }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Link
-                to="/"
-                className="btn-primary inline-flex items-center gap-2 bg-diplomatic-600 hover:bg-diplomatic-700 text-white px-4 py-2 rounded-md transition-colors"
-              >
-                <ArrowLeft size={16} /> Return to Home
-              </Link>
-            </motion.div>
-          </div>
-        </div>
-      </motion.main>
-      <Footer />
-    </div>
-  );
-};
+const NotFound = () => (
+  <div className="flex min-h-screen flex-col bg-white">
+    {/* A single-page app can't send a real 404 status, so tell search engines not to index this page */}
+    <Helmet>
+      <title>Page not found · TuronMUN</title>
+      <meta name="robots" content="noindex" />
+    </Helmet>
+    <Navbar />
+    <main className="flex min-h-[70vh] flex-grow items-center justify-center px-4 pb-20 pt-32 text-center">
+      <div className="max-w-lg">
+        <h1 className="mb-4 font-display text-3xl font-bold text-diplomatic-900 sm:text-4xl">This page doesn’t exist</h1>
+        <p className="mb-8 text-neutral-600">The link may be old or mistyped.</p>
+        <Link to="/" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-diplomatic-600 px-5 font-medium text-white transition-colors hover:bg-diplomatic-700">
+          <ArrowLeft size={16} aria-hidden /> Go to the TuronMUN homepage
+        </Link>
+      </div>
+    </main>
+    <Footer />
+  </div>
+);
 
 export default NotFound;

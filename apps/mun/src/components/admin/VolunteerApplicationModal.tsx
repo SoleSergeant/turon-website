@@ -9,6 +9,7 @@ import {
 import DecisionBar from '@/components/admin/DecisionBar';
 import { parseNotes } from '@/lib/applicationNotes';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { tashkentDate } from '@/lib/tashkentTime';
 
 export interface VolunteerApplication {
   id: string;
@@ -44,7 +45,7 @@ const PAYMENT_STATUSES: VolunteerApplication['payment_status'][] = ['pending', '
 
 const formatDate = (d?: string | null) => {
   if (!d) return '—';
-  try { return new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+  try { return tashkentDate(d); }
   catch { return d; }
 };
 

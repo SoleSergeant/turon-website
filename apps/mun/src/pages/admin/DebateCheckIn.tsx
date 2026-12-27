@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Search, CheckCircle2, Download, Loader2, Gavel, Mic, Undo2 } from 'lucide-react';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 /**
  * Turon Debate check-in: approved debaters and active judges, one tap to mark
@@ -110,7 +111,7 @@ const DebateCheckIn = () => {
   const exportCSV = () => downloadCsv(datedFilename('turon_debate_checkin'), [
     ['Type', 'Name', 'Team / institution', 'Status', 'Checked in at'],
     ...people.map(p => [p.kind === 'judge' ? 'Judge' : 'Debater', p.full_name, p.detail,
-      p.checked_in_at ? 'Arrived' : 'No-show', p.checked_in_at ? new Date(p.checked_in_at).toLocaleString() : '']),
+      p.checked_in_at ? 'Arrived' : 'No-show', p.checked_in_at ? tashkentDateTime(p.checked_in_at) : '']),
   ]);
 
   const total = people.length, done = arrived(people);

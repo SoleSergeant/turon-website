@@ -14,6 +14,7 @@ import { RUN_SHEET_STORE } from '@/components/admin/DebateRunSheet';
 import { errorMessage, setDebateRegistration } from '@/lib/program';
 import { fromTashkentInput, toTashkentInput } from '@/lib/programRules';
 import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 interface Snapshot {
   byStatus: Record<string, number>;
@@ -107,7 +108,7 @@ export default function DebateHome() {
               {!canSwitch && (
                 <p className="mt-1 text-sm text-gray-500">
                   Registration is {registration.open ? 'open' : 'closed'}
-                  {registration.deadline ? ` · deadline ${registration.deadline.toLocaleString()}` : ''}
+                  {registration.deadline ? ` · deadline ${tashkentDateTime(registration.deadline)}` : ''}
                 </p>
               )}
             </div>

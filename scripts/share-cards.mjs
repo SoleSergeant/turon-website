@@ -5,6 +5,7 @@ import { comingSoon, sharePages, shareSites } from './share-pages.js';
 
 const requireFromApp = createRequire(new URL('../apps/mun/package.json', import.meta.url));
 const { Resvg } = requireFromApp('@resvg/resvg-js');
+const jpeg = requireFromApp('jpeg-js');
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -24,6 +25,14 @@ const munPhotos = {
   delegate: 'apps/mun/public/images/gallery/mun-action-4.jpg',
   chair: 'apps/mun/public/images/gallery/mun-action-3.jpg',
   volunteer: 'apps/mun/public/images/gallery/mun-action-2.jpg',
+  'season-1': 'apps/mun/public/seasons/season 1/1.jpg',
+  'season-2': 'apps/mun/public/seasons/season 2/1.jpg',
+  'season-3': 'apps/mun/public/seasons/season 3/1.jpg',
+  'season-4': 'apps/mun/public/seasons/Season 4/1.jpg',
+  'season-5': 'apps/mun/public/seasons/Season 5/1.jpg',
+  'season-6': 'apps/mun/public/seasons/season 6/1.JPG',
+  'season-7': 'apps/mun/public/seasons/season 7/1.jpg',
+  'season-camu': 'apps/mun/public/seasons/Turonxcamu/1.jpg',
 };
 
 const posterThemes = {
@@ -45,14 +54,16 @@ function siteOrigin(site) {
 }
 
 function imageUri(file) {
-  const mime = { svg: 'svg+xml', png: 'png', jpg: 'jpeg' }[file.split('.').at(-1)];
+  const mime = { svg: 'svg+xml', png: 'png', jpg: 'jpeg' }[file.split('.').at(-1).toLowerCase()];
   return `data:image/${mime};base64,${readFileSync(file).toString('base64')}`;
 }
 
-function renderPng(content) {
+/** Flat artwork is small as a PNG; a photo needs JPEG, or it weighs 1 MB and some apps skip it. */
+function render(content, photo = false) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
     width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${content}</svg>`;
-  return new Resvg(svg, { font: FONTS }).render().asPng();
+  const image = new Resvg(svg, { font: FONTS }).render();
+  return photo ? jpeg.encode({ data: image.pixels, width: image.width, height: image.height }, 82).data : image.asPng();
 }
 
 function picture(file, x, y, width, height, fit = 'xMidYMid meet') {
@@ -68,19 +79,19 @@ function renderCard(key, siteName, page) {
   const { lines, caption } = page.art;
   if (key === 'mun') {
     // A conference photograph with a solid caption strip keeps faces and type legible.
-    return renderPng(`
+    return render(`
       <rect width="1200" height="630" fill="#142640"/>
       ${picture(munPhotos[page.slug], 0, 0, 1200, 382, page.slug === 'chair' ? 'xMidYMin slice' : 'xMidYMid slice')}
       ${label(lines.join(' '), 55, 497, 78, white, true)}
       ${label(caption, 59, 570, 34, white)}
-    `);
+    `, true);
   }
 
   if (key === 'debate') {
     const home = page.slug === 'home';
     const ink = home ? white : blue;
     const mark = home ? 'podium-reversed.svg' : 'podium.svg';
-    return renderPng(`
+    return render(`
       <rect width="1200" height="630" fill="${home ? blue : white}"/>
       ${picture('apps/mun/public/debate/' + mark, 822, 98, 318, 434)}
       ${label(home ? 'Fergana, Uzbekistan' : siteName, 64, 96, 35, ink)}
@@ -93,7 +104,7 @@ function renderCard(key, siteName, page) {
   const longest = Math.max(...lines.map(line => line.length));
   const size = longest > 12 ? 84 : 100;
   // Give the title the full width and keep the project signature in its own corner.
-  return renderPng(`
+  return render(`
     <rect width="1200" height="630" fill="${background}"/>
     ${picture(mark, 1006, 52, 132, 132)}
     ${label(siteName, 60, 99, 34, ink)}
@@ -104,17 +115,16 @@ function renderCard(key, siteName, page) {
 
 function writeCard(key, site, origin, page) {
   const originalHubCover = key === 'hub' && page.slug === 'home';
-  const png = originalHubCover
-    ? renderPng(`<image width="${WIDTH}" height="${HEIGHT}" xlink:href="${imageUri(hubCover)}"/>`)
-    : renderCard(key, site.name, page);
+  const bytes = originalHubCover ? readFileSync(hubCover) : renderCard(key, site.name, page);
+  const type = originalHubCover || key === 'mun' ? 'jpg' : 'png';
   const alt = originalHubCover
     ? 'Turon — ecosystem for you(th). TuronMUN delegates seated behind country flags in Fergana.'
     : [page.art.lines.join(' '), page.art.caption].map(text => text.replace(/[.!?]$/, '')).join('. ') + '.';
-  const hash = createHash('sha256').update(png).digest('hex').slice(0, 12);
-  const path = `/assets/share/${key}/${page.slug}-${hash}.png`;
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+  const path = `/assets/share/${key}/${page.slug}-${hash}.${type}`;
   const file = `dist${path}`;
   mkdirSync(`dist/assets/share/${key}`, { recursive: true });
-  writeFileSync(file, png);
+  writeFileSync(file, bytes);
   return { url: `${origin}${path}`, file, alt };
 }
 
@@ -177,17 +187,26 @@ export function buildShareCards(hubDirectories) {
         const inApp = ['apply', 'me', 'help', 'parent', 'group'].includes(page.slug);
         const path = inApp ? `dist/research-app/${page.slug === 'apply' ? 'index' : page.slug}.html` : `dist/research/${page.slug}.html`;
         let html = inApp ? researchApp : readFileSync(path, 'utf8');
-        if (['me', 'parent', 'group'].includes(page.slug)) html = html.replace('</head>', '  <meta name="robots" content="noindex" />\n</head>');
+        if (['me', 'parent', 'group'].includes(page.slug)) html = html.replace('</head>', '  <meta name="robots" content="noindex" data-rh="true" />\n</head>');
         writeFileSync(path, headWithCard(html, site, page, canonical, image));
       } else {
         const path = page.path === '/' ? shell : `dist/page-meta/${key}-${page.slug}.html`;
-        const managed = key === 'mun'
+        const managed = ['mun', 'chair'].includes(key)
           ? [...helmetRoutes, 'og:type', 'og:site_name', 'og:image', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']
           : ['debate', 'team'].includes(key) ? helmetRoutes : key === 'research' ? [] : ['description'];
-        writeFileSync(path, headWithCard(defaultHtml, site, page, canonical, image, managed));
+        // A certificate or service record is a private address: no page of its own for search engines.
+        const html = page.noindex ? defaultHtml.replace('</head>', '  <meta name="robots" content="noindex" data-rh="true" />\n</head>') : defaultHtml;
+        writeFileSync(path, headWithCard(html, site, page, page.noindex ? null : canonical, image, managed));
+        // Every other address on this host (vercel.json): it must not claim to be the home page.
+        if (page.path === '/') writeFileSync(`dist/page-meta/${key}-other.html`, headWithCard(defaultHtml, site, page, null, image, managed));
       }
     }
   }
+
+  // The media team's tasks: the team's cover, their own name.
+  const tasks = 'dist/tasks-app/index.html';
+  const tasksPage = { title: 'Turon Tasks', description: 'Tasks for the Turon media team.' };
+  writeFileSync(tasks, headWithCard(readFileSync(tasks, 'utf8'), shareSites.team, tasksPage, null, homes.team, helmetRoutes));
 
   const hub = shareSites.hub;
   const soon = writeCard('hub', hub, siteOrigin(hub), comingSoon);
@@ -197,5 +216,10 @@ export function buildShareCards(hubDirectories) {
   // Keep existing embedded image links working, including any saved CMS values.
   for (const [site, legacy] of Object.entries({
     mun: 'og-image.png', debate: 'debate/og-image.png', vibe: 'vibe/og-image.png', research: 'research/assets/og.png',
-  })) cpSync(homes[site].file, `dist/${legacy}`);
+  })) {
+    const { file } = homes[site];
+    // These addresses end in .png, so a photo cover is saved as a real PNG there.
+    if (file.endsWith('.png')) cpSync(file, `dist/${legacy}`);
+    else writeFileSync(`dist/${legacy}`, render(`<image width="${WIDTH}" height="${HEIGHT}" xlink:href="${imageUri(file)}"/>`));
+  }
 }

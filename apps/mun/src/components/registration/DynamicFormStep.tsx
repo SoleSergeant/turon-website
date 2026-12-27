@@ -4,6 +4,7 @@ import { useCommittees } from '@/hooks/useCommittees';
 import { fieldProblems } from '@/lib/requiredFields';
 import type { FormQuestion } from '@/hooks/useFormSettings';
 import LoadFailed from '@/components/LoadFailed';
+import { neededPreferences } from '@/lib/committeePrefs';
 
 interface DynamicFormStepProps {
   stepTitle: string;
@@ -81,7 +82,7 @@ const DynamicFormStep: React.FC<DynamicFormStepProps> = ({
     .sort((a, b) => a.order - b.order);
   const committeeQs = asked.filter(q => q.widget === 'committee_select');
   // Never ask for more preferences than there are committees (see lib/committeePrefs.ts).
-  const visible = asked.filter(q => q.widget !== 'committee_select' || committees.loading || committees.failed || committeeQs.indexOf(q) < committeeCount);
+  const visible = asked.filter(q => q.widget !== 'committee_select' || committees.loading || committees.failed || committeeQs.indexOf(q) < neededPreferences(committeeCount));
   const chosen = committeeQs.map(q => formData[q.name]).filter(Boolean);
   const noCommittees = committeeQs.length > 0 && !committees.loading && !committees.failed && committeeCount === 0;
 

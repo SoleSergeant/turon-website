@@ -5,7 +5,7 @@ import { useContent } from '@/content/store';
 import ProgramApply from '@/components/program/ProgramApply';
 import { TEAM_THEME } from '@/components/program/theme';
 import { applyHref, findRole, preselectRole } from '@/lib/teamRoles';
-import { TeamBrand, TeamFooter, TeamHead, teamFocusDark } from '@/components/team/TeamShell';
+import { TeamBrand, TeamFooter, TeamHead, TeamSkip, teamFocusDark } from '@/components/team/TeamShell';
 
 /**
  * team.turon.one/apply: "Join the team". One person per application; the role
@@ -20,6 +20,7 @@ export default function TeamApply() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
+      <TeamSkip />
       <TeamHead title="Join the team · Turon Team" description="Apply to join the Turon team: a project team, media, academics, operations or volunteering." />
 
       <header className="bg-[#013399]">
@@ -31,7 +32,7 @@ export default function TeamApply() {
         </div>
       </header>
 
-      <main id="content" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:pt-12">
+      <main id="content" tabIndex={-1} className="mx-auto min-h-[100dvh] w-full max-w-3xl flex-1 outline-none px-4 pb-16 pt-8 sm:pt-12">
         <ProgramApply
           project="team"
           name="the Turon team"

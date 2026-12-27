@@ -134,7 +134,7 @@ export default function ChairAwards() {
         const dels = delegatesFor(committee.id);
         return (
           <div key={committee.id} className="desk-panel p-6 border border-desk-line">
-            <h3 className="text-lg font-semibold text-desk-ink mb-1">{committee.name}</h3>
+            <h2 className="text-lg font-semibold text-desk-ink mb-1">{committee.name}</h2>
             <p className="text-desk-ink2 text-xs mb-5">{dels.length} delegate{dels.length === 1 ? '' : 's'}</p>
 
             <div className="space-y-4">

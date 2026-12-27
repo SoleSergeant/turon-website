@@ -32,6 +32,7 @@ import {
   Cake,
   BadgeCheck,
 } from 'lucide-react';
+import { tashkentDate } from '@/lib/tashkentTime';
 
 interface Application {
   id: string;
@@ -109,9 +110,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
   };
 
   const formatDate = (dateString: string) =>
-    new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric', month: 'long', day: 'numeric'
-    });
+    tashkentDate(dateString);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -228,7 +227,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
             )}
             <div>
               <h2 className="text-xl font-bold text-white tracking-tight">{application.full_name}</h2>
-              <p className="text-slate-300 text-sm">{application.institution} · {application.country}</p>
+              <p className="text-slate-300 text-sm">{[application.institution, application.country].filter(Boolean).join(' · ')}</p>
               {telegram && (
                 <a
                   href={`https://t.me/${telegram.replace('@', '')}`}
@@ -587,7 +586,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                         (application as any).payment_status === 'paid'    ? 'bg-green-100 text-green-700'
                         : (application as any).payment_status === 'overdue' ? 'bg-red-100 text-red-700'
                         : 'bg-amber-100 text-amber-700'
-                      }`}>{(application as any).payment_status}</span>
+                      }`}>{statusWord((application as any).payment_status)}</span>
                     } color="text-emerald-400" />
                   )}
 

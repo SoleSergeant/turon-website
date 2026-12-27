@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { resetSeasonCache } from '@/lib/season';
 import LoadFailed from '@/components/LoadFailed';
 import ScrollX from '@/components/ScrollX';
+import { tashkentDate } from '@/lib/tashkentTime';
 
 interface SeasonRow {
   number: number;
@@ -22,7 +23,7 @@ interface SeasonStats {
   volunteers: number;
 }
 
-const formatDate = (d: string) => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+const formatDate = (d: string) => tashkentDate(d);
 
 /**
  * Seasons (SG only). Starting a season archives the outgoing season's seats,

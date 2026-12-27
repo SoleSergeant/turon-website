@@ -20,6 +20,7 @@ import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import LoadFailed from '@/components/LoadFailed';
 import DialogPanel from '@/components/DialogPanel';
+import { tashkentDateTime, tashkentDate } from '@/lib/tashkentTime';
 
 type Status = DebateRegistration['status'];
 
@@ -142,7 +143,7 @@ const DebateRegistrations = () => {
       ...shown.map(r => [
         r.full_name, r.email, r.phone, r.telegram, r.date_of_birth, r.gender, r.institution, r.grade, r.city,
         r.english_level, experienceLabel(r.experience), r.preferred_side, r.past_tournaments, r.motivation, r.heard_from,
-        r.status, r.admin_notes, new Date(r.created_at).toLocaleString(),
+        r.status, r.admin_notes, tashkentDateTime(r.created_at),
       ]),
     ]);
   };
@@ -380,7 +381,7 @@ const DebateRegistrations = () => {
                             <td className="hidden px-4 py-3 text-gray-700 md:table-cell">{r.institution}{r.grade ? <span className="text-gray-400"> · {r.grade}</span> : null}</td>
                             <td className="hidden px-4 py-3 text-gray-700 md:table-cell">{r.preferred_side || '—'}</td>
                             <td className="hidden px-4 py-3 text-gray-700 lg:table-cell">{experienceLabel(r.experience)}</td>
-                            <td className="hidden px-4 py-3 text-gray-500 lg:table-cell">{new Date(r.created_at).toLocaleDateString()}</td>
+                            <td className="hidden px-4 py-3 text-gray-500 lg:table-cell">{tashkentDate(r.created_at)}</td>
                             <td className="px-4 py-3">
                               <select
                                 aria-label={`Status for ${r.full_name}`}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { photoStyle, type TeamMember } from '@/lib/teamPhoto';
-import { TeamBrand, TeamFooter, TeamHead, teamFocus, teamFocusDark } from '@/components/team/TeamShell';
+import { TeamBrand, TeamFooter, TeamHead, TeamSkip, teamFocus, teamFocusDark } from '@/components/team/TeamShell';
 import { groupMembers, groupOf, initials, type TeamGroup } from '@/components/team/teamGroups';
 import { TeamAccountLink, useMyTeamRecord } from '@/components/team/TeamAccountLink';
 import { useLaunched } from '@/hooks/useLaunch';
@@ -17,7 +17,7 @@ const Photo = ({ m, className, past }: { m: TeamMember; className: string; past?
     {m.photo_url ? (
       <img src={m.photo_url} alt="" loading="lazy" decoding="async" className={`h-full w-full object-cover ${past ? 'grayscale' : ''}`} style={photoStyle(m)} />
     ) : (
-      <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-vibe text-2xl font-bold text-[#7D8FB8]">{initials(m.name)}</span>
+      <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-vibe text-2xl font-bold text-[#42557E]">{initials(m.name)}</span>
     )}
   </div>
 );
@@ -104,6 +104,7 @@ export default function TeamHome() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
+      <TeamSkip />
       <TeamHead title="Turon Team" description={`The students behind ${projects}, and how to join them.`} />
 
       <header className="overflow-hidden bg-gradient-to-br from-[#0E41A5] via-[#013399] to-[#001644] text-white">
@@ -156,7 +157,7 @@ export default function TeamHome() {
         </div>
       </header>
 
-      <main id="content" className="flex-1">
+      <main id="content" tabIndex={-1} className="flex-1 outline-none">
         {isLoading ? (
           <p role="status" className="mx-auto min-h-screen max-w-6xl px-4 py-16 text-[#42557E] sm:px-6">Loading the team…</p>
         ) : isError ? (

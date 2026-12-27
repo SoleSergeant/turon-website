@@ -34,6 +34,7 @@ import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from "@/hooks/use-toast";
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import LoadFailed from '@/components/LoadFailed';
+import { tashkentDate } from '@/lib/tashkentTime';
 
 // Secondary Supabase client — used to create auth users without logging out the current admin session
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -224,7 +225,7 @@ const ChairManagement = () => {
       .filter(line => !line.includes('APPLICATION TYPE: chair'))
       .join('\n')
       .trim();
-    const conversionNote = `Converted from a rejected chair application on ${new Date().toLocaleDateString()}.`;
+    const conversionNote = `Converted from a rejected chair application on ${tashkentDate(new Date())}.`;
     const { error } = await supabase.from('applications')
       .update({
         application_type: 'delegate',
@@ -755,7 +756,7 @@ const ChairManagement = () => {
                       </td>
                       <td className="px-4 py-4">
                         <span className="text-xs text-gray-500">
-                          {new Date(app.created_at).toLocaleDateString()}
+                          {tashkentDate(app.created_at)}
                         </span>
                       </td>
                       <td className="px-4 py-4">
@@ -847,7 +848,7 @@ const ChairManagement = () => {
                       </td>
                       <td className="px-4 py-4">
                         <span className="text-sm text-gray-900">
-                          {chair.last_login ? new Date(chair.last_login).toLocaleDateString() : 'Never'}
+                          {chair.last_login ? tashkentDate(chair.last_login) : 'Never'}
                         </span>
                       </td>
                       <td className="px-4 py-4">

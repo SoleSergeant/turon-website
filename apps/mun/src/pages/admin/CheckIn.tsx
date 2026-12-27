@@ -14,6 +14,7 @@ import { confirmAction } from '@/components/admin/ConfirmDialog';
 import QrScanDialog from '@/components/admin/QrScanDialog';
 import { parseCheckInCode } from '@/lib/checkInCode';
 import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 type PersonKind = 'delegate' | 'chair';
 
@@ -180,7 +181,7 @@ const CheckIn = () => {
         committeeName(p.committee_id),
         displayLocation(p) || '',
         p.checked_in_at ? 'Arrived' : 'No-show',
-        p.checked_in_at ? new Date(p.checked_in_at).toLocaleString() : '',
+        p.checked_in_at ? tashkentDateTime(p.checked_in_at) : '',
       ]);
     });
     downloadCsv(datedFilename('turonmun_checkin'), rows);
@@ -301,7 +302,7 @@ const CheckIn = () => {
                         p.kind === 'chair' ? 'bg-purple-100 text-purple-700' : 'bg-sky-100 text-sky-700'
                       }`}>{roleLabel(p)}</span>
                     </div>
-                    <p className="text-xs text-gray-500 truncate">{committeeName(p.committee_id)} · {displayLocation(p)}</p>
+                    <p className="text-xs text-gray-500 truncate">{[committeeName(p.committee_id), displayLocation(p)].filter(Boolean).join(' · ')}</p>
                   </div>
                   {isIn ? (
                     <button

@@ -21,7 +21,7 @@ export const seasonsData = [
     statistics: {
       participants: 80,
       committees: 4,
-      location: "Fergana Presidential school"
+      location: "Presidential School in Fergana"
     },
     experience: "None of us had organised a conference before, and it showed: opening speeches were nervous, procedure questions came up constantly, and the organisers were learning as fast as the delegates. It worked anyway, and it gave us the rules and habits that later seasons were built on.",
     milestone: "The first season. With nothing to copy, we wrote our own rules of procedure, award criteria and delegate guide.",
@@ -59,7 +59,7 @@ export const seasonsData = [
       participants: 50,
       committees: 2,
       fee: "69,000 UZS",
-      location: "Fergana Presidential school"
+      location: "Presidential School in Fergana"
     },
     experience: "Delegates stayed in the school dormitory, so the conference carried on after sessions: Mafia and chess in the evenings, Monopoly, football in the afternoons and an eFootball tournament. MyMUN later gave FerganaPS MUN three awards: Best Small Conference, Best Logistics and Best Socials.",
     milestone: "The first season with dormitory places and a participation fee, along with a discount for strong academic results.",
@@ -99,7 +99,7 @@ export const seasonsData = [
       participants: 105,
       committees: 5,
       fee: "69,000 UZS",
-      location: "Fergana Presidential school"
+      location: "Presidential School in Fergana"
     },
     experience: "We weren't sure students would come to a conference straight after the New Year holidays. Nearly 500 applied, and we took 105 of them across five committees over three days.",
     milestone: "The first season with an Uzbek-language committee, so students who don't debate in English could take part.",

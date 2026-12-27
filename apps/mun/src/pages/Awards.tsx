@@ -61,7 +61,7 @@ const Awards = () => {
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
       <Navbar />
-      <main className="flex-grow pt-24 pb-16">
+      <main className="min-h-[100dvh] flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4">
           <motion.div animate={{ opacity: 1, y: 0 }} className="text-center mb-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gold-100 text-gold-600 mb-4">
@@ -72,7 +72,7 @@ const Awards = () => {
           </motion.div>
 
           {loading ? (
-            <div className="text-center py-16 text-neutral-400">Loading…</div>
+            <div key="loading" className="min-h-[100dvh] text-center py-16 text-neutral-600" role="status">Loading…</div>
           ) : failed ? (
             <LoadFailed what="the awards" className="mx-auto max-w-xl" />
           ) : !published ? (
@@ -85,7 +85,7 @@ const Awards = () => {
               </Link>
             </div>
           ) : committeesWithAwards.length === 0 ? (
-            <div className="text-center py-16 text-neutral-400">Winners will appear here shortly.</div>
+            <div className="text-center py-16 text-neutral-600">Winners will appear here shortly.</div>
           ) : (
             <div className="space-y-10 max-w-5xl mx-auto">
               {committeesWithAwards.map(c => (

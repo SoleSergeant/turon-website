@@ -17,6 +17,9 @@ export const TeamMark = ({ className = 'h-7 w-7' }: { className?: string }) => (
 export const teamFocusDark = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#F6A81C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#013399]';
 export const teamFocus = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#013399] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 
+/** First thing the Tab key reaches: jumps over the header to `<main id="content">`. */
+export const TeamSkip = () => <a href="#content" className="skip-link">Skip to content</a>;
+
 /** Fonts, icons and colours for every page on team.turon.one. */
 export const TeamHead = ({ title, description }: { title: string; description: string }) => {
   // One address per page for search engines: team.turon.one/<page>.
@@ -42,10 +45,11 @@ export const TeamHead = ({ title, description }: { title: string; description: s
 
 /** The wordmark link: "turon team", back to the team page. */
 export const TeamBrand = ({ dark }: { dark?: boolean }) => (
-  <Link to="/" aria-label="Turon team, home" className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-md ${dark ? `text-white ${teamFocusDark}` : `text-[#013399] ${teamFocus}`}`}>
+  <Link to="/" className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-md ${dark ? `text-white ${teamFocusDark}` : `text-[#013399] ${teamFocus}`}`}>
     <TeamMark />
     <span className="font-vibe text-xl font-extrabold tracking-[-0.02em]">turon</span>
     <span className={`text-[15px] ${dark ? 'text-[#C9D6F5]' : 'text-[#42557E]'}`}>team</span>
+    <span className="sr-only">, home</span>
   </Link>
 );
 

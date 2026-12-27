@@ -216,9 +216,9 @@ export default function ChairPositionPapers() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-60">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
-                    <h3 className="text-lg font-semibold text-desk-ink">
+                    <h2 className="text-lg font-semibold text-desk-ink">
                       {delegate?.full_name || 'Unknown Delegate'}
-                    </h3>
+                    </h2>
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(paper.status)}`}>
                       {statusLabel(paper.status)}
                     </span>
@@ -290,7 +290,7 @@ export default function ChairPositionPapers() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold text-desk-ink">Review the position paper</h3>
+                <h2 className="text-xl font-semibold text-desk-ink">Review the position paper</h2>
                 <button
                   onClick={() => setShowReviewModal(false)} aria-label="Close"
                   className="p-2 text-desk-muted hover:text-desk-ink transition-colors rounded-lg"
@@ -303,9 +303,9 @@ export default function ChairPositionPapers() {
                 {/* Paper Info */}
                 <div className="desk-panel p-4 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-desk-ink font-semibold">
+                    <h3 className="text-desk-ink font-semibold">
                       {applications.find(app => app.id === selectedPaper.application_id)?.full_name}
-                    </h4>
+                    </h3>
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(selectedPaper.status)}`}>
                       {statusLabel(selectedPaper.status)}
                     </span>

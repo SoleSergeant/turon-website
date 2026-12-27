@@ -11,6 +11,7 @@ import { readProject } from '@/lib/adminNav';
 import { fillMessage, normalizeUsername, parsePasted, unknownPlaceholder, type Fields } from '@/lib/telegramText';
 import type { Tables } from '@/integrations/supabase/types';
 import LoadFailed from '@/components/LoadFailed';
+import { tashkentDate } from '@/lib/tashkentTime';
 
 /**
  * Admin → Telegram: write a message, pick people, queue it. The
@@ -58,7 +59,7 @@ const inQuietHours = (s: Sender) => {
 const ago = (iso: string | null, now: number) => {
   if (!iso) return null;
   const m = Math.round((now - new Date(iso).getTime()) / 60000);
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString();
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : tashkentDate(iso);
 };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const STATUS_TONE: Record<string, string> = {
@@ -159,7 +160,7 @@ export default function Telegram() {
 
   const queue = async () => {
     if (!chosen.length || !text.trim() || bad) return;
-    const title = `${LISTS[list].label} · ${new Date().toLocaleDateString()}`;
+    const title = `${LISTS[list].label} · ${tashkentDate(new Date())}`;
     if (!(await confirmAction(
       `Queue ${chosen.length} Telegram message${chosen.length === 1 ? '' : 's'} from the TuronMUN account? Sending takes about ${minutes(chosen.length)} minutes${sender?.quiet_enabled ? `, with a break from ${hh(sender.quiet_from)} to ${hh(sender.quiet_to)} Tashkent time` : ''}.`,
       { title: 'Queue messages', confirmLabel: 'Queue' },

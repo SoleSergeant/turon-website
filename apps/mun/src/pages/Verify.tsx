@@ -15,7 +15,7 @@ export default function Verify() {
       {/* Certificates carry names: keep them out of search results. */}
       <Helmet><meta name="robots" content="noindex" /></Helmet>
       <Navbar />
-      <main className="flex-grow bg-neutral-100 px-4 pb-16 pt-28">
+      <main className="min-h-[100dvh] flex-grow bg-neutral-100 px-4 pb-16 pt-28">
         <div className="mx-auto max-w-5xl">
           <CertificateView
             code={code}

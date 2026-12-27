@@ -84,7 +84,7 @@ export default function PastSeasonAwards() {
       ) : byCommittee.map(([committee, delegates]) => (
         <div key={committee} className="bg-white rounded-lg shadow-sm border overflow-hidden">
           <div className="px-5 py-3 border-b bg-gray-50 font-semibold text-gray-900">
-            {committee} <span className="ml-1 text-xs font-normal text-gray-500">{delegates.length} delegates</span>
+            {committee} <span className="ml-1 text-xs font-normal text-gray-500">{delegates.length} {delegates.length === 1 ? 'delegate' : 'delegates'}</span>
           </div>
           <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
             {AWARDS.map(award => {

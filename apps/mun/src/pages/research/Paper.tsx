@@ -61,8 +61,8 @@ export function Paper({ title, signedIn, current, noindex, inside, children }: {
 }
 
 /** A sheet with its margin. */
-export const Row = ({ margin, tight, children }: { margin?: React.ReactNode; tight?: boolean; children: React.ReactNode }) => (
-  <section className={`row${tight ? ' tight' : ''}`}><div className="p">{children}</div><div className="n">{margin}</div></section>
+export const Row = ({ margin, tight, className, children }: { margin?: React.ReactNode; tight?: boolean; className?: string; children: React.ReactNode }) => (
+  <section className={`row${tight ? ' tight' : ''}${className ? ` ${className}` : ''}`}><div className="p">{children}</div><div className="n">{margin}</div></section>
 );
 /** A handwritten note in the margin. */
 export const Note = ({ q, children }: { q: string; children?: React.ReactNode }) => <p><b>{q}</b>{children}</p>;
@@ -73,7 +73,7 @@ export const Now = ({ title, text, children }: { title: string; text?: React.Rea
 export const Tg = ({ className = 'b', href = TELEGRAM, onClick, children }: { className?: string; href?: string; onClick?: () => void; children: React.ReactNode }) => (
   <a className={className} href={href} onClick={onClick} target="_blank" rel="noopener noreferrer">{children}</a>
 );
-export const Loading = () => <Row><p className="wait" role="status">Loading…</p></Row>;
+export const Loading = () => <Row className="loading"><p className="wait" role="status">Loading…</p></Row>;
 export const Failed = ({ message, retry }: { message: string; retry: () => void }) => (
   <Row><h1 className="sm">This page couldn’t load</h1><p className="lead top14">{message}</p><div className="bs"><button type="button" className="b" onClick={retry}>Try again</button></div></Row>
 );

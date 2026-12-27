@@ -226,7 +226,7 @@ const registration = {
   observer_enabled: true,
   observer_title: 'Observer',
   observer_description: 'Attend the conference as an observer. Watch debates, take notes, and learn from the floor.',
-  observer_url: 'https://forms.gle/95J7rWqQoTEvo2Rr7',
+  observer_url: '', // the card says "Not open yet" until an Owner adds this season's form link
   chair_form_subtitle: '{season}: lead a committee as a chair',
   volunteer_form_subtitle: '{season}: help us run the conference',
   signup_tip: 'With an account you can apply the moment {season} applications open.',
@@ -561,7 +561,7 @@ export const SECTIONS = {
       { key: 'observer_enabled', label: 'Show the Observer card', type: 'boolean' },
       { key: 'observer_title', label: 'Observer card — title', type: 'text' },
       { key: 'observer_description', label: 'Observer card — text', type: 'textarea' },
-      { key: 'observer_url', label: 'Observer form link', type: 'url' },
+      { key: 'observer_url', label: 'Observer form link', type: 'url', hint: 'Until there is a link, the card says "Not open yet".' },
       { key: 'chair_form_subtitle', label: 'Chair form subtitle', type: 'text' },
       { key: 'volunteer_form_subtitle', label: 'Volunteer form subtitle', type: 'text' },
       { key: 'signup_tip', label: 'Sign-up page tip', type: 'textarea' },

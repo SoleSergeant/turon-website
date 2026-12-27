@@ -15,7 +15,7 @@ export default function DebateCertificate() {
     <DebateLayout title="Certificate">
       {/* Certificates carry names: keep them out of search results. */}
       <Helmet><meta name="robots" content="noindex" /></Helmet>
-      <div>
+      <div className="min-h-[100dvh]">
         <div className="container mx-auto max-w-5xl px-4 py-10 sm:py-14">
           <CertificateView
             code={code}

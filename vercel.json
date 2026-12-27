@@ -13,7 +13,7 @@
           "value": "(debat|debate)\\.turon\\.one"
         }
       ],
-      "destination": "/debat/index.html"
+      "destination": "/page-meta/debate-other.html"
     },
     {
       "source": "/((?!assets/|vibe/|hub/|research/).*)",
@@ -23,7 +23,7 @@
           "value": "vibe\\.turon\\.one"
         }
       ],
-      "destination": "/vibe/index.html"
+      "destination": "/page-meta/vibe-other.html"
     },
     {
       "source": "/tasks(/.*)?",
@@ -43,7 +43,7 @@
           "value": "team\\.turon\\.one"
         }
       ],
-      "destination": "/team-app/index.html"
+      "destination": "/page-meta/team-other.html"
     },
     {
       "source": "/((?!assets/|hub/|research/).*)",
@@ -53,7 +53,7 @@
           "value": "admin\\.turon\\.one"
         }
       ],
-      "destination": "/admin-app/index.html"
+      "destination": "/page-meta/admin-other.html"
     },
     {
       "source": "/((?!assets/|hub/|research/).*)",
@@ -63,7 +63,7 @@
           "value": "chair\\.turon\\.one"
         }
       ],
-      "destination": "/chair-app/index.html"
+      "destination": "/page-meta/chair-other.html"
     },
     {
       "source": "/research/(.*)",
@@ -71,7 +71,7 @@
     },
     {
       "source": "/((?!assets/|hub/|research/).*)",
-      "destination": "/index.html"
+      "destination": "/page-meta/mun-other.html"
     }
   ],
   "headers": [
@@ -106,7 +106,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
         },
         {
           "key": "Cross-Origin-Opener-Policy",
@@ -149,7 +149,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
         },
         {
           "key": "Cross-Origin-Opener-Policy",
@@ -227,7 +227,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
         },
         {
           "key": "Cross-Origin-Opener-Policy",

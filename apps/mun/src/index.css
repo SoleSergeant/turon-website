@@ -4,6 +4,9 @@
 @tailwind components;
 @tailwind utilities;
  
+/* Until Unbounded has loaded: a system font stretched to the same width, so headings don't re-wrap and push the page down. */
+@font-face{font-family:'Unbounded Fallback';src:local('Arial Bold'),local('Arial'),local('Roboto Bold'),local('Roboto'),local('Liberation Sans Bold');size-adjust:131%;ascent-override:76%;descent-override:19%;line-gap-override:0%}
+
 @layer base {
   /* Hidden screen-reader labels inside a scrolling table stay inside it, instead of widening the page. */
   .overflow-x-auto { position: relative; }

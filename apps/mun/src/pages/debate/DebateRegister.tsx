@@ -190,7 +190,7 @@ export default function DebateRegister() {
   if (loading || !form) {
     return (
       <DebateLayout title="Register">
-        <div className="flex justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-debate-blue" /></div>
+        <div key="loading" className="flex min-h-[100dvh] justify-center py-24" role="status" aria-label="Loading your registration"><Loader2 className="h-8 w-8 animate-spin text-debate-blue" /></div>
       </DebateLayout>
     );
   }

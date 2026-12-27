@@ -81,7 +81,7 @@ const RegistrationSelection = () => {
                 <motion.div
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.1 }}
-                  className={`relative backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
+                  className={`relative flex flex-col items-start backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
                     !delegateClosed
                       ? 'border-white/30 hover:bg-white/10 hover:border-white/40'
                       : 'border-white/10 select-none'
@@ -91,7 +91,7 @@ const RegistrationSelection = () => {
                     <Users className={`w-7 h-7 ${!delegateClosed ? 'text-white' : 'text-white/60'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">Delegate</h2>
-                  <p className="text-white/80 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5 flex-1">
                     {fill(text.delegate_description)}
                   </p>
 
@@ -123,7 +123,7 @@ const RegistrationSelection = () => {
                 <motion.div
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.2 }}
-                  className={`relative backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
+                  className={`relative flex flex-col items-start backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
                     !chairClosed
                       ? 'border-white/30 hover:bg-white/10 hover:border-white/40'
                       : 'border-white/10 select-none'
@@ -133,7 +133,7 @@ const RegistrationSelection = () => {
                     <Shield className={`w-7 h-7 ${!chairClosed ? 'text-white' : 'text-white/60'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">Chair</h2>
-                  <p className="text-white/80 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5 flex-1">
                     {fill(text.chair_description)}
                   </p>
 
@@ -166,13 +166,13 @@ const RegistrationSelection = () => {
                 <motion.div
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.4 }}
-                  className={`relative backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${allClosed || !text.observer_url ? 'border-white/10' : 'border-white/30 hover:bg-white/10 hover:border-white/40'}`}
+                  className={`relative flex flex-col items-start backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${allClosed || !text.observer_url ? 'border-white/10' : 'border-white/30 hover:bg-white/10 hover:border-white/40'}`}
                 >
                   <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-6">
                     <Eye className={`w-7 h-7 ${allClosed || !text.observer_url ? 'text-white/60' : 'text-white'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">{text.observer_title}</h2>
-                  <p className="text-white/80 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5 flex-1">
                     {fill(text.observer_description)}
                   </p>
                   {/* Observers follow the delegate form: no link to an old season's form while applications are closed */}

@@ -22,6 +22,7 @@ import { describe, type Participation } from '@/lib/participations';
 import LoadFailed from '@/components/LoadFailed';
 import DialogPanel from '@/components/DialogPanel';
 import ScrollX from '@/components/ScrollX';
+import { tashkentDateTime, tashkentDate } from '@/lib/tashkentTime';
 
 /**
  * Delegates: the whole delegate pipeline on one page, from application to
@@ -296,7 +297,7 @@ const Delegates = () => {
         STAGES.find(s => s.key === stageOf(r))?.label, r.payment_status, r.payment_amount,
         seats[r.id]?.committee, seats[r.id]?.country, r.committee_preference1, r.committee_preference2, r.committee_preference3,
         r.emergency_contact_name, r.emergency_contact_phone, r.emergency_contact_relation, r.dietary_restrictions,
-        r.checked_in_at ? new Date(r.checked_in_at).toLocaleString() : '', new Date(r.created_at).toLocaleDateString(),
+        r.checked_in_at ? tashkentDateTime(r.checked_in_at) : '', tashkentDate(r.created_at),
       ]),
     ]);
     toast({ title: `Exported ${shown.length} delegates` });
@@ -510,7 +511,7 @@ const Delegates = () => {
                             ) : <span className="text-gray-400">—</span>}
                             {r.checked_in_at && <div className="mt-1 font-medium text-green-700">Checked in</div>}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-gray-500">{new Date(r.created_at).toLocaleDateString()}</td>
+                          <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-gray-500">{tashkentDate(r.created_at)}</td>
                           <td className="px-4 py-3 align-top text-right">
                             <button onClick={() => setOpenId(r.id)} className="inline-flex items-center gap-1 rounded-lg bg-panel-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-panel-700">
                               <Settings className="h-3.5 w-3.5" /> Manage
