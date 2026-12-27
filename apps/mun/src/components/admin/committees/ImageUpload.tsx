@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Upload, X, Image as ImageIcon, Trash2, Loader2 } from 'lucide-react';
+import { Upload, X, Trash2, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -96,7 +96,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
       const filePath = `committees/${fileName}`;
 
       // Upload to Supabase Storage with progress tracking
-      const { data, error } = await supabase.storage
+      const { error } = await supabase.storage
         .from('committees')
         .upload(filePath, file, {
           cacheControl: '3600',
@@ -138,44 +138,6 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-    }
-  };
-
-  const handleRemoveImage = async () => {
-    if (!currentImageUrl) return;
-
-    try {
-      // Extract file path from URL for Supabase storage files
-      if (currentImageUrl.includes('supabase.co')) {
-        const urlParts = currentImageUrl.split('/');
-        const fileName = urlParts[urlParts.length - 1];
-        const filePath = `committees/${fileName}`;
-
-        // Delete from storage
-        const { error } = await supabase.storage
-          .from('committees')
-          .remove([filePath]);
-
-        if (error) {
-          console.error('Error deleting file:', error);
-          // Don't throw error if file doesn't exist
-        }
-      }
-
-      onImageRemove();
-      
-      toast({
-        title: "Image Removed",
-        description: "Committee image has been removed",
-      });
-
-    } catch (error: any) {
-      console.error('Error removing image:', error);
-      toast({
-        title: 'Could not remove image from storage',
-        description: error?.message,
-        variant: "destructive",
-      });
     }
   };
 

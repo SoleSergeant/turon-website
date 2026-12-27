@@ -3,7 +3,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ApplyButton from '@/components/ApplyButton';
 import { SeasonData } from '@/data/seasonsData';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 
 interface CallToActionProps {
   selectedSeason: SeasonData;

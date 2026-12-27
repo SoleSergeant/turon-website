@@ -8,44 +8,15 @@ import { draftKey, readDraft, useDraft } from '@/hooks/useFormAutosave';
 import { useContent } from '@/content/store';
 import GuardianConsent from '@/components/GuardianConsent';
 import { CONSENT_PROBLEM, consentMissing } from '@/lib/consent';
-import DebateLayout, { useDebateRegistrationOpen, inputCls, primaryButton, focusRing, headingCls } from './DebateLayout';
+import { useDebateRegistrationOpen } from '@/hooks/useDebateRegistrationOpen';
+import { EXPERIENCE, type DebateRegistration } from './registration';
+import DebateLayout, { inputCls, primaryButton, focusRing, headingCls } from './DebateLayout';
 import { useDebatePath } from './paths';
 import { useSideStats } from './sides';
 import LoadFailed from '@/components/LoadFailed';
 import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
 
-export interface DebateRegistration {
-  id: string;
-  user_id: string;
-  full_name: string;
-  email: string;
-  phone: string;
-  telegram: string | null;
-  date_of_birth: string | null;
-  gender: string | null;
-  institution: string;
-  grade: string | null;
-  city: string | null;
-  english_level: string | null;
-  experience: string | null;
-  past_tournaments: string | null;
-  motivation: string | null;
-  heard_from: string | null;
-  preferred_side: string | null;
-  agreed_to_rules: boolean;
-  status: 'pending' | 'approved' | 'waitlisted' | 'rejected';
-  admin_notes: string | null;
-  decision_emailed_at?: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export const ENGLISH_LEVELS = ['Beginner', 'Intermediate', 'Upper-intermediate', 'Advanced', 'Native / fluent'];
-export const EXPERIENCE = [
-  { value: 'none', label: 'No experience — this is my first' },
-  { value: 'some', label: 'Some — 1 to 3 tournaments' },
-  { value: 'experienced', label: 'Experienced — 4 or more tournaments' },
-];
 const HEARD_FROM = ['Telegram', 'Instagram', 'A friend', 'My school', 'TuronMUN', 'Other'];
 
 export const STATUS_INFO: Record<DebateRegistration['status'], { label: string; icon: typeof Clock; tone: string }> = {

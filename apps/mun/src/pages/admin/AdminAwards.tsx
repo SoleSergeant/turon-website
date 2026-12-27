@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import PastSeasonAwards from '@/components/admin/PastSeasonAwards';
 import { supabase } from '@/integrations/supabase/client';
-import { downloadCsv, datedFilename } from '@/lib/csv';
+import { downloadCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { Trophy, Lock, Unlock, Globe, EyeOff, Upload, Download, RefreshCw } from 'lucide-react';
 import LoadFailed from '@/components/LoadFailed';

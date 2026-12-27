@@ -3,17 +3,13 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import {
-  BarChart3,
-  TrendingUp,
   Users,
   Globe,
   School,
   MapPin,
   Award,
   Loader2,
-  DollarSign,
-  Calendar,
-  Merge
+  Merge,
 } from 'lucide-react';
 import MergeDemographicsModal, { Bucket, Alias } from '@/components/admin/MergeDemographicsModal';
 import LoadFailed from '@/components/LoadFailed';

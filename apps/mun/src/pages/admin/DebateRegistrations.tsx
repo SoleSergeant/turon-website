@@ -11,7 +11,7 @@ import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from '@/hooks/use-toast';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 import { buildEmail, customEmail, loadEmailTexts, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
-import { EXPERIENCE, type DebateRegistration } from '@/pages/debate/DebateRegister';
+import { EXPERIENCE, type DebateRegistration } from '@/pages/debate/registration';
 import { DEBATE_SITE_URL } from '@/pages/debate/paths';
 import { sideShares } from '@/pages/debate/sides';
 import { useContent } from '@/content/store';

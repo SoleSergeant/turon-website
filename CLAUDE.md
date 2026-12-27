@@ -289,6 +289,13 @@ Every role and story walked through in a browser on the local copy. Merged and m
 - The hidden message (easter egg) is gone, on the user's word. The footer phone number and the personal Telegram credit link are meant to be public.
 - **Still to do by the user:** a new Observer form link before applications open (the card says "Not open yet" until then).
 
+## Clean-up and speed (2026-12-27, branch `claude/vigilant-hawking-z3w4dn`)
+Unused code, styles, exports and packages removed; no page looks or works differently, no database change. What to keep using:
+- **A page that uses framer-motion** (itself or through what it imports, `Navbar` included) is loaded with `animatedPage(() => import(…))` in `App.tsx`, every other page with `lazy(…)`. The library then comes only with those pages, and they follow "reduce motion" (`components/CalmMotion.tsx`). `tests/motion.test.ts` says which one a page needs. Admin pages shouldn't import from a public page: share through a small file (`hooks/useDebateRegistrationOpen.ts`, `pages/debate/registration.ts`).
+- **`hooks/useMyRole.ts`:** the signed-in person's role for the menus, asked once and shared.
+- **`lib/allRows.ts`:** the API returns at most 1,000 rows and doesn't say so. Read a list that can grow past that (past participations) with it.
+- **Left open, for the user to decide:** delete the retired Supabase functions `run-migrations-once` and `transfer-team-photos` in the dashboard; one shared template for the season pages; the repeated code in the application forms; one shared cache for the form settings and committees (an open form must not close mid-typing); the Seasons page's three counts per season (needs a migration).
+
 ## Suggested next steps
 1. Fill the placeholders (team form, partner logos, hub Telegram/Instagram, Debate/Vibe pricing in the FAQ).
 2. Email secrets for `send-email`, then the Telegram login (launch step 5).

@@ -4,7 +4,7 @@ import { motion, type Variants } from 'framer-motion';
 import { usePastSeasons } from '@/content/seasons';
 import { ArrowRight } from 'lucide-react';
 import PageLayout from '@/components/layout/PageLayout';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 
 export default function PastConferences() {
   const text = useContent('past_conferences');

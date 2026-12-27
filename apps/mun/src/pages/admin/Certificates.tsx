@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Download, Loader2, Printer, Search } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
+import { allRows } from '@/lib/allRows';
 import { useToast } from '@/hooks/use-toast';
 import { useCertificateDesign } from '@/hooks/useCertificateDesign';
 import { downloadCertificate, openPrintWindow, printCertificates } from '@/lib/certificate';
@@ -27,7 +28,8 @@ export default function Certificates() {
   const [printing, setPrinting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('participations').select('*').order('created_at', { ascending: false });
+    const { data, error } = await allRows((from, to) => supabase.from('participations').select('*')
+      .order('created_at', { ascending: false }).order('id').range(from, to));
     setFailed(!!error);
     if (!error) setRows(data ?? []);
   }, []);

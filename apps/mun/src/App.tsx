@@ -1,7 +1,4 @@
 import { Toaster } from "@/components/ui/toaster";
-import { MotionConfig } from "framer-motion";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Outlet, useLocation, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
@@ -11,9 +8,8 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import { useSubdomain } from "./hooks/use-subdomain";
 import { previewBase } from './lib/previewPath';
 import { analyticsUrl } from './lib/analyticsUrl';
+import { animatedPage } from './lib/animatedPage';
 
-// Import animations
-import '@/styles/animations.css';
 import '@/styles/mobile.css';
 
 // Route guards stay eager — they're tiny and run before any page renders.
@@ -23,7 +19,6 @@ import { useAdminRole } from "./hooks/useAdminRole";
 import type { Access, Level } from "./lib/adminNav";
 import ChairRoute from "./components/chair/ChairRoute";
 
-import SplashScreen from "./components/ui/SplashScreen";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Seo } from "./components/seo";
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
@@ -31,27 +26,28 @@ import { ConfirmHost } from '@/components/admin/ConfirmDialog';
 // ── Lazy-loaded pages ────────────────────────────────────────────────
 // Splits each page into its own chunk so the marketing-site visitor
 // doesn't download admin or dashboard code, and vice versa.
-const Index = lazy(() => import("./pages/Index"));
-const About = lazy(() => import("./pages/About"));
-const Committees = lazy(() => import("./pages/Committees"));
-const Registration = lazy(() => import("./pages/Registration"));
-const Schedule = lazy(() => import("./pages/Schedule"));
-const ResourcesPage = lazy(() => import("./pages/Resources"));
-const Contact = lazy(() => import("./pages/Contact"));
-const PastConferences = lazy(() => import("./pages/PastConferences"));
-const EventUpdates = lazy(() => import("./pages/EventUpdates"));
-const SeasonRoute = lazy(() => import("./pages/seasons/SeasonRoute"));
-const Login = lazy(() => import("./pages/Login"));
-const Signup = lazy(() => import("./pages/Signup"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const ResetPasswordChange = lazy(() => import("./pages/ResetPasswordChange"));
+// Pages with framer-motion use animatedPage(), so the library comes only with them.
+const Index = animatedPage(() => import("./pages/Index"));
+const About = animatedPage(() => import("./pages/About"));
+const Committees = animatedPage(() => import("./pages/Committees"));
+const Registration = animatedPage(() => import("./pages/Registration"));
+const Schedule = animatedPage(() => import("./pages/Schedule"));
+const ResourcesPage = animatedPage(() => import("./pages/Resources"));
+const Contact = animatedPage(() => import("./pages/Contact"));
+const PastConferences = animatedPage(() => import("./pages/PastConferences"));
+const EventUpdates = animatedPage(() => import("./pages/EventUpdates"));
+const SeasonRoute = animatedPage(() => import("./pages/seasons/SeasonRoute"));
+const Login = animatedPage(() => import("./pages/Login"));
+const Signup = animatedPage(() => import("./pages/Signup"));
+const ResetPassword = animatedPage(() => import("./pages/ResetPassword"));
+const ResetPasswordChange = animatedPage(() => import("./pages/ResetPasswordChange"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
-const RegistrationSelection = lazy(() => import("./pages/RegistrationSelection"));
-const ChairApplication = lazy(() => import("./pages/ChairApplication"));
-const VolunteerApplication = lazy(() => import("./pages/VolunteerApplication"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const Awards = lazy(() => import("./pages/Awards"));
-const Verify = lazy(() => import("./pages/Verify"));
+const RegistrationSelection = animatedPage(() => import("./pages/RegistrationSelection"));
+const ChairApplication = animatedPage(() => import("./pages/ChairApplication"));
+const VolunteerApplication = animatedPage(() => import("./pages/VolunteerApplication"));
+const NotFound = animatedPage(() => import("./pages/NotFound"));
+const Awards = animatedPage(() => import("./pages/Awards"));
+const Verify = animatedPage(() => import("./pages/Verify"));
 
 // Admin pages — only ever loaded for the admin subdomain
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
@@ -100,14 +96,14 @@ const MyHistory = lazy(() => import("./pages/dashboard/MyHistory"));
 
 // Chair dashboard
 // Turon Debate (debat.turonmun.com)
-const DebateLanding = lazy(() => import("./pages/debate/DebateLanding"));
+const DebateLanding = animatedPage(() => import("./pages/debate/DebateLanding"));
 const SiteNotFound = lazy(() => import("./components/SiteNotFound"));
-const DebateLogin = lazy(() => import("./pages/debate/DebateLogin"));
-const DebateRegister = lazy(() => import("./pages/debate/DebateRegister"));
-const DebateCertificate = lazy(() => import("./pages/debate/DebateCertificate"));
-const DebateCertificates = lazy(() => import("./pages/debate/DebateCertificates"));
+const DebateLogin = animatedPage(() => import("./pages/debate/DebateLogin"));
+const DebateRegister = animatedPage(() => import("./pages/debate/DebateRegister"));
+const DebateCertificate = animatedPage(() => import("./pages/debate/DebateCertificate"));
+const DebateCertificates = animatedPage(() => import("./pages/debate/DebateCertificates"));
 // Vibe Turon (vibe.turon.one)
-const VibeLanding = lazy(() => import("./pages/vibe/VibeLanding"));
+const VibeLanding = animatedPage(() => import("./pages/vibe/VibeLanding"));
 const VibeApply = lazy(() => import("./pages/vibe/VibeApply"));
 // Turon team (team.turon.one) and its admin (team.turon.one/admin)
 const TeamHome = lazy(() => import("./pages/team/TeamHome"));
@@ -142,12 +138,12 @@ const ResearchHelpers = lazy(() => import("./pages/admin/ResearchHelpers"));
 
 const ChairLogin = lazy(() => import("./pages/chair/ChairLogin"));
 const ChairDashboardLayout = lazy(() => import("./pages/dashboard/ChairDashboard"));
-const ChairOverview = lazy(() => import("./pages/dashboard/chair/Overview"));
-const ChairAnnouncements = lazy(() => import("./pages/dashboard/chair/Announcements"));
-const ChairPositionPapers = lazy(() => import("./pages/dashboard/chair/PositionPapers"));
-const ChairAwards = lazy(() => import("./pages/dashboard/chair/Awards"));
-const ChairSchedule = lazy(() => import("./pages/dashboard/chair/Schedule"));
-const ChairDelegates = lazy(() => import("./pages/dashboard/chair/Delegates"));
+const ChairOverview = animatedPage(() => import("./pages/dashboard/chair/Overview"));
+const ChairAnnouncements = animatedPage(() => import("./pages/dashboard/chair/Announcements"));
+const ChairPositionPapers = animatedPage(() => import("./pages/dashboard/chair/PositionPapers"));
+const ChairAwards = animatedPage(() => import("./pages/dashboard/chair/Awards"));
+const ChairSchedule = animatedPage(() => import("./pages/dashboard/chair/Schedule"));
+const ChairDelegates = animatedPage(() => import("./pages/dashboard/chair/Delegates"));
 const CommandCenter = lazy(() => import("./pages/dashboard/chair/CommandCenter"));
 
 const queryClient = new QueryClient({
@@ -161,6 +157,20 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+/** The MUN greeting. If its file won't load, the page opens without it. */
+const SplashScreen = lazy(async () => {
+  try {
+    const [{ default: Splash }, { default: CalmMotion }] = await Promise.all([import('./components/ui/SplashScreen'), import('./components/CalmMotion')]);
+    return { default: ({ onComplete }: { onComplete: () => void }) => <CalmMotion><Splash onComplete={onComplete} /></CalmMotion> };
+  } catch {
+    return { default: NoSplash };
+  }
+});
+const NoSplash = ({ onComplete }: { onComplete: () => void }) => {
+  useEffect(onComplete, [onComplete]);
+  return null;
+};
 
 /** Turon Debate and Vibe Turon pages on the main host: light, no MUN splash. */
 const isProjectPath = () => /^\/(debat|vibe|research)(\/|$)/.test(window.location.pathname);
@@ -247,11 +257,6 @@ const ScrollToTop = () => {
   useEffect(() => {
     // Scroll to top when pathname changes
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-
-    // GA page-view tracking (gtag injected by Vercel Analytics or external script)
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', 'page_view', { page_path: pathname });
-    }
   }, [pathname]);
 
   return null;
@@ -558,11 +563,12 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <HelmetProvider>
-        <MotionConfig reducedMotion="user">
-        <TooltipProvider>
           <Toaster />
-          <Sonner />
-          {showSplash && subdomain === 'none' && !isProjectPath() && <SplashScreen onComplete={endSplash} />}
+          {showSplash && subdomain === 'none' && !isProjectPath() && (
+            <Suspense fallback={<div className="fixed inset-0 z-[9999] bg-diplomatic-900" />}>
+              <SplashScreen onComplete={endSplash} />
+            </Suspense>
+          )}
           <BrowserRouter basename={previewBase() || undefined}>
             <ScrollToTop />
             {subdomain === 'none' && <PageTitle />}
@@ -580,8 +586,6 @@ const App = () => {
             <Analytics beforeSend={countPage} />
             <SpeedInsights beforeSend={countPage} />
           </BrowserRouter>
-        </TooltipProvider>
-        </MotionConfig>
       </HelmetProvider>
     </QueryClientProvider>
   );

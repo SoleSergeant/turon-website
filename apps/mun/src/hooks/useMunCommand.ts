@@ -256,18 +256,25 @@ export function useMunCommand({ committeeId, isChair = false }: UseMunCommandOpt
   }, [chairSessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Timer: tick while running ──────────────────────────
+  // Looks four times a second, so the second turns over on time, but draws only when it does.
   const running = !!dbSession?.timer_running;
+  const shownRemaining = useRef<number | null>(null);
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => {
+      const t = Date.now();
+      const cur = dbSessionRef.current;
+      if (cur && remainingAt(cur, clock.serverNow(t)) !== shownRemaining.current) setNow(t);
+    }, 250);
     return () => clearInterval(id);
-  }, [running, dbSession?.timer_started_at]);
+  }, [running, dbSession?.timer_started_at, clock]);
 
   const session = useMemo<CommitteeSession | null>(() => {
     if (!dbSession) return null;
     return { ...dbSession, timer_remaining: remainingAt(dbSession, clock.serverNow(now)) };
   }, [dbSession, now, clock]);
+  useEffect(() => { shownRemaining.current = session?.timer_remaining ?? null; }, [session]);
 
   // When the time runs out, the chair's screen stops the clock in the database (once per run).
   const stoppedFor = useRef<string | null>(null);

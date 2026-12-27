@@ -1,10 +1,10 @@
-import React, { memo, useState, useCallback, useEffect } from 'react';
+import React, { memo, useCallback } from 'react';
 import { ADMIN_URL, CHAIR_URL } from '@/lib/domains';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Globe, ChevronDown, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useAuthState } from '@/hooks/useAuthState';
-import { supabase } from '@/integrations/supabase/client';
+import { useMyRole } from '@/hooks/useMyRole';
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -70,46 +70,7 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuthState();
-  const [isChair, setIsChair] = useState(() => {
-    // Initialize from cache if available
-    const cached = localStorage.getItem('userRole');
-    return cached === 'chair' || cached === 'co-chair' || cached === 'co_chair' || cached === 'superadmin';
-  });
-
-  // Check if user is a chair (with caching)
-  useEffect(() => {
-    const checkChairRole = async () => {
-      if (!user?.email) {
-        setIsChair(false);
-        localStorage.removeItem('userRole');
-        return;
-      }
-
-      // Check cache first
-      const cachedRole = localStorage.getItem('userRole');
-      const cacheTime = localStorage.getItem('userRoleTime');
-      const now = Date.now();
-
-      // Use cache if less than 5 minutes old
-      if (cachedRole && cacheTime && (now - parseInt(cacheTime)) < 300000) {
-        setIsChair(cachedRole === 'chair' || cachedRole === 'co-chair' || cachedRole === 'co_chair' || cachedRole === 'superadmin');
-        return;
-      }
-
-      const { data: adminUser } = await supabase
-        .from('admin_users')
-        .select('role')
-        .eq('email', user.email)
-        .maybeSingle();
-
-      const role = (adminUser as any)?.role || 'delegate';
-      localStorage.setItem('userRole', role);
-      localStorage.setItem('userRoleTime', now.toString());
-      setIsChair(role === 'chair' || role === 'co-chair' || role === 'co_chair' || role === 'superadmin');
-    };
-
-    checkChairRole();
-  }, [user?.email]); // Only re-run when email changes
+  const role = useMyRole(user?.email);
 
   // Go straight away: the old 300ms wait made every menu click feel laggy.
   const handleNavigation = useCallback((path: string) => {
@@ -117,7 +78,6 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
   }, [navigate]);
 
   const handleDashboardClick = (e: React.MouseEvent) => {
-    const role = localStorage.getItem('userRole') || 'delegate';
     const adminRoles = ['superadmin', 'admin'];
     const chairRoles = ['chair', 'co-chair', 'co_chair', 'director'];
 

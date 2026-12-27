@@ -14,7 +14,6 @@ export default function Settings() {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -57,7 +56,6 @@ export default function Settings() {
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       toast({ title: 'Password changed', description: 'Your password has been updated.' });

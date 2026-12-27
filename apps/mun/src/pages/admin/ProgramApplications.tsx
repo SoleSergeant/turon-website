@@ -1,7 +1,7 @@
 import { useBackCloses } from '@/hooks/useBackCloses';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, Copy, Download, ExternalLink, Loader2, Mail, Phone, Search, Send, Users, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, Copy, Download, ExternalLink, Loader2, Mail, Phone, Search, Send, Users } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { StudentSteps } from '@/components/admin/ResearchAdmin';
 import StatTiles from '@/components/admin/StatTiles';

@@ -1,11 +1,10 @@
 import React from 'react';
 import CommitteeCard from './CommitteeCard';
 import { ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { CustomButton } from './ui/custom-button';
 import { useCommittees } from '../hooks/useCommittees';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 import LoadFailed from '@/components/LoadFailed';
 
 

@@ -8,18 +8,13 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import StatTiles from '@/components/admin/StatTiles';
 import { supabase } from '@/integrations/supabase/client';
-import { isChairApplication } from '@/lib/applications';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { createClient } from '@supabase/supabase-js';
 import {
-  Users,
   Plus,
   Edit,
   Trash2,
-  Mail,
   Globe,
-  Key,
-  Check,
   XCircle,
   Loader2,
   X,
@@ -28,7 +23,6 @@ import {
   ClipboardList,
   CheckCircle2,
   Clock,
-  ChevronDown,
 } from 'lucide-react';
 import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from "@/hooks/use-toast";
@@ -120,13 +114,11 @@ const ChairManagement = () => {
       const season = await getCurrentSeason();
       const { data, error } = await inSeason(supabase.from('applications')
         .select('*'), season)
+        .eq('application_type', 'chair')
         .order('created_at', { ascending: false });
       if (error) throw error;
 
       const apps: ChairApp[] = (data || [])
-        .filter((a: any) =>
-          isChairApplication(a)
-        )
         .map((a: any) => ({
           id: a.id,
           full_name: a.full_name,
@@ -297,20 +289,14 @@ const ChairManagement = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch committees first
-      const { data: committeesData, error: committeesError } = await supabase
-        .from('committees')
-        .select('*');
+      // The committees, and the chairs (admin_users with role chair/co-chair/co_chair)
+      const [{ data: committeesData, error: committeesError }, { data: usersData, error: usersError }] = await Promise.all([
+        supabase.from('committees').select('*'),
+        supabase.from('admin_users').select('*').in('role', ['chair', 'co-chair', 'co_chair']),
+      ]);
 
       if (committeesError) throw committeesError;
       setCommittees(committeesData || []);
-
-      // Fetch chairs (admin_users with role chair/co-chair/co_chair)
-      const { data: usersData, error: usersError } = await supabase
-        .from('admin_users')
-        .select('*')
-        .in('role', ['chair', 'co-chair', 'co_chair']);
-
       if (usersError) throw usersError;
 
       // Map chairs to committees

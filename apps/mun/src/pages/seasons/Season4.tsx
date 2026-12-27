@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { usePastSeason, photoSrc, photoSet } from '@/content/seasons';
 import PageLayout from '@/components/layout/PageLayout';
-import SeasonOverview from '@/components/past-conferences/SeasonOverview';
 import CallToAction from '@/components/past-conferences/CallToAction';
 import { ArrowLeft, Users, Calendar, MapPin, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';

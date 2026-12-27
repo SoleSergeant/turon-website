@@ -7,7 +7,7 @@ import Footer from '../components/Footer';
 import { CustomButton } from '../components/ui/custom-button';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent, useFill } from '@/content/store';
 
 import { safeNext } from '@/lib/safeUrl';
 import { HUB_URL } from '@/lib/domains';

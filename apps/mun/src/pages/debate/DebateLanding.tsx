@@ -8,7 +8,8 @@ import DebateResults from '@/components/admin/DebateResults';
 import { useContent } from '@/content/store';
 import { youtubeId, youtubeEmbedUrl } from '@/lib/youtube';
 import { debateInfo } from '@/lib/debateInfo';
-import DebateLayout, { useDebateRegistrationOpen, focusRing, primaryButton, headingCls } from './DebateLayout';
+import { useDebateRegistrationOpen } from '@/hooks/useDebateRegistrationOpen';
+import DebateLayout, { focusRing, primaryButton, headingCls } from './DebateLayout';
 import { useDebatePath } from './paths';
 
 /**

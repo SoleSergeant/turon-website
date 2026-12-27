@@ -63,22 +63,6 @@ export interface FormSettings {
   updated_by: string | null;
 }
 
-const DEFAULTS: Omit<FormSettings, 'id' | 'updated_at' | 'updated_by'> = {
-  form_type: 'delegate',
-  is_open: false,
-  closed_message: 'Applications are currently closed. Check our Telegram channel for updates.',
-  opens_at: null,
-  deadline: null,
-  max_capacity: null,
-  fee_amount: 90000,
-  ielts_discount: 10000,
-  sat_discount: 10000,
-  returning_discount: 0,
-  custom_questions: [],
-  step_labels: [...DEFAULT_STEP_LABELS],
-  form_questions: [],
-};
-
 // ── Hook ───────────────────────────────────────────────────────────────────────
 export const useFormSettings = (formType: 'delegate' | 'chair' | 'volunteer') => {
   const [settings, setSettings] = useState<FormSettings | null>(null);

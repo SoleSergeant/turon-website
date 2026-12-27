@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 
 interface FAQItem {
   question: string;

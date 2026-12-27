@@ -14,7 +14,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      sonner: path.resolve(__dirname, "node_modules/sonner/dist/index.js"),
     },
   },
   build: {
@@ -27,7 +26,7 @@ export default defineConfig({
           if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
           if (id.includes('node_modules/framer-motion')) return 'vendor-motion';
           if (id.includes('node_modules/react-router-dom') || id.includes('node_modules/react-dom') || (id.includes('node_modules/react/') && !id.includes('react-router'))) return 'vendor-react';
-          if (id.includes('node_modules/@radix-ui') || id.includes('node_modules/@tanstack')) return 'vendor-ui';
+          if (id.includes('node_modules/@tanstack')) return 'vendor-ui';
         },
       },
     },

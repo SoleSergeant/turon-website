@@ -158,17 +158,13 @@ interface CommitteeFormProps {
   setFormData: React.Dispatch<React.SetStateAction<CommitteeFormData>>;
   onCancel: () => void;
   fetchCommittees: () => Promise<void>;
-  isAuthenticated: boolean;
-  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const CommitteeForm = ({ 
   formData, 
   setFormData, 
   onCancel, 
-  fetchCommittees,
-  isAuthenticated,
-  setIsAuthenticated
+  fetchCommittees
 }: CommitteeFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [countryOptions, setCountryOptions] = useState<string[]>(COMMON_COUNTRIES);

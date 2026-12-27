@@ -48,5 +48,3 @@ export function useNavLinks() {
       : link,
   );
 }
-
-export default navLinks;

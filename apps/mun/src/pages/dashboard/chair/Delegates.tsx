@@ -2,7 +2,7 @@ import DialogPanel from '@/components/DialogPanel';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Download, X } from 'lucide-react';
-import { Empty, Flag as FlagImg, Loading } from '@/components/desk/Desk';
+import { Flag as FlagImg, Loading } from '@/components/desk/Desk';
 import { useOutletContext } from 'react-router-dom';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 
@@ -20,7 +20,7 @@ interface DelegatesProps {
 
 export default function ChairDelegates() {
   const context = useOutletContext<DelegatesProps>();
-  const { committees, applications, positionPapers, loading, assignedDelegates } = context || {};
+  const { positionPapers, loading, assignedDelegates } = context || {};
   const [searchTerm, setSearchTerm] = useState('');
   const [viewingPaper, setViewingPaper] = useState<any>(null);
 

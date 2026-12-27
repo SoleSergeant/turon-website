@@ -11,6 +11,7 @@ import DecisionEmailPanel from '@/components/admin/DecisionEmailPanel';
 import DelegateAdminPanel, { PAYMENT_STATUSES, paymentTone, type DelegateFields } from '@/components/admin/DelegateAdminPanel';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { supabase } from '@/integrations/supabase/client';
+import { allRows } from '@/lib/allRows';
 import { exportApplicationsToCsv } from '@/utils/applicationsCsv';
 import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from '@/hooks/use-toast';
@@ -91,7 +92,8 @@ const Delegates = () => {
   // Past TuronMUN events per email, for the "returning" badge. Changes only at
   // season rollover, so it is loaded once rather than on every realtime refresh.
   useEffect(() => {
-    supabase.from('participations').select('*').order('created_at', { ascending: false })
+    allRows((from, to) => supabase.from('participations').select('*')
+      .order('created_at', { ascending: false }).order('id').range(from, to))
       .then(({ data }) => {
         const map: Record<string, Participation[]> = {};
         for (const p of data ?? []) (map[p.email] ??= []).push(p);

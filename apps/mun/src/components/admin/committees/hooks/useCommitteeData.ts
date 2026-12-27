@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase, checkAuthState } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import type { Committee, CommitteeFormData, initialFormState } from '../types';
+import type { Committee } from '../types';
 
 export const useCommitteeData = () => {
   const [committees, setCommittees] = useState<Committee[]>([]);
@@ -63,7 +63,6 @@ export const useCommitteeData = () => {
     failed,
     authLoading,
     isAuthenticated,
-    setIsAuthenticated,
     fetchCommittees
   };
 };

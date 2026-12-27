@@ -7,10 +7,27 @@ import { getCurrentSeason, inSeason } from '@/lib/season';
 import { stepLabelsFor, type FormSettings, type FormQuestion } from '@/hooks/useFormSettings';
 import { useToast } from '@/hooks/use-toast';
 import {
-  ToggleLeft, ToggleRight, Calendar, Users, DollarSign,
-  Plus, Trash2, Loader2, Save, ClipboardList,
-  AlertCircle, CheckCircle2, Clock, RefreshCw, ChevronDown, ChevronUp,
-  Eye, X, ChevronLeft, ChevronRight, EyeOff, Lock,
+  ToggleLeft,
+  ToggleRight,
+  Calendar,
+  Users,
+  DollarSign,
+  Plus,
+  Trash2,
+  Loader2,
+  Save,
+  ClipboardList,
+  AlertCircle,
+  CheckCircle2,
+  RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  EyeOff,
+  Lock,
 } from 'lucide-react';
 import DynamicFormStep from '@/components/registration/DynamicFormStep';
 

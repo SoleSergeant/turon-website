@@ -2,8 +2,8 @@ import { sendProblem } from '@/lib/sendProblem';
 import { tashkentDateTime } from '@/lib/tashkentTime';
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
-import { Shield, ChevronRight, ChevronLeft, CheckCircle, Send, AlertCircle, Clock, Save } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Shield, ChevronLeft, CheckCircle, Send, AlertCircle, Clock, Save } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { supabase } from '@/integrations/supabase/client';
@@ -17,7 +17,7 @@ import GuardianConsent from '@/components/GuardianConsent';
 import { questionsForStep } from '@/lib/defaultQuestions';
 import { extraAnswers, noteLine } from '@/lib/applicationNotes';
 import { CONSENT_PROBLEM, consentMissing, consentNote } from '@/lib/consent';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent, useFill } from '@/content/store';
 
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
@@ -51,7 +51,6 @@ export default function ChairApplication() {
   const regText = useContent('registration');
   const fill = useFill();
   const { toast } = useToast();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { settings: formSettings, loading: formLoading, failed: formFailed, refresh: reloadForm, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('chair');
 
