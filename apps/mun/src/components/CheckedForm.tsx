@@ -15,6 +15,7 @@ function nativeProblem(el: Control): string | null {
     return el.type === 'radio' || el.tagName === 'SELECT' ? 'Please choose an option.' : 'Please fill this in.';
   }
   if (el.type === 'email' && v.typeMismatch) return 'Please check this email address.';
+  if (el.type === 'url' && v.typeMismatch) return 'Please paste the whole link, starting with https://.';
   if (v.badInput || v.rangeUnderflow || v.rangeOverflow) return el.type === 'date' ? 'Please check this date.' : 'Please check this number.';
   const min = (el as HTMLInputElement).minLength;
   if (min > 0 && el.value && el.value.length < min) return `Use at least ${min} characters.`;

@@ -19,6 +19,7 @@ import { adminPath } from '@/lib/adminPath';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import LoadFailed from '@/components/LoadFailed';
+import DialogPanel from '@/components/DialogPanel';
 
 type Status = DebateRegistration['status'];
 
@@ -276,7 +277,7 @@ const DebateRegistrations = () => {
                   onClick={() => setStatusFilter(s.value as Status | 'all')}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${statusFilter === s.value ? 'bg-panel-600 text-white' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'}`}
                 >
-                  {s.label} <span className="opacity-70">({counts[s.value] ?? 0})</span>
+                  {s.label} <span className="font-normal tabular-nums">({counts[s.value] ?? 0})</span>
                 </button>
               ))}
             </div>
@@ -284,7 +285,7 @@ const DebateRegistrations = () => {
             {sides.shares.length > 0 && (
               <div className="rounded-lg border bg-white p-4 shadow-sm">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-gray-900">Preferred side</h3>
+                  <h2 className="text-sm font-semibold text-gray-900">Preferred side</h2>
                   <p className="text-xs text-gray-500">
                     {sides.total} picked a side{sides.noSide > 0 && ` · ${sides.noSide} didn't answer`} · rejected not counted · click to filter
                   </p>
@@ -350,7 +351,7 @@ const DebateRegistrations = () => {
                   <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     <tr>
                       <th className="w-10 px-4 py-3">
-                        <input type="checkbox" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? new Set() : new Set(shown.map(r => r.id)))} />
+                        <input type="checkbox" aria-label="Select everyone in the list" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? new Set() : new Set(shown.map(r => r.id)))} />
                       </th>
                       <th className="px-4 py-3">Name</th>
                       <th className="hidden px-4 py-3 md:table-cell">School</th>
@@ -366,7 +367,7 @@ const DebateRegistrations = () => {
                       return (
                         <React.Fragment key={r.id}>
                           <tr className={isOpen ? 'bg-gray-50' : 'hover:bg-gray-50'}>
-                            <td className="px-4 py-3"><input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} /></td>
+                            <td className="px-4 py-3"><input type="checkbox" aria-label={`Select ${r.full_name}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} /></td>
                             <td className="px-4 py-3">
                               <button onClick={() => setOpenId(isOpen ? null : r.id)} className="flex items-start gap-1 text-left">
                                 {isOpen ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />}
@@ -421,16 +422,17 @@ const DebateRegistrations = () => {
 
       {emailOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <DialogPanel label="Write an email" onClose={() => setEmailOpen(false)} className="w-full max-w-xl rounded-lg bg-white">
           <form
             onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); sendEmail(String(f.get('subject')), String(f.get('body'))); }}
-            className="w-full max-w-xl space-y-4 rounded-lg bg-white p-6"
+            className="space-y-4 p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Email {selected.size} registrant{selected.size === 1 ? '' : 's'}</h3>
-              <button type="button" onClick={() => setEmailOpen(false)}><X className="h-5 w-5 text-gray-400" /></button>
+              <h2 className="text-lg font-semibold">Email {selected.size} registrant{selected.size === 1 ? '' : 's'}</h2>
+              <button type="button" onClick={() => setEmailOpen(false)} aria-label="Close"><X className="h-5 w-5 text-gray-500" /></button>
             </div>
-            <input name="subject" required placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
-            <textarea name="body" required rows={7} placeholder="Message" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
+            <input name="subject" aria-label="Subject" autoFocus required placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
+            <textarea name="body" aria-label="Message" required rows={7} placeholder="Message" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
             <p className="text-xs text-gray-500">Each person gets their own copy.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEmailOpen(false)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm">Cancel</button>
@@ -439,6 +441,7 @@ const DebateRegistrations = () => {
               </button>
             </div>
           </form>
+          </DialogPanel>
         </div>
       )}
     </AdminLayout>

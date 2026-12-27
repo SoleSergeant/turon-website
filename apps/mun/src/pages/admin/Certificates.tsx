@@ -10,6 +10,7 @@ import { ROLE_LABEL, type Participation } from '@/lib/participations';
 import { adminPath } from '@/lib/adminPath';
 import { readProject } from '@/lib/adminNav';
 import LoadFailed from '@/components/LoadFailed';
+import ScrollX from '@/components/ScrollX';
 
 /**
  * Admin → Certificates: per event, who attended (only they get a
@@ -86,7 +87,7 @@ export default function Certificates() {
           <div>
             <p className="text-gray-600">
               Only people marked attended get a certificate (in My History and here). The design is in{' '}
-              <Link to={adminPath('/content')} className="text-panel-600 hover:underline">Site content → Certificates</Link>.
+              <Link to={adminPath('/content')} className="text-panel-700 underline underline-offset-2">Site content → Certificates</Link>.
             </p>
           </div>
           <button
@@ -122,7 +123,7 @@ export default function Certificates() {
             </div>
             <p className="text-sm text-gray-600">{attended.length} of {eventRows.length} marked attended.</p>
 
-            <div className="overflow-x-auto rounded-lg border bg-white shadow-sm">
+            <ScrollX className="rounded-lg border bg-white shadow-sm">
               <table className="min-w-full text-sm">
                 <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
                   <tr>
@@ -163,7 +164,7 @@ export default function Certificates() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           </>
         )}
       </div>

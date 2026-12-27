@@ -116,24 +116,23 @@ export function missingAnswers(questions: Question[], answers: Record<string, st
   return visibleQuestions(questions, answers).filter(q => q.required && !(answers[q.id] ?? '').trim()).map(q => q.label);
 }
 
-/** ISO → value for <input type="datetime-local"> in the browser's time zone. */
-export function toLocalInput(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+// Uzbekistan is UTC+5 all year.
+const TASHKENT_OFFSET = 5 * 3_600_000;
+
+/** ISO → value for <input type="datetime-local">, in Tashkent time whatever the computer is set to. */
+export function toTashkentInput(iso: string | null | undefined): string {
+  const t = iso ? new Date(iso).getTime() : NaN;
+  return isNaN(t) ? '' : new Date(t + TASHKENT_OFFSET).toISOString().slice(0, 16);
 }
 
-/** <input type="datetime-local"> value → ISO, or null when empty. */
-export function fromLocalInput(value: string): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  return isNaN(d.getTime()) ? null : d.toISOString();
+/** <input type="datetime-local"> value, read as Tashkent time → ISO, or null when empty. */
+export function fromTashkentInput(value: string): string | null {
+  const t = value ? new Date(`${value.slice(0, 16)}:00Z`).getTime() : NaN;
+  return isNaN(t) ? null : new Date(t - TASHKENT_OFFSET).toISOString();
 }
 
 export const formatWhen = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tashkent' }) : '';
 
 /**
  * Answers matched to the round's questions this applicant was asked (role

@@ -19,6 +19,7 @@ import {
 } from '@/lib/program';
 import { STATUS_LABELS, applicationsCsvRows, formatWhen, matchAnswers, roundState } from '@/lib/programRules';
 import LoadFailed from '@/components/LoadFailed';
+import DialogPanel from '@/components/DialogPanel';
 
 const STATUSES: ProgramStatus[] = ['pending', 'accepted', 'waitlisted', 'rejected'];
 const DECIDED = ['accepted', 'waitlisted', 'rejected'] as const;
@@ -27,7 +28,7 @@ const DOT: Record<ProgramStatus, string> = {
   pending: 'bg-amber-500', accepted: 'bg-green-600', waitlisted: 'bg-orange-500', rejected: 'bg-gray-400',
 };
 const DECISIONS = [
-  { s: 'accepted', label: 'Accept', key: 'a', on: 'bg-green-600 text-white border-green-600' },
+  { s: 'accepted', label: 'Accept', key: 'a', on: 'bg-green-700 text-white border-green-700' },
   { s: 'waitlisted', label: 'Waitlist', key: 'w', on: 'bg-orange-500 text-white border-orange-500' },
   { s: 'rejected', label: 'Reject', key: 'r', on: 'bg-gray-700 text-white border-gray-700' },
 ] as const;
@@ -269,7 +270,7 @@ export default function ProgramApplications({ project }: { project: ProgramProje
                   <button key={s} onClick={() => setStatusFilter(s)} aria-pressed={statusFilter === s}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${statusFilter === s ? 'bg-panel-600 text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}>
                     {s !== 'all' && <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[s]}`} />}
-                    {s === 'all' ? 'All' : STATUS_LABELS[s]} <span className="tabular-nums opacity-70">{counts[s] ?? 0}</span>
+                    {s === 'all' ? 'All' : STATUS_LABELS[s]} <span className="font-normal tabular-nums">{counts[s] ?? 0}</span>
                   </button>
                 ))}
               </div>
@@ -392,10 +393,9 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
   onClose: () => void; onDecide: (s: ProgramStatus) => void; onNote: (n: string) => void;
 }) {
   useBackCloses(onClose);
-  // Keys: Esc close, J/K or arrows next/previous, A/W/R decide. Not while typing.
+  // Keys: J/K or arrows next/previous, A/W/R decide. Not while typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return; }
       const t = e.target as HTMLElement | null;
       if (e.metaKey || e.ctrlKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       const k = e.key.toLowerCase();
@@ -418,7 +418,7 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); titleRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }); }, [app.id]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="app-title" className="admin-canvas fixed inset-0 z-40 flex flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+    <DialogPanel label={titleOf(app, teams)} onClose={onClose} className="admin-canvas fixed inset-0 z-40 flex flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {/* Top bar: back, position, previous / next */}
       <div className="admin-chrome border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
@@ -518,6 +518,6 @@ function DetailPanel({ app, round, teams, busy, position, onPrev, onNext, autoNe
           </p>
         </div>
       </div>
-    </div>
+    </DialogPanel>
   );
 }

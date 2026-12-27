@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { Field } from '@/content/types';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { fromTashkentInput, toTashkentInput } from '@/lib/programRules';
 
 type Obj = Record<string, any>;
 
@@ -23,14 +24,6 @@ const blankFor = (fields: Field[]): Obj => {
     else o[f.key] = '';
   });
   return o;
-};
-
-const toLocalInput = (iso: string) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 function ImageInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -180,10 +173,11 @@ function FieldInput({ field, value, onChange }: { field: Field; value: any; onCh
         <div className="flex items-center gap-2">
           <input
             type="datetime-local"
-            value={toLocalInput(value)}
-            onChange={e => onChange(e.target.value ? new Date(e.target.value).toISOString() : '')}
+            value={toTashkentInput(value)}
+            onChange={e => onChange(fromTashkentInput(e.target.value) ?? '')}
             aria-label={field.label} className={`${inputCls} max-w-xs`}
           />
+          <span className="text-xs text-gray-500">Tashkent time</span>
           {value && <button type="button" onClick={() => onChange('')} className="text-xs text-gray-500 hover:text-gray-800">Clear</button>}
         </div>
       );

@@ -84,6 +84,7 @@
     @apply min-h-[2.25rem] rounded-md px-3 text-sm font-medium text-desk-ink2 transition-colors hover:bg-desk-wash;
   }
   .desk-seg > button[aria-pressed='true'],
+  .desk-seg > button[aria-selected='true'],
   .desk-seg > button[aria-checked='true'] {
     @apply bg-desk-navy text-white hover:bg-desk-navy;
   }

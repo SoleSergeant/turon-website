@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
@@ -136,7 +137,7 @@ const FormBuilderSection: React.FC<{
     <div className={`${inputCls.replace('w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-panel-500 focus:border-transparent', '')} bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden`}>
       <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
         <ClipboardList size={16} className="text-violet-600" />
-        <h3 className="font-semibold text-gray-900">Form Builder</h3>
+        <h2 className="font-semibold text-gray-900">Form Builder</h2>
         <span className="ml-auto text-xs text-gray-400">{questions.filter(q => q.visible).length} questions shown</span>
       </div>
 
@@ -380,7 +381,7 @@ const FormPreviewModal: React.FC<{
   const stepLabel = (s: number) => stepLabels[s - 1] ?? `Page ${s}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-white">
+    <DialogPanel label="Form preview" onClose={onClose} className="fixed inset-0 z-50 flex flex-col bg-white">
       {/* Preview header */}
       <div className="flex items-center justify-between px-6 py-3 bg-amber-50 border-b border-amber-200 flex-shrink-0">
         <div className="flex items-center gap-2 text-amber-800 text-sm font-semibold">
@@ -456,7 +457,7 @@ const FormPreviewModal: React.FC<{
                 <div className="absolute inset-0 z-10 bg-white/60 backdrop-blur-[2px] rounded-2xl flex items-center justify-center">
                   <div className="bg-amber-100 border border-amber-300 text-amber-800 px-6 py-4 rounded-xl text-center shadow-sm">
                     <p className="font-semibold text-sm">Submit step — disabled in preview</p>
-                    <p className="text-xs mt-1 text-amber-600">Applications cannot be submitted from the admin panel</p>
+                    <p className="text-xs mt-1 text-amber-700">Applications cannot be submitted from the admin panel</p>
                   </div>
                 </div>
                 <AdditionalInfoStep
@@ -472,7 +473,7 @@ const FormPreviewModal: React.FC<{
           </div>
         </div>
       </div>
-    </div>
+    </DialogPanel>
   );
 };
 
@@ -646,12 +647,12 @@ const FormSettingsPage = () => {
             <div className={sectionCls}>
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="font-semibold text-gray-900">Form Status</h3>
+                  <h2 className="font-semibold text-gray-900">Form Status</h2>
                   <p className="text-xs text-gray-500 mt-0.5">Controls whether applicants can submit this form</p>
                 </div>
                 {/* Big toggle */}
                 <button onClick={() => set('is_open', !draft.is_open)}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-sm ${draft.is_open ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-700'}`}>
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-sm ${draft.is_open ? 'bg-green-700 hover:bg-green-800 text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-700'}`}>
                   {draft.is_open
                     ? <><ToggleRight size={20} /> Open — accepting applications</>
                     : <><ToggleLeft size={20} /> Closed — not accepting applications</>}
@@ -678,9 +679,9 @@ const FormSettingsPage = () => {
 
             {/* ── Open / Close dates & Capacity ── */}
             <div className={sectionCls}>
-              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                 <Calendar size={16} className="text-panel-600" /> Open / Close Dates &amp; Capacity
-              </h3>
+              </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Applications open date <span className="text-gray-400 font-normal">(optional)</span></label>
@@ -715,9 +716,9 @@ const FormSettingsPage = () => {
             {/* ── Fee Configuration (delegate only) ── */}
             {tab === 'delegate' && (
               <div className={sectionCls}>
-                <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                   <DollarSign size={16} className="text-emerald-600" /> Fee Configuration
-                </h3>
+                </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
                   <div>
                     <label className={labelCls}>Base Fee (UZS)</label>
@@ -770,9 +771,9 @@ const FormSettingsPage = () => {
             {/* ── Volunteer deposit (volunteer only) ── */}
             {tab === 'volunteer' && (
               <div className={sectionCls}>
-                <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                   <DollarSign size={16} className="text-emerald-600" /> Participation Fee
-                </h3>
+                </h2>
                 <p className="text-xs text-gray-500 mb-3">
                   Shown on the volunteer form intro and on the commitment question. Covers food, certificates and other event materials.
                 </p>
@@ -789,9 +790,9 @@ const FormSettingsPage = () => {
 
             {/* ── Step Labels ── */}
             <div className={sectionCls}>
-              <h3 className="font-semibold text-gray-900 mb-1 flex items-center gap-2">
+              <h2 className="font-semibold text-gray-900 mb-1 flex items-center gap-2">
                 <ClipboardList size={16} className="text-violet-600" /> Step Labels
-              </h3>
+              </h2>
               <p className="text-xs text-gray-400 mb-4">
                 The names applicants see for each page of this form.
               </p>

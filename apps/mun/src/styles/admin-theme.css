@@ -36,3 +36,16 @@ html.admin-theme.dark .project-dot-mun { box-shadow: none; }
 html.admin-theme.dark .project-dot-debate { background-color: #D6336C; }
 html.admin-theme.dark .project-dot-vibe { background-color: #9775FA; }
 html.admin-theme.dark .project-dot-research { background-color: #3BC9DB; }
+
+/* The two lightest greys for text are too pale on the panel's surfaces: one readable grey for both.
+   :where() keeps the weight of a plain class, so hover colours still win. */
+:where(html.admin-theme:not(.dark)) .text-gray-400,
+:where(html.admin-theme:not(.dark)) .text-gray-500 { color: #5c6575; }
+
+/* The browser paints a select without a background grey, which reads as switched off. */
+:where(html.admin-theme:not(.dark) select) { background-color: #fff; }
+
+/* Fields without a colour of their own would be the browser's plain grey in the dark theme. */
+:where(html.admin-theme.dark) :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='submit']), select, textarea) {
+  background-color: #1b212b;
+}

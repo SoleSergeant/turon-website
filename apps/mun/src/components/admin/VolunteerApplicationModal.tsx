@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import { statusWord } from '@/lib/statusWord';
 import { useBackCloses } from '@/hooks/useBackCloses';
 import React, { useState } from 'react';
@@ -94,7 +95,7 @@ const VolunteerApplicationModal: React.FC<Props> = ({
     <div className="!mt-0 fixed inset-0 z-50 overflow-hidden">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-5xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
+      <DialogPanel label={application.full_name} onClose={onClose} className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-5xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
         {/* Header */}
         <div className="relative flex flex-wrap items-center justify-between gap-3 py-4 pl-5 pr-16 sm:py-5 sm:pl-8 border-b border-gray-200 bg-panel-900">
           <div className="flex items-center gap-4">
@@ -136,7 +137,7 @@ const VolunteerApplicationModal: React.FC<Props> = ({
                   } color="text-panel-400" />
                   <Row icon={MessageSquare} label="Contact" value={
                     isTelegram ? (
-                      <a href={`https://t.me/${telegramHandle}`} target="_blank" rel="noopener noreferrer" className="text-sky-600 hover:underline">{telegram}</a>
+                      <a href={`https://t.me/${telegramHandle}`} target="_blank" rel="noopener noreferrer" className="text-sky-700 hover:underline">{telegram}</a>
                     ) : telegram
                   } color="text-sky-400" />
                   <Row icon={Cake} label="Birthday" value={formatDate(application.date_of_birth)} color="text-pink-400" />
@@ -275,7 +276,7 @@ const VolunteerApplicationModal: React.FC<Props> = ({
             </a>
           )}
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trophy } from 'lucide-react';
 import { type Criterion, type EventData, pairResults, seatLabel, teamRankings, TEAM_TONES } from '@/lib/debateEvent';
+import ScrollX from '@/components/ScrollX';
 
 /** Live rankings: teams by average judge score, then one-on-one results. */
 export default function DebateResults({ data, criteria }: { data: EventData; criteria: Criterion[] }) {
@@ -21,7 +22,7 @@ export default function DebateResults({ data, criteria }: { data: EventData; cri
           <h3 className="font-semibold text-gray-900">Team ranking</h3>
           <p className="text-xs text-gray-500">Average score from {judges} judge{judges === 1 ? '' : 's'} · out of {maxTotal} · ties broken by one-on-one wins</p>
         </div>
-        <div className="overflow-x-auto">
+        <ScrollX>
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
               <tr>
@@ -57,7 +58,7 @@ export default function DebateResults({ data, criteria }: { data: EventData; cri
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       </section>
 
       {pairs.length > 0 && (

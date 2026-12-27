@@ -4,7 +4,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import { useToast } from '@/hooks/use-toast';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { errorMessage, fetchCurrentRound } from '@/lib/program';
-import { fromLocalInput, toLocalInput } from '@/lib/programRules';
+import { fromTashkentInput, toTashkentInput } from '@/lib/programRules';
 import { listFiles, listSessions, saveFiles, saveSessions } from '@/lib/research';
 import { WEEKS, scheduleProblem, type SchoolFile, type SchoolSession } from '@/lib/researchSchool';
 import LoadFailed from '@/components/LoadFailed';
@@ -71,7 +71,7 @@ export default function ResearchWeeks() {
                 <h2 className="font-semibold text-gray-900">Week {s.week}: {WEEKS[s.week - 1]}</h2>
                 <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="text-sm"><span className="mb-1 block font-medium text-gray-700">Session starts</span>
-                    <input type="datetime-local" value={toLocalInput(s.starts_at)} onChange={e => edit(s.week, { starts_at: fromLocalInput(e.target.value) })} className={input} /></label>
+                    <input type="datetime-local" value={toTashkentInput(s.starts_at)} onChange={e => edit(s.week, { starts_at: fromTashkentInput(e.target.value) })} className={input} /></label>
                   <label className="text-sm"><span className="mb-1 block font-medium text-gray-700">Place (empty = online)</span>
                     <input value={s.place ?? ''} onChange={e => edit(s.week, { place: e.target.value })} maxLength={200} className={input} /></label>
                   {link(s, 'join_url', 'Link to join')}{link(s, 'recording_url', 'Recording')}{link(s, 'slides_url', 'Slides')}
@@ -91,7 +91,7 @@ export default function ResearchWeeks() {
                   </li>
                 ))}
               </ul>
-              {files.length < 12 && <button type="button" onClick={() => { setFiles([...files, { title: '', url: '' }]); setDirty(true); }} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#013399] underline"><Plus className="h-4 w-4" aria-hidden /> Add a link</button>}
+              {files.length < 12 && <button type="button" onClick={() => { setFiles([...files, { title: '', url: '' }]); setDirty(true); }} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-panel-700 underline"><Plus className="h-4 w-4" aria-hidden /> Add a link</button>}
             </fieldset>
             <button type="submit" disabled={busy} className="rounded-lg bg-[#013399] px-4 py-2 text-sm font-semibold text-white hover:bg-[#001644] disabled:opacity-60">{busy ? 'Saving…' : 'Save weeks and files'}</button>
           </form>

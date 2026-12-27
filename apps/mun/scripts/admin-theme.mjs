@@ -29,7 +29,7 @@ const scale = family => (family === 'panel' ? PANEL : colors[family]);
 
 const DARK_NEUTRAL = {
   bg: { 50: '#1b212b', 100: '#212834', 200: '#2a3240', 300: '#353e4d', 400: '#4b5462' },
-  text: { 300: '#4f5763', 400: '#6b7380', 500: '#8b94a1', 600: '#a7afba', 700: '#c1c7d0', 800: '#d6dbe2', 900: '#e7eaef', 950: '#f1f3f6' },
+  text: { 300: '#4f5763', 400: '#8f98a5', 500: '#98a1ad', 600: '#a7afba', 700: '#c1c7d0', 800: '#d6dbe2', 900: '#e7eaef', 950: '#f1f3f6' },
   line: { 50: '#1f2630', 100: '#232a35', 200: '#2b3341', 300: '#353e4d', 400: '#4b5462', 500: '#5b6472' },
 };
 const TINT_ALPHA = { bg: { 50: 0.1, 100: 0.16, 200: 0.24, 300: 0.34 }, line: { 50: 0.12, 100: 0.18, 200: 0.28, 300: 0.4 } };
@@ -53,7 +53,8 @@ export function collectTokens() {
 
 /** The dark colour for one utility (no variants), or null to keep the light one. */
 function darkColor(prop, color, shade, alpha) {
-  if (color === 'white') return prop === 'bg' && !alpha ? 'var(--a-surface)' : null;
+  // bg-white/95 is a surface too; bg-white/10 is a highlight on something already dark.
+  if (color === 'white') return prop !== 'bg' ? null : !alpha ? 'var(--a-surface)' : Number(alpha) >= 50 ? rgba('#161b23', Number(alpha) / 100) : null;
   if (!shade || alpha) return null;
   const kind = prop === 'bg' ? 'bg' : prop === 'text' || prop === 'placeholder' ? 'text' : 'line';
   if (NEUTRALS.has(color)) return DARK_NEUTRAL[kind][shade] ?? null;

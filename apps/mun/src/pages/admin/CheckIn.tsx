@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { usePhone } from '@/hooks/usePhone';
@@ -326,7 +327,7 @@ const CheckIn = () => {
         {/* Badge handoff modal */}
         {selected && (
           <div className="!mt-0 fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <DialogPanel label={`Check in ${selected.full_name}`} onClose={() => setSelected(null)} className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
               <div className={`px-6 py-4 text-white flex items-center justify-between ${
                 selected.kind === 'chair'
                   ? 'bg-purple-700'
@@ -387,7 +388,7 @@ const CheckIn = () => {
                   <button
                     onClick={confirmCheckIn}
                     disabled={confirming}
-                    className="w-full px-4 py-4 bg-green-600 text-white rounded-xl font-bold text-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full px-4 py-4 bg-green-700 text-white rounded-xl font-bold text-lg hover:bg-green-800 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {confirming ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
                     Confirm & Check In
@@ -399,7 +400,7 @@ const CheckIn = () => {
                   className="w-full min-h-[44px] px-4 py-2 text-gray-500 hover:text-gray-800 text-sm"
                 >{selected.checked_in_at ? (fromScan ? 'Scan the next person' : 'Close') : 'Wrong person: go back'}</button>
               </div>
-            </div>
+            </DialogPanel>
           </div>
         )}
       </div>

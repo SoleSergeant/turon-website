@@ -3,6 +3,7 @@ import { History } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { Participation } from '@/lib/participations';
+import LoadFailed from '@/components/LoadFailed';
 
 const AWARDS = ['Best Delegate', 'Best Speaker', 'Honorable Mention'];
 const hasAward = (p: Participation, award: string) => (p.award ?? '').split(', ').includes(award);
@@ -23,13 +24,15 @@ export default function PastSeasonAwards() {
       .then(({ data }) => { setSeasons(data ?? []); setSeason(data?.[0]?.number ?? null); });
   }, []);
 
+  const [failed, setFailed] = useState(false);
+
   const load = useCallback(async () => {
     if (season === null) return;
     const { data, error } = await supabase.from('participations').select('*')
       .eq('season', season).eq('role', 'delegate').not('committee', 'is', null).order('full_name');
-    if (error) toast({ title: 'Could not load delegates', description: error.message, variant: 'destructive' });
+    setFailed(!!error);
     setRows(data ?? []);
-  }, [season, toast]);
+  }, [season]);
   useEffect(() => { load(); }, [load]);
 
   const byCommittee = useMemo(() => {
@@ -76,7 +79,7 @@ export default function PastSeasonAwards() {
         </select>
       </div>
 
-      {byCommittee.length === 0 ? (
+      {failed ? <LoadFailed what="this season's awards" onRetry={load} /> : byCommittee.length === 0 ? (
         <div className="bg-white rounded-lg border p-8 text-center text-gray-500 text-sm">No seated delegates recorded for this season.</div>
       ) : byCommittee.map(([committee, delegates]) => (
         <div key={committee} className="bg-white rounded-lg shadow-sm border overflow-hidden">
@@ -89,7 +92,7 @@ export default function PastSeasonAwards() {
               const winner = delegates.find(d => hasAward(d, award));
               return (
                 <label key={award} className="block">
-                  <span className="block text-xs font-bold uppercase tracking-wide text-amber-600 mb-1.5">{award}</span>
+                  <span className="block text-xs font-bold uppercase tracking-wide text-amber-700 mb-1.5">{award}</span>
                   <select
                     value={winner?.id ?? ''}
                     disabled={saving === key}

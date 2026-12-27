@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
+import DialogPanel from '@/components/DialogPanel';
 
 /**
  * Camera QR scanner for the check-in desk. Calls onResult once with the
@@ -39,19 +40,16 @@ export default function QrScanDialog({ onResult, onClose }: { onResult: (text: s
         );
       }
     })();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
     return () => {
       done = true;
-      window.removeEventListener('keydown', onKey);
       scanner?.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Scan a delegate's QR code">
-      <div className="w-full max-w-md overflow-hidden rounded-xl bg-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+      <DialogPanel label="Scan a delegate's QR code" onClose={onClose} className="w-full max-w-md overflow-hidden rounded-xl bg-white">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="font-semibold text-gray-900">Scan QR code</h2>
           <button onClick={onClose} aria-label="Close scanner" className="rounded p-1 text-gray-500 hover:bg-gray-100"><X className="h-5 w-5" /></button>
@@ -69,7 +67,7 @@ export default function QrScanDialog({ onResult, onClose }: { onResult: (text: s
           Point the camera at the QR code on the delegate's dashboard.
         </p>
         <button type="button" onClick={onClose} className="min-h-[48px] w-full border-t text-sm font-semibold text-panel-700">Search by name instead</button>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

@@ -213,7 +213,7 @@ const AdminVolunteers: React.FC = () => {
                   <th className="px-4 py-3">Deposit</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Submitted</th>
-                  <th className="px-4 py-3"></th>
+                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -225,7 +225,7 @@ const AdminVolunteers: React.FC = () => {
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-gray-700 truncate max-w-[200px]">{a.email}</div>
-                      <div className="text-xs text-sky-600 truncate max-w-[200px]">{a.telegram_or_phone}</div>
+                      <div className="text-xs text-sky-700 truncate max-w-[200px]">{a.telegram_or_phone}</div>
                     </td>
                     <td className="px-4 py-3 text-gray-700">{a.location}</td>
                     <td className="px-4 py-3">

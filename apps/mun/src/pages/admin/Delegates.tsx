@@ -20,6 +20,8 @@ import { downloadCsv, datedFilename } from '@/lib/csv';
 import { buildEmail, customEmail, loadEmailTexts, paymentAmount, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
 import { describe, type Participation } from '@/lib/participations';
 import LoadFailed from '@/components/LoadFailed';
+import DialogPanel from '@/components/DialogPanel';
+import ScrollX from '@/components/ScrollX';
 
 /**
  * Delegates: the whole delegate pipeline on one page, from application to
@@ -357,7 +359,7 @@ const Delegates = () => {
                 onClick={() => setStage(s.key)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${stage === s.key ? 'bg-panel-600 text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}
               >
-                {s.label} <span className="opacity-70">({counts[s.key] ?? 0})</span>
+                {s.label} <span className="font-normal tabular-nums">({counts[s.key] ?? 0})</span>
               </button>
             ))}
           </div>
@@ -376,7 +378,7 @@ const Delegates = () => {
           {selected.size > 0 && (
             <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-panel-200 bg-panel-50 px-4 py-3">
               <span className="mr-1 text-sm font-semibold text-panel-900">{selected.size} selected</span>
-              <button onClick={() => setStatus([...selected], 'approved')} className="rounded-md bg-green-600 px-3 py-1.5 text-sm text-white hover:bg-green-700">Accept</button>
+              <button onClick={() => setStatus([...selected], 'approved')} className="rounded-md bg-green-700 px-3 py-1.5 text-sm text-white hover:bg-green-800">Accept</button>
               <button onClick={() => setStatus([...selected], 'waitlisted')} className="rounded-md bg-orange-700 px-3 py-1.5 text-sm text-white hover:bg-orange-800">Waitlist</button>
               <button onClick={() => setStatus([...selected], 'rejected')} className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700">Reject</button>
               <span className="mx-1 hidden h-5 w-px bg-panel-200 sm:block" />
@@ -410,7 +412,7 @@ const Delegates = () => {
                 })}
               </ul>
             ) : (
-              <div className="overflow-x-auto">
+              <ScrollX>
                 <table className="min-w-full divide-y divide-gray-200 text-sm max-lg:[&_th:nth-child(6)]:hidden max-lg:[&_td:nth-child(6)]:hidden max-lg:[&_th:nth-child(7)]:hidden max-lg:[&_td:nth-child(7)]:hidden">
                   <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     <tr>
@@ -519,7 +521,7 @@ const Delegates = () => {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </ScrollX>
             )}
           </div>
         </div>
@@ -553,16 +555,17 @@ const Delegates = () => {
 
       {emailTo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <DialogPanel label="Write an email" onClose={() => setEmailTo(null)} className="w-full max-w-xl rounded-lg bg-white">
           <form
             onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); sendCustom(String(f.get('subject')), String(f.get('body'))); }}
-            className="w-full max-w-xl space-y-4 rounded-lg bg-white p-6"
+            className="space-y-4 p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">Email {emailTo.length === 1 ? emailTo[0].full_name : `${emailTo.length} delegates`}</h3>
-              <button type="button" onClick={() => setEmailTo(null)} aria-label="Close"><X className="h-5 w-5 text-gray-400" /></button>
+              <button type="button" onClick={() => setEmailTo(null)} aria-label="Close"><X className="h-5 w-5 text-gray-500" /></button>
             </div>
-            <input name="subject" required placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
-            <textarea name="body" required rows={7} placeholder="Message" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
+            <input name="subject" aria-label="Subject" autoFocus required placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
+            <textarea name="body" aria-label="Message" required rows={7} placeholder="Message" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
             <p className="text-xs text-gray-500">Each person gets their own copy.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEmailTo(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm">Cancel</button>
@@ -571,6 +574,7 @@ const Delegates = () => {
               </button>
             </div>
           </form>
+          </DialogPanel>
         </div>
       )}
     </AdminLayout>

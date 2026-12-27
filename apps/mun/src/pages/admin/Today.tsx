@@ -82,7 +82,7 @@ export default function Today() {
               {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
               {first ? ` · Hi ${first}` : ''}
             </p>
-            <h2 className="mt-1 text-2xl font-semibold text-gray-900" aria-live="polite">{headline}</h2>
+            <h2 className="mt-1 text-2xl font-semibold text-gray-900 max-sm:min-h-[4rem]" aria-live="polite">{headline}</h2>
           </div>
           <button
             type="button"

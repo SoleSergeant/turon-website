@@ -97,7 +97,7 @@ export default function ResearchGroups() {
                   </li>
                 ))}
               </ul>
-              {data.groups.length > 0 && <p className="border-t border-gray-100 p-4 text-sm sm:px-5"><a href={`${PROGRAMS.research.site}/group`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-[#013399] underline">Open the group leaders’ page <ExternalLink className="h-3.5 w-3.5" aria-hidden /></a><span className="ml-2 text-gray-600">Teams, papers and attendance of every group. Sign in there with this account.</span></p>}
+              {data.groups.length > 0 && <p className="border-t border-gray-100 p-4 text-sm sm:px-5"><a href={`${PROGRAMS.research.site}/group`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-panel-700 underline">Open the group leaders’ page <ExternalLink className="h-3.5 w-3.5" aria-hidden /></a><span className="ml-2 text-gray-600">Teams, papers and attendance of every group. Sign in there with this account.</span></p>}
             </section>
             <section className="rounded-lg border bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">

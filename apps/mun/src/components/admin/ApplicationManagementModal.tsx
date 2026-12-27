@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import { statusWord } from '@/lib/statusWord';
 import { useBackCloses } from '@/hooks/useBackCloses';
 import React from 'react';
@@ -95,14 +96,6 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
   actions,
 }) => {
   useBackCloses(onClose);
-  // Esc closes, unless a confirm dialog is open on top of this one.
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('[role="alertdialog"]')) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   // ── Helpers ──────────────────────────────────────────────
   const calculateAge = (dob: string) => {
@@ -218,7 +211,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
       {/* Modal */}
-      <div className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-6xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
+      <DialogPanel label={application.full_name} onClose={onClose} className="absolute inset-0 bg-white overflow-hidden flex flex-col max-w-6xl mx-auto pt-[env(safe-area-inset-top)] md:inset-8 md:rounded-2xl md:pt-0 md:shadow-2xl lg:inset-12">
         
         {/* ─── Header ─── */}
         <div className="relative flex flex-wrap items-center justify-between gap-3 py-4 pl-5 pr-16 sm:py-5 sm:pl-8 border-b border-gray-200 bg-panel-900">
@@ -296,7 +289,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
                         href={`https://t.me/${telegram.replace('@', '')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sky-600 hover:underline font-medium flex items-center gap-1"
+                        className="text-sky-700 hover:underline font-medium flex items-center gap-1"
                       >
                         {telegram} <ExternalLink size={11} />
                       </a>
@@ -714,7 +707,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
               className={`max-md:hidden px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
                 application.status === 'approved'
                   ? 'bg-green-100 text-green-700 cursor-default'
-                  : 'bg-green-600 text-white hover:bg-green-700 shadow-sm hover:shadow-md'
+                  : 'bg-green-700 text-white hover:bg-green-800 shadow-sm hover:shadow-md'
               }`}
             >
               <CheckCircle size={15} /> Accept
@@ -754,7 +747,7 @@ const ApplicationManagementModal: React.FC<ApplicationManagementModalProps> = ({
             )}
           </div>}
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 };

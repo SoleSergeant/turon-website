@@ -6,6 +6,7 @@ import { exportApplicationsToCsv } from '@/utils/applicationsCsv';
 import { useToast } from '@/hooks/use-toast';
 import { resetSeasonCache } from '@/lib/season';
 import LoadFailed from '@/components/LoadFailed';
+import ScrollX from '@/components/ScrollX';
 
 interface SeasonRow {
   number: number;
@@ -123,7 +124,7 @@ const Seasons = () => {
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : (
           <>
-            <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+            <ScrollX className="rounded-lg border bg-white shadow-sm">
               <table className="min-w-full divide-y divide-gray-200 text-sm">
                 <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   <tr>
@@ -132,7 +133,7 @@ const Seasons = () => {
                     <th className="px-4 py-3">Accepted</th>
                     <th className="px-4 py-3">Volunteers</th>
                     <th className="px-4 py-3">Started</th>
-                    <th className="px-4 py-3" />
+                    <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -164,12 +165,12 @@ const Seasons = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
 
             <div className="rounded-lg border border-red-200 bg-white p-6 shadow-sm">
-              <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
                 <CalendarRange className="h-5 w-5 text-panel-600" /> Start a new season
-              </h3>
+              </h2>
               <div className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">
                 <p className="mb-1 flex items-center gap-1 font-semibold"><AlertTriangle className="h-4 w-4" /> This will:</p>
                 <ul className="ml-5 list-disc space-y-0.5">

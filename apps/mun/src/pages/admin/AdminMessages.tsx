@@ -158,7 +158,7 @@ const AdminMessages = () => {
                     filter === f.key ? 'bg-panel-600 text-white' : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
-                  {f.label} <span className="opacity-70">({counts[f.key]})</span>
+                  {f.label} <span className="font-normal tabular-nums">({counts[f.key]})</span>
                 </button>
               ))}
             </div>
@@ -178,8 +178,8 @@ const AdminMessages = () => {
               <Card key={message.id} className={message.is_read ? 'bg-gray-50' : 'bg-white border-l-4 border-l-panel-500'}>
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
                   <div className="min-w-0 break-words">
-                    <CardTitle className="text-xl flex items-center gap-2">
-                      {message.subject}
+                    <CardTitle as="h2" className="text-xl flex items-center gap-2">
+                      {message.subject || '(No subject)'}
                       {!message.is_read && <Badge variant="default" className="ml-2">New</Badge>}
                       {message.responded_at && <Badge variant="secondary" className="ml-2">Replied</Badge>}
                     </CardTitle>

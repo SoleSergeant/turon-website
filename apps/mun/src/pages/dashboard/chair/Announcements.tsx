@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import { tashkentDateTime } from '@/lib/tashkentTime';
 import { Empty } from '@/components/desk/Desk';
 import React, { useState, useEffect } from 'react';
@@ -203,10 +204,7 @@ export default function ChairAnnouncements() {
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={() => setShowNewModal(false)}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+            <DialogPanel label="New announcement" onClose={() => setShowNewModal(false)}
               className="bg-white border border-desk-line rounded-2xl p-6 w-full max-w-lg"
               onClick={(e) => e.stopPropagation()}
             >
@@ -272,7 +270,7 @@ export default function ChairAnnouncements() {
                   {sending ? 'Sending…' : 'Send to All Delegates'}
                 </button>
               </div>
-            </motion.div>
+            </DialogPanel>
           </motion.div>
         )}
       </AnimatePresence>

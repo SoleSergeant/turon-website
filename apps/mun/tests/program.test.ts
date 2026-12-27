@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applicationsCsvRows, choiceQuestionsBefore, cleanQuestions, followRenamedOptions, fromLocalInput, matchAnswers, missingAnswers, normaliseCode,
-  questionProblem, roundState, toLocalInput, visibleAnswers, visibleQuestions,
+  applicationsCsvRows, choiceQuestionsBefore, cleanQuestions, followRenamedOptions, fromTashkentInput, matchAnswers, missingAnswers, normaliseCode,
+  questionProblem, roundState, toTashkentInput, visibleAnswers, visibleQuestions,
 } from '../src/lib/programRules.ts';
 import type { Question } from '../src/lib/program.ts';
 
@@ -42,9 +42,12 @@ test('answers are matched to questions, old answers kept', () => {
 
 test('datetime-local round trip', () => {
   const iso = '2027-02-10T07:30:00.000Z';
-  assert.equal(fromLocalInput(toLocalInput(iso)), iso);
-  assert.equal(fromLocalInput(''), null);
-  assert.equal(toLocalInput(null), '');
+  assert.equal(fromTashkentInput(toTashkentInput(iso)), iso);
+  assert.equal(fromTashkentInput(''), null);
+  assert.equal(toTashkentInput(null), '');
+  // Tashkent time (UTC+5), whatever the computer is set to.
+  assert.equal(toTashkentInput('2027-01-15T18:59:00.000Z'), '2027-01-15T23:59');
+  assert.equal(fromTashkentInput('2027-01-16T00:30'), '2027-01-15T19:30:00.000Z');
 });
 
 test('CSV: one row per person, team columns only for teams', () => {

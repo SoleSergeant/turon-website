@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { downloadCsv, datedFilename } from '@/lib/csv';
@@ -19,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { assignSeat, unassignSeat, checkSeat, type SeatAssignment } from '@/lib/allocation';
 import { COMMON_COUNTRIES } from '@/data/countries';
 import LoadFailed from '@/components/LoadFailed';
+import ScrollX from '@/components/ScrollX';
 
 interface Committee {
   id: string;
@@ -467,7 +469,7 @@ const MatrixView = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Available</p>
-                <p className="text-2xl font-semibold text-green-600">{stats.availableSlots}</p>
+                <p className="text-2xl font-semibold text-green-700">{stats.availableSlots}</p>
               </div>
               <Check className="h-5 w-5 text-green-500" strokeWidth={2} />
             </div>
@@ -520,8 +522,8 @@ const MatrixView = () => {
         {/* Add Country Dialog */}
         {showAddCountryDialog && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Add Custom Country</h3>
+            <DialogPanel label="Add custom country" onClose={() => { setShowAddCountryDialog(false); setNewCountry(''); }} className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Add Custom Country</h2>
               <input
                 type="text"
                 aria-label="New country"
@@ -550,13 +552,13 @@ const MatrixView = () => {
                   Add Country
                 </button>
               </div>
-            </div>
+            </DialogPanel>
           </div>
         )}
 
         {/* Matrix Table */}
         <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <div className="overflow-x-auto">
+          <ScrollX>
             <table className="w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
@@ -675,12 +677,12 @@ const MatrixView = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ScrollX>
         </div>
 
         {/* Legend */}
         <div className="bg-white rounded-lg shadow-sm p-6 border">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">How to Use</h3>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">How to Use</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">

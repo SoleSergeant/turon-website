@@ -257,8 +257,7 @@ function MyCommittee() {
 
         <div className="desk-seg" role="tablist" aria-label="Committee sections">
           {tabs.map(t => (
-            <button key={t.id} role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={activeTab === t.id}
-              aria-pressed={activeTab === t.id} onClick={() => setActiveTab(t.id)}>{t.name}</button>
+            <button key={t.id} role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={activeTab === t.id} onClick={() => setActiveTab(t.id)}>{t.name}</button>
           ))}
         </div>
 

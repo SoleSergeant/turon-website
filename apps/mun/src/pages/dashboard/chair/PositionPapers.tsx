@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import { tashkentDate } from '@/lib/tashkentTime';
 import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useState } from 'react';
@@ -284,10 +285,7 @@ export default function ChairPositionPapers() {
             className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
             onClick={() => setShowReviewModal(false)}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+            <DialogPanel label="Review the position paper" onClose={() => setShowReviewModal(false)}
               className="desk-panel p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
@@ -388,7 +386,7 @@ export default function ChairPositionPapers() {
                   Submit Review
                 </button>
               </div>
-            </motion.div>
+            </DialogPanel>
           </motion.div>
         )}
       </AnimatePresence>

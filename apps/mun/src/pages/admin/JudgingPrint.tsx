@@ -37,7 +37,7 @@ export default function JudgingPrint() {
   );
 
   return (
-    <div className="min-h-screen bg-white [print-color-adjust:exact]">
+    <main className="min-h-screen bg-white [print-color-adjust:exact]">
     <div className="mx-auto max-w-3xl p-8 text-gray-900 print:max-w-none print:p-0">
       <div className="mb-8 flex items-center justify-between rounded-lg border bg-gray-50 p-4 print:hidden">
         <p className="text-sm text-gray-600">{data.teams.length} team sheet{data.teams.length === 1 ? '' : 's'}{data.pairings.length ? ' + one-on-one page' : ''}. Print one set per paper judge.</p>
@@ -107,7 +107,7 @@ export default function JudgingPrint() {
                       </td>
                     );
                   })}
-                  <td className="border border-gray-400 px-2 text-xs text-gray-400">notes</td>
+                  <td className="border border-gray-400 px-2 text-xs text-gray-600">notes</td>
                 </tr>
               ))}
             </tbody>
@@ -115,6 +115,6 @@ export default function JudgingPrint() {
         </section>
       )}
     </div>
-    </div>
+    </main>
   );
 }

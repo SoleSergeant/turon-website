@@ -176,11 +176,11 @@ const ByCommitteeView = () => {
           </div>
           <div className="bg-white rounded-lg shadow-sm p-4 border">
             <p className="text-sm text-gray-500">Filled</p>
-            <p className="text-2xl font-semibold text-green-600">{totalFilled}</p>
+            <p className="text-2xl font-semibold text-green-700">{totalFilled}</p>
           </div>
           <div className="bg-white rounded-lg shadow-sm p-4 border">
             <p className="text-sm text-gray-500">Paid &amp; Unassigned</p>
-            <p className="text-2xl font-semibold text-amber-600">{availableDelegates.length}</p>
+            <p className="text-2xl font-semibold text-amber-700">{availableDelegates.length}</p>
             <p className="text-[11px] text-gray-400 mt-0.5">Only paid delegates can be allocated</p>
           </div>
         </div>
@@ -372,7 +372,7 @@ const ByCommitteeView = () => {
                     })}
 
                     {!rosterMode && openCount === 0 && committeeAssignments.length > 0 && (
-                      <div className="md:col-span-2 flex items-center justify-center gap-2 py-2 text-sm text-green-600">
+                      <div className="md:col-span-2 flex items-center justify-center gap-2 py-2 text-sm text-green-700">
                         <Check className="h-4 w-4" /> All seats filled
                       </div>
                     )}

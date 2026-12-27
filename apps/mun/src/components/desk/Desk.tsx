@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { formatClock } from '@/lib/munTimer';
 import type { LiveConnection } from '@/hooks/useMunCommand';
 import { getFlagUrl } from '@/hooks/useFlagOverrides';
+import { useScrollEdges } from '@/hooks/useScrollEdges';
 
 /** Session clock with fixed-width digits. */
 export function Clock({ seconds, className = '' }: { seconds: number; className?: string }) {
@@ -96,11 +97,7 @@ export function DeskShell({ brand, who, nav, extra, onSignOut, children }: {
   const isActive = (item: DeskNavItem) =>
     item.exact ? location.pathname.replace(/\/+$/, '') === item.to.replace(/\/+$/, '') : location.pathname.startsWith(item.to);
   const active = [...nav].sort((a, b) => b.to.length - a.to.length).find(isActive);
-  const tabs = useRef<HTMLElement>(null);
-  // Keep the current tab in view on phones, where the row scrolls sideways.
-  useEffect(() => {
-    tabs.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [location.pathname]);
+  const tabs = useScrollEdges<HTMLElement>(location.pathname);
 
   return (
     <div className="desk min-h-[100dvh]">
@@ -117,7 +114,7 @@ export function DeskShell({ brand, who, nav, extra, onSignOut, children }: {
           {extra}
           <button onClick={onSignOut} className="shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white">Sign out</button>
         </div>
-        <nav ref={tabs} aria-label="Sections" className="desk-tabs mx-auto max-w-[72rem] px-2 sm:px-4 lg:px-6">
+        <nav ref={tabs} aria-label="Sections" className="desk-tabs scroll-edges mx-auto max-w-[72rem] px-2 sm:px-4 lg:px-6">
           {nav.map(item => (
             <Link key={item.to} to={item.to} aria-current={active === item ? 'page' : undefined}>
               {item.label}

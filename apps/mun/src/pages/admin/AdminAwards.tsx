@@ -129,7 +129,7 @@ const AdminAwards = () => {
         )}
 
         {loading ? (
-          <div className="text-center py-16 text-gray-500"><RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" /> Loading…</div>
+          <div className="min-h-[80dvh] text-center py-16 text-gray-500"><RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" /> Loading…</div>
         ) : failed ? (
           <LoadFailed what="the awards" onRetry={fetchAll} />
         ) : (
@@ -145,7 +145,7 @@ const AdminAwards = () => {
                     const a = awardFor(c.id, d.key);
                     return (
                       <div key={d.key} className="border border-gray-200 rounded-lg p-4">
-                        <p className="text-xs font-bold uppercase tracking-wide text-amber-600 mb-2">{d.label}</p>
+                        <p className="text-xs font-bold uppercase tracking-wide text-amber-700 mb-2">{d.label}</p>
                         {a ? (
                           <>
                             <div className="flex items-center gap-3 mb-3">
@@ -183,7 +183,7 @@ const AdminAwards = () => {
           </div>
         )}
 
-        <PastSeasonAwards />
+        {!loading && <PastSeasonAwards />}
       </div>
     </AdminLayout>
   );

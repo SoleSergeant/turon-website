@@ -279,7 +279,7 @@ export default function Telegram() {
     <AdminLayout title="Telegram">
       <div className="space-y-6">
         {/* Sender status + settings */}
-        <section className={`space-y-4 rounded-xl border p-4 ${TONE}`}>
+        <section className={`space-y-4 rounded-xl border p-4 ${TONE} ${sender ? '' : 'min-h-[14rem] sm:min-h-[8rem]'}`}>
           <div className="flex flex-wrap items-center gap-3">
             <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT}`} aria-hidden />
             <div className="min-w-0 flex-1 text-sm">
@@ -332,7 +332,7 @@ export default function Telegram() {
                   <button type="button" onClick={loadPeople} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Check list</button>
                 </div>
               )}
-              <div className="max-h-80 overflow-y-auto rounded-lg border border-gray-200">
+              <div tabIndex={0} role="group" aria-label="People on this list" className="max-h-80 min-h-[11rem] overflow-y-auto rounded-lg border border-gray-200">
                 {people === null ? (
                   <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-gray-400" /></div>
                 ) : peopleFailed ? (

@@ -17,7 +17,7 @@ import '@/styles/animations.css';
 import '@/styles/mobile.css';
 
 // Route guards stay eager — they're tiny and run before any page renders.
-import AdminRoute, { TodayRoute } from "./components/admin/AdminRoute";
+import AdminRoute, { TodayRoute, UnknownAdminPage } from "./components/admin/AdminRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { useAdminRole } from "./hooks/useAdminRole";
 import type { Access, Level } from "./lib/adminNav";
@@ -366,7 +366,7 @@ const App = () => {
           <Route path="/research/groups" element={gate('research', ['lead'], <ResearchGroups />)} />
           <Route path="/research/weeks" element={gate('research', ['lead'], <ResearchWeeks />)} />
           <Route path="/research/round" element={gate('research', ['lead'], <ProgramRoundSettings project="research" />)} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<UnknownAdminPage />} />
         </Routes>
       );
     }
