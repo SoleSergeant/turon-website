@@ -34,7 +34,7 @@ export default function DebateResults({ data, criteria }: { data: EventData; cri
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {ranking.map((r, i) => (
+              {ranking.map(r => (
                 <tr key={r.team.id} className={r.rank === 1 && r.judges > 0 ? 'bg-amber-50/60' : ''}>
                   <td className="px-4 py-3 font-semibold text-gray-900">
                     {r.rank === 1 && r.judges > 0 ? <Trophy className="h-4 w-4 text-amber-500" aria-label="First place" /> : r.rank}

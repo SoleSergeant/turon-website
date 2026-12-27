@@ -38,15 +38,6 @@ interface Delegate {
   payment_status?: string;
 }
 
-interface CountryAssignment {
-  id?: string;
-  country: string;
-  committee_id: string;
-  application_id?: string;
-  delegate?: Delegate;
-  assigned_at?: string;
-}
-
 interface CountryAvailability {
   country: string;
   committees: {

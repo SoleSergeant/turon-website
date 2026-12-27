@@ -3,7 +3,7 @@ import { motion, type Variants } from 'framer-motion';
 import { usePastSeason, photoSrc, photoSet } from '@/content/seasons';
 import PageLayout from '@/components/layout/PageLayout';
 import CallToAction from '@/components/past-conferences/CallToAction';
-import { ArrowLeft, Heart, Users, Award, Leaf, Globe as GlobeIcon } from 'lucide-react';
+import { ArrowLeft, Leaf } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function Season2() {

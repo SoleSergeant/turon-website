@@ -1,6 +1,6 @@
 import DialogPanel from '@/components/DialogPanel';
 import { tashkentDate } from '@/lib/tashkentTime';
-import { Empty, Loading } from '@/components/desk/Desk';
+import { Empty } from '@/components/desk/Desk';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Download, Eye, Search, X } from 'lucide-react';
@@ -23,7 +23,7 @@ interface PositionPapersProps {
 
 export default function ChairPositionPapers() {
   const context = useOutletContext<PositionPapersProps>();
-  const { committees, applications, positionPapers: papersData, setPositionPapers, loading, assignedDelegates, submittedPapers } = context || {};
+  const { committees, applications, positionPapers: papersData, setPositionPapers, loading } = context || {};
   // Shared with the layout, so papers loaded after this page opened still show.
   const positionPapers = papersData || [];
   const { toast } = useToast();

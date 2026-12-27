@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 
 interface NavbarLogoProps {
   scrolled: boolean;

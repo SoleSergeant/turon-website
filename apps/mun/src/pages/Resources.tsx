@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { Book, FileText, Video, Download, BookOpen, ArrowRight, BookMarked, Scale, PenLine, LayoutTemplate, FlaskConical, Loader2 } from 'lucide-react';
+import { Book, FileText, Video, BookOpen, ArrowRight, BookMarked, Scale, PenLine, LayoutTemplate, FlaskConical, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 import LoadFailed from '@/components/LoadFailed';
 
 interface Resource {

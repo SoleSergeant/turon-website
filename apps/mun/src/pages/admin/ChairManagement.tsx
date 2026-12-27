@@ -12,14 +12,10 @@ import { isChairApplication } from '@/lib/applications';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { createClient } from '@supabase/supabase-js';
 import {
-  Users,
   Plus,
   Edit,
   Trash2,
-  Mail,
   Globe,
-  Key,
-  Check,
   XCircle,
   Loader2,
   X,
@@ -28,7 +24,6 @@ import {
   ClipboardList,
   CheckCircle2,
   Clock,
-  ChevronDown,
 } from 'lucide-react';
 import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from "@/hooks/use-toast";

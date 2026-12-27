@@ -5,7 +5,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { cn } from '@/lib/utils';
 import { useSchedule } from '@/hooks/useSchedule';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 import LoadFailed from '@/components/LoadFailed';
 
 const categoryConfig: Record<string, { dot: string; badge: string; badgeText: string }> = {

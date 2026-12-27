@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Instagram, Send, ArrowRight } from 'lucide-react';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent } from '@/content/store';
 import { usePublicPages } from '@/hooks/usePublicPages';
 import { TEAM_URL } from '@/lib/domains';
 

@@ -2,7 +2,7 @@ import React, { memo, useState, useCallback, useEffect } from 'react';
 import { ADMIN_URL, CHAIR_URL } from '@/lib/domains';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Globe, ChevronDown, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useAuthState } from '@/hooks/useAuthState';
 import { supabase } from '@/integrations/supabase/client';
 import {

@@ -1,6 +1,6 @@
-import { Empty, Loading } from '@/components/desk/Desk';
+import { Empty } from '@/components/desk/Desk';
 import React, { useEffect, useState } from 'react';
-import { Award, Download, History, Loader2 } from 'lucide-react';
+import { Award, Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCertificateDesign } from '@/hooks/useCertificateDesign';
 import { downloadCertificate } from '@/lib/certificate';

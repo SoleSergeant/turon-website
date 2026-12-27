@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { supabase } from '@/integrations/supabase/client';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent, useFill } from '@/content/store';
 import LoadFailed from '@/components/LoadFailed';
 
 const AWARD_DEFS = [

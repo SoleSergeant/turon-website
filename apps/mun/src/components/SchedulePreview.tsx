@@ -1,19 +1,8 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Calendar, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSchedule } from '@/hooks/useSchedule';
-import { useContent, useFill, rich } from '@/content/store';
-
-interface ScheduleItem {
-  day: string;
-  date: string;
-  events: {
-    time: string;
-    title: string;
-    location?: string;
-  }[];
-}
+import { useContent } from '@/content/store';
 
 export default function SchedulePreview() {
   const text = useContent('home_sections');

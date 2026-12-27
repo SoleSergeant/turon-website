@@ -3,7 +3,6 @@ import React from 'react';
 import { Edit, Trash2, Link, ExternalLink } from 'lucide-react';
 import { Resource } from './types';
 import { getCategoryIcon } from './resourcesConfig';
-import { CustomButton } from '@/components/ui/custom-button';
 import ScrollX from '@/components/ScrollX';
 
 interface ResourceListProps {

@@ -18,7 +18,6 @@ const AdminCommittees = () => {
     failed,
     authLoading, 
     isAuthenticated, 
-    setIsAuthenticated, 
     fetchCommittees 
   } = useCommitteeData();
 
@@ -75,8 +74,6 @@ const AdminCommittees = () => {
           setFormData={setFormData}
           onCancel={resetForm}
           fetchCommittees={fetchCommittees}
-          isAuthenticated={isAuthenticated}
-          setIsAuthenticated={setIsAuthenticated}
         />
       ) : (
         <>

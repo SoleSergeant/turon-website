@@ -1,7 +1,7 @@
 import { Empty, Loading } from '@/components/desk/Desk';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, MapPin, Filter } from 'lucide-react';
+import { Clock, MapPin, Filter } from 'lucide-react';
 import { useSchedule } from '@/hooks/useSchedule';
 import { cn } from '@/lib/utils';
 import LoadFailed from '@/components/LoadFailed';

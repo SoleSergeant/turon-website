@@ -3,7 +3,7 @@ import { motion, type Variants } from 'framer-motion';
 import { usePastSeason, photoSrc, photoSet } from '@/content/seasons';
 import PageLayout from '@/components/layout/PageLayout';
 import CallToAction from '@/components/past-conferences/CallToAction';
-import { ArrowLeft, Cpu, Globe as GlobeIcon, Lightbulb } from 'lucide-react';
+import { ArrowLeft, Cpu } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Seo } from '@/components/seo';
 

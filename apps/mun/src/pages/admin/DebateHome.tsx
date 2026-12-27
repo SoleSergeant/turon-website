@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, ChevronRight, ExternalLink, Gavel, History, Loader2, Mic, RotateCcw, Swords, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ChevronRight, ExternalLink, Gavel, History, Loader2, Mic, RotateCcw, Swords, type LucideIcon } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { reloadContent, useContent } from '@/content/store';

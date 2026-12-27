@@ -2,7 +2,7 @@ import React, { memo, useState, useCallback } from 'react';
 import { ADMIN_URL, CHAIR_URL } from '@/lib/domains';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, ChevronDown, ChevronRight, LogIn, User } from 'lucide-react';
+import { ChevronDown, ChevronRight, LogIn, User } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useAuthState } from '@/hooks/useAuthState';
 import { supabase } from '@/integrations/supabase/client';

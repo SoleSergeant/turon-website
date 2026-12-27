@@ -3,13 +3,12 @@ import { tashkentDateTime } from '@/lib/tashkentTime';
 import React, { useEffect, useState } from 'react';
 import { consentNote } from '@/lib/consent';
 import { extraAnswers, noteLine } from '@/lib/applicationNotes';
-import { motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import RegistrationContent from '../components/registration/RegistrationContent';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useFormSettings } from '@/hooks/useFormSettings';
 import FormLoadState from '@/components/registration/FormLoadState';
@@ -65,7 +64,6 @@ const EMPTY_FORM = {
 
 const Registration = () => {
   const { toast } = useToast();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { settings: formSettings, loading: formLoading, failed: formFailed, refresh: reloadForm, isEffectivelyClosed, closedReason, deadlineSoon } = useFormSettings('delegate');
   const [step, setStep] = useState(1);
@@ -243,7 +241,7 @@ const Registration = () => {
       const fee = calculateFee();
 
       // Insert application into database
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('applications')
         .insert({
           user_id: user?.id ?? null,

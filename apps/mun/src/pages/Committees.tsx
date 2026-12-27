@@ -7,7 +7,7 @@ import { Globe, FileBarChart, Landmark, Shield } from 'lucide-react';
 import ApplyButton from '@/components/ApplyButton';
 import { useFormSettings } from '@/hooks/useFormSettings';
 import { useCommittees } from '../hooks/useCommittees';
-import { useContent, useFill, rich } from '@/content/store';
+import { useContent, useFill } from '@/content/store';
 import LoadFailed from '@/components/LoadFailed';
 
 const Committees = () => {
