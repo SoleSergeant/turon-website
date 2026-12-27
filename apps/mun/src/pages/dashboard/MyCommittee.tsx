@@ -62,46 +62,33 @@ function MyCommittee() {
         if (app) {
           setApplication(app);
 
-          const { data: seat } = await supabase.from('country_assignments')
-            .select('country, country_name')
-            .eq('application_id', app.id)
-            .maybeSingle();
-          setCountry(seat?.country_name || seat?.country || null);
-
-          if (app.assigned_committee_id) {
-
-            const { data: comm, error: commError } = await supabase.from('committees')
+          const committeeId = app.assigned_committee_id;
+          const [seat, comm, events, paper] = await Promise.all([
+            supabase.from('country_assignments')
+              .select('country, country_name')
+              .eq('application_id', app.id)
+              .maybeSingle(),
+            committeeId ? supabase.from('committees').select('*').eq('id', committeeId).single() : null,
+            committeeId ? supabase.from('schedule_events')
               .select('*')
-              .eq('id', app.assigned_committee_id)
-              .single();
-
-
-            if (commError) throw commError;
-            setCommittee(comm);
-
-            const { data: events } = await supabase
-              .from('schedule_events')
-              .select('*')
-              .eq('committee_id', app.assigned_committee_id)
+              .eq('committee_id', committeeId)
               .order('event_date', { ascending: true })
-              .order('start_time', { ascending: true });
-            setScheduleEvents(events || []);
-
-            const { data: paper, error: paperError } = await supabase.from('position_papers')
+              .order('start_time', { ascending: true }) : null,
+            committeeId ? supabase.from('position_papers')
               .select('*')
               .eq('application_id', app.id)
-              .eq('committee_id', app.assigned_committee_id)
+              .eq('committee_id', committeeId)
               .order('created_at', { ascending: false })
               .limit(1)
-              .maybeSingle();
-
-
-            // Without this, a paper already sent would look like one never written.
-            if (paperError) throw paperError;
-            if (paper) {
-              setPositionPaperRecord(paper as PositionPaperRow);
-            }
-          }
+              .maybeSingle() : null,
+          ]);
+          setCountry(seat.data?.country_name || seat.data?.country || null);
+          if (comm?.error) throw comm.error;
+          if (comm) setCommittee(comm.data);
+          if (events) setScheduleEvents(events.data || []);
+          // Without this, a paper already sent would look like one never written.
+          if (paper?.error) throw paper.error;
+          if (paper?.data) setPositionPaperRecord(paper.data as PositionPaperRow);
         }
       } catch {
         setFailed(true);
