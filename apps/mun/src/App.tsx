@@ -1,7 +1,5 @@
 import { Toaster } from "@/components/ui/toaster";
 import { MotionConfig } from "framer-motion";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Outlet, useLocation, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
@@ -247,11 +245,6 @@ const ScrollToTop = () => {
   useEffect(() => {
     // Scroll to top when pathname changes
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-
-    // GA page-view tracking (gtag injected by Vercel Analytics or external script)
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', 'page_view', { page_path: pathname });
-    }
   }, [pathname]);
 
   return null;
@@ -559,9 +552,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <HelmetProvider>
         <MotionConfig reducedMotion="user">
-        <TooltipProvider>
           <Toaster />
-          <Sonner />
           {showSplash && subdomain === 'none' && !isProjectPath() && <SplashScreen onComplete={endSplash} />}
           <BrowserRouter basename={previewBase() || undefined}>
             <ScrollToTop />
@@ -580,7 +571,6 @@ const App = () => {
             <Analytics beforeSend={countPage} />
             <SpeedInsights beforeSend={countPage} />
           </BrowserRouter>
-        </TooltipProvider>
         </MotionConfig>
       </HelmetProvider>
     </QueryClientProvider>

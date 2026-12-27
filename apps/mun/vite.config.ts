@@ -14,7 +14,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      sonner: path.resolve(__dirname, "node_modules/sonner/dist/index.js"),
     },
   },
   build: {
