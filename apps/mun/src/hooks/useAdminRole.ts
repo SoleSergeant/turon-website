@@ -118,11 +118,3 @@ export function useAdminRole() {
     failed,
   };
 }
-
-export const ROLE_LABELS: Record<NonNullable<AdminRole>, string> = {
-  sg: 'Secretary-General',
-  academics: 'Academics Manager',
-  logistics: 'Logistics Manager',
-  registration: 'Registration Desk',
-  judge: 'Debate Judge',
-};

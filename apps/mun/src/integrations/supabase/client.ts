@@ -66,16 +66,3 @@ export const checkAuthState = async () => {
     return { isAuthenticated: false, user: null };
   }
 };
-
-// Helper function to sign out
-export const signOut = async () => {
-  try {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-    localStorage.removeItem('admin_session');
-    return { success: true, message: 'Signed out successfully' };
-  } catch (error: any) {
-    console.error('Sign out error:', error.message);
-    return { success: false, message: error.message };
-  }
-};
