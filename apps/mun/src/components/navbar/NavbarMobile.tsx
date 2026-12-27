@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronRight, LogIn, User } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useAuthState } from '@/hooks/useAuthState';
-import { supabase } from '@/integrations/supabase/client';
+import { useMyRole } from '@/hooks/useMyRole';
 import { cn } from '@/lib/utils';
 
 interface NavbarMobileProps {
@@ -77,43 +77,9 @@ const NavbarMobile: React.FC<NavbarMobileProps> = ({
   const navigate = useNavigate();
   const [openDropdowns, setOpenDropdowns] = useState<string[]>([]);
   const { user } = useAuthState();
-  const [isChair, setIsChair] = useState(() => {
-    // Initialize from cache if available
-    const cached = localStorage.getItem('userRole');
-    return cached === 'chair' || cached === 'co-chair' || cached === 'co_chair' || cached === 'superadmin';
-  });
-
-  // Check if user is a chair (with caching)
-  React.useEffect(() => {
-    const checkChairRole = async () => {
-      if (!user?.email) {
-        setIsChair(false);
-        localStorage.removeItem('userRole');
-        return;
-      }
-
-      // Check cache first
-      const cachedRole = localStorage.getItem('userRole');
-      const cacheTime = localStorage.getItem('userRoleTime');
-      const now = Date.now();
-
-      const { data: adminUser } = await supabase
-        .from('admin_users')
-        .select('role')
-        .eq('email', user.email)
-        .maybeSingle();
-
-      const role = (adminUser as any)?.role || 'delegate';
-      localStorage.setItem('userRole', role);
-      localStorage.setItem('userRoleTime', now.toString());
-      setIsChair(role === 'chair' || role === 'co-chair' || role === 'co_chair' || role === 'superadmin');
-    };
-
-    checkChairRole();
-  }, [user?.email]);
+  const role = useMyRole(user?.email);
 
   const handleDashboardClick = (e: React.MouseEvent) => {
-    const role = localStorage.getItem('userRole') || 'delegate';
     const adminRoles = ['superadmin', 'admin'];
     const chairRoles = ['chair', 'co-chair', 'co_chair', 'director'];
 
