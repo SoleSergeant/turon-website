@@ -76,44 +76,30 @@ const MatrixView = () => {
   const fetchAllData = async () => {
     setLoading(true);
     try {
-      // Fetch active committees
-      const { data: committeesData, error: committeesError } = await supabase
-        .from('committees')
-        .select('*')
-        .eq('is_active', true)
-        .order('name');
+      const [
+        { data: committeesData, error: committeesError },
+        { data: delegatesData, error: delegatesError },
+        { data: managedData, error: managedError },
+        { data: assignmentsData, error: assignmentsError },
+      ] = await Promise.all([
+        supabase.from('committees').select('*').eq('is_active', true).order('name'),
+        // Approved delegates of the current season (only paid ones can be seated).
+        getCurrentSeason().then(season => inSeason(supabase
+          .from('applications')
+          .select('id, full_name, email, institution, status, payment_status'), season)
+          .eq('status', 'approved')),
+        // Countries added by hand, and which countries are already assigned.
+        supabase.from('matrix_countries').select('country_name'),
+        supabase.from('country_assignments').select('*'),
+      ]);
 
       if (committeesError) throw committeesError;
       setCommittees(committeesData || []);
-
-      // Approved delegates of the current season (only paid ones can be seated).
-      const season = await getCurrentSeason();
-      const { data: delegatesData, error: delegatesError } = await inSeason(supabase
-        .from('applications')
-        .select('id, full_name, email, institution, status, payment_status'), season)
-        .eq('status', 'approved');
-
       if (delegatesError) throw delegatesError;
       setDelegates(delegatesData || []);
-
-      // 3. Fetch custom managed countries from database
-      const { data: managedData, error: managedError } = await supabase.from('matrix_countries')
-        .select('country_name');
-        
-      if (managedError) {
-        console.error('Error fetching managed countries:', managedError);
-        // We don't throw yet to allow assigned countries to still load
-      }
-
+      // Not thrown: the matrix still works with the other countries.
+      if (managedError) console.error('Error fetching managed countries:', managedError);
       const managedCountriesList = managedData?.map((m: any) => m.country_name) || [];
-
-      // 4. Fetch assignments to see which countries are already assigned
-      const { data: assignmentsData, error: assignmentsError } = await supabase
-        .from('country_assignments')
-        .select('*');
-
-      if (committeesError) throw committeesError;
-      if (delegatesError) throw delegatesError;
       if (assignmentsError) throw assignmentsError;
       setAssignments((assignmentsData as any) || []);
 

@@ -35,29 +35,31 @@ export default function ChairAwards() {
     const load = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        const { data: admin, error: e1 } = await supabase.from('admin_users').select('id').eq('email', (user?.email || '').toLowerCase()).single();
-        if (e1) throw e1;
-        setAdminId((admin as any)?.id ?? null);
-
-        const { data: settings, error: e2 } = await supabase.from('award_settings').select('locked').eq('id', 1).single();
-        if (e2) throw e2;
-        setLocked(!!settings?.locked);
-
         const ids = committees.map((c: any) => c.id);
-        if (ids.length) {
-          const { data: awards, error: e3 } = await supabase.from('committee_awards').select('*').in('committee_id', ids);
+        const appIds = assignedDelegates.map((d: any) => d.id);
+        const [admin, settings, awards, seats] = await Promise.all([
+          supabase.from('admin_users').select('id').eq('email', (user?.email || '').toLowerCase()).single(),
+          supabase.from('award_settings').select('locked').eq('id', 1).single(),
+          ids.length ? supabase.from('committee_awards').select('*').in('committee_id', ids) : null,
+          appIds.length ? supabase.from('country_assignments').select('application_id, country, country_name').in('application_id', appIds) : null,
+        ]);
+        if (admin.error) throw admin.error;
+        setAdminId((admin.data as any)?.id ?? null);
+
+        if (settings.error) throw settings.error;
+        setLocked(!!settings.data?.locked);
+
+        if (awards) {
           // Empty boxes here would let Save wipe the picks already made.
-          if (e3) throw e3;
+          if (awards.error) throw awards.error;
           const p: Record<string, string> = {};
-          (awards || []).forEach((a: any) => { p[`${a.committee_id}:${a.award_type}`] = a.application_id || ''; });
+          (awards.data || []).forEach((a: any) => { p[`${a.committee_id}:${a.award_type}`] = a.application_id || ''; });
           setPicks(p);
         }
 
-        const appIds = assignedDelegates.map((d: any) => d.id);
-        if (appIds.length) {
-          const { data: ca } = await supabase.from('country_assignments').select('application_id, country, country_name').in('application_id', appIds);
+        if (seats) {
           const m: Record<string, string> = {};
-          (ca || []).forEach((x: any) => { m[x.application_id] = x.country || x.country_name || ''; });
+          (seats.data || []).forEach((x: any) => { m[x.application_id] = x.country || x.country_name || ''; });
           setCountryByApp(m);
         }
       } catch {
