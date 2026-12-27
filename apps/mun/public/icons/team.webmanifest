@@ -1,0 +1,21 @@
+{
+  "name": "Turon Team",
+  "short_name": "Turon Team",
+  "description": "The students behind the Turon projects.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#013399",
+  "theme_color": "#013399",
+  "icons": [
+    {
+      "src": "/icons/admin/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/admin/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

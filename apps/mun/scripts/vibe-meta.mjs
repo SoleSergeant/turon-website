@@ -26,6 +26,9 @@ set(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content=
 set(/<meta property="og:image" content="[^"]*"/, `<meta property="og:image" content="${IMAGE}"`);
 set(/<meta name="twitter:image" content="[^"]*"/, `<meta name="twitter:image" content="${IMAGE}"`);
 set(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="/vibe/favicon.svg" />');
+set(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="/vibe/manifest.webmanifest" />');
+set(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="/vibe/apple-touch-icon.png" />');
+set(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#011F5C" />');
 
 mkdirSync('dist/vibe', { recursive: true });
 writeFileSync('dist/vibe/index.html', html);

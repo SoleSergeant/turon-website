@@ -207,6 +207,8 @@ function sharePage(host, pathname, preview) {
     path = path.slice('/vibe'.length);
   }
   if (!site || site === 'hub' || site === 'research' || path === '/') return null;
+  // Certificates and service records: /verify/CODE is the same page as /verify.
+  if (path.startsWith('/verify/')) path = '/verify';
   const page = sharePages[site].find(entry => entry.path === path);
   return page && { site, file: `/page-meta/${site}-${page.slug}.html` };
 }
@@ -224,7 +226,7 @@ export default async function middleware(request) {
   const tm = TURONMUN_HOST.exec(host);
   if (tm) return Response.redirect(fromTuronmun(url, tm[1]), 308);
   const preview = TEST_HOST.test(host);
-  const shareAsset = /^\/assets\/share\/([a-z]+)\/[a-z0-9-]+\.png$/.exec(url.pathname);
+  const shareAsset = /^\/assets\/share\/([a-z]+)\/[a-z0-9-]+\.(?:png|jpg)$/.exec(url.pathname);
   if (shareAsset) {
     const site = shareAsset[1];
     if (!Object.hasOwn(shareSites, site) || (!preview && shareSites[site].sealed && !(await isLaunched(site)))) {

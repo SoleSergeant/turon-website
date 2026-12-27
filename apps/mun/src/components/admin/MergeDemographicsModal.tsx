@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import React, { useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -108,14 +109,14 @@ const MergeDemographicsModal: React.FC<Props> = ({ field, buckets, aliases, onCl
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col animate-in fade-in zoom-in duration-200">
+      <DialogPanel label={`Merge duplicate ${LABEL[field]}`} onClose={onClose} className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col animate-in fade-in zoom-in duration-200">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b">
           <div className="flex items-center gap-2">
             <Merge className="h-5 w-5 text-panel-600" />
             <h3 className="text-lg font-semibold text-gray-900">Merge duplicate {LABEL[field]}</h3>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
@@ -219,7 +220,7 @@ const MergeDemographicsModal: React.FC<Props> = ({ field, buckets, aliases, onCl
             Done
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 };

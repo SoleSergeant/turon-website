@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 
 interface RegistrationStepsProps {
   currentStep: number;
-  labels?: string[];   // override the default step labels (5 items); 6th is always "Confirmation"
+  labels?: string[];   // override the default step labels (5 items)
 }
 
 const RegistrationSteps: React.FC<RegistrationStepsProps> = ({ currentStep, labels }) => {
@@ -15,8 +15,10 @@ const RegistrationSteps: React.FC<RegistrationStepsProps> = ({ currentStep, labe
     { number: 3, label: resolved[2] },
     { number: 4, label: resolved[3] },
     { number: 5, label: resolved[4] },
-    { number: 6, label: "Confirmation" },
   ];
+
+  // After the last page the application is sent: nothing left to count.
+  if (currentStep > steps.length) return null;
 
   return (
     <div className="max-w-4xl mx-auto mb-10">
@@ -40,7 +42,7 @@ const RegistrationSteps: React.FC<RegistrationStepsProps> = ({ currentStep, labe
 
       {/* Desktop View */}
       <div className="hidden md:block">
-        <div className="flex items-center justify-between mb-6">
+        <div className="relative flex items-center justify-between mb-6">
           {steps.map((step) => (
             <div key={step.number} className="flex flex-col items-center z-10">
               <div

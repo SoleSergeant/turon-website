@@ -16,6 +16,7 @@ import {
   Merge
 } from 'lucide-react';
 import MergeDemographicsModal, { Bucket, Alias } from '@/components/admin/MergeDemographicsModal';
+import LoadFailed from '@/components/LoadFailed';
 
 // Existing region normalization, extracted verbatim so it can run before the
 // admin alias map is applied. Turns "Fergana, Uzbekistan" → "Fergana", etc.
@@ -67,6 +68,7 @@ interface AnalyticsData {
 
 const Analytics = () => {
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [data, setData] = useState<AnalyticsData>({
     totalRegistrations: 0,
     schoolsCount: 0,
@@ -91,6 +93,8 @@ const Analytics = () => {
   }, []);
 
   const fetchAnalytics = async () => {
+    setLoading(true);
+    setFailed(false);
     try {
       // Fetch all applications
       const season = await getCurrentSeason();
@@ -260,6 +264,7 @@ const Analytics = () => {
 
     } catch (error) {
       console.error('Error fetching analytics:', error);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -275,6 +280,8 @@ const Analytics = () => {
       </AdminLayout>
     );
   }
+
+  if (failed) return <AdminLayout title="Analytics"><LoadFailed what="the numbers" onRetry={fetchAnalytics} /></AdminLayout>;
 
   return (
     <AdminLayout title="Analytics">
@@ -301,7 +308,7 @@ const Analytics = () => {
               <div>
                 <p className="text-sm text-gray-600">Schools Participating</p>
                 <p className="text-2xl font-semibold text-gray-900">{data.schoolsCount}</p>
-                <p className="text-xs text-green-600">Unique institutions</p>
+                <p className="text-xs text-green-700">Unique institutions</p>
               </div>
               <School className="h-8 w-8 text-green-500" />
             </div>
@@ -321,7 +328,7 @@ const Analytics = () => {
               <div>
                 <p className="text-sm text-gray-600">Acceptance Rate</p>
                 <p className="text-2xl font-semibold text-gray-900">{data.acceptanceRate}%</p>
-                <p className="text-xs text-orange-600">{data.statusDistribution.find(s => s.status === 'Accepted')?.count || 0} approved</p>
+                <p className="text-xs text-orange-700">{data.statusDistribution.find(s => s.status === 'Accepted')?.count || 0} approved</p>
               </div>
               <Award className="h-8 w-8 text-orange-500" />
             </div>
@@ -333,7 +340,7 @@ const Analytics = () => {
           {/* Committee Distribution */}
           <div className="bg-white rounded-lg shadow-sm border p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Committee Assignments</h3>
+              <h2 className="text-lg font-semibold text-gray-900">Committee Assignments</h2>
               <Globe className="h-5 w-5 text-panel-500" />
             </div>
             <div className="space-y-3">
@@ -362,7 +369,7 @@ const Analytics = () => {
           {/* Top Locations */}
           <div className="bg-white rounded-lg shadow-sm border p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Top Locations</h3>
+              <h2 className="text-lg font-semibold text-gray-900">Top Locations</h2>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setMergeField('region')}
@@ -400,11 +407,11 @@ const Analytics = () => {
         {/* Top Schools */}
         <div className="bg-white rounded-lg shadow-sm border p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">Top Schools</h3>
+            <h2 className="text-lg font-semibold text-gray-900">Top Schools</h2>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setMergeField('school')}
-                className="flex items-center gap-1 text-xs font-medium text-green-600 hover:text-green-800 border border-green-200 hover:border-green-300 rounded-md px-2 py-1 transition-colors"
+                className="flex items-center gap-1 text-xs font-medium text-green-700 hover:text-green-900 border border-green-200 hover:border-green-300 rounded-md px-2 py-1 transition-colors"
                 title="Merge duplicate school names"
               >
                 <Merge size={13} /> Merge

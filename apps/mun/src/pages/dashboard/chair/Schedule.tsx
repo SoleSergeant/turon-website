@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Calendar, Clock, MapPin, Filter } from 'lucide-react';
 import { useSchedule } from '@/hooks/useSchedule';
 import { cn } from '@/lib/utils';
+import LoadFailed from '@/components/LoadFailed';
 
 const categoryConfig: Record<string, { dot: string; badge: string; label: string }> = {
   general:   { dot: 'bg-blue-500',       badge: 'bg-desk-wash text-desk-navy',         label: 'General'   },
@@ -12,7 +13,7 @@ const categoryConfig: Record<string, { dot: string; badge: string; label: string
 };
 
 export default function ChairSchedule() {
-  const { scheduleData, loading, error } = useSchedule();
+  const { scheduleData, loading, failed, refresh } = useSchedule();
   const [filter, setFilter] = useState<string | null>(null);
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null);
 
@@ -28,16 +29,13 @@ export default function ChairSchedule() {
     );
   }
 
+  if (failed) return <LoadFailed what="the schedule" onRetry={refresh} />;
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div>
         {day && <p className="font-semibold text-desk-ink2">{day.date}</p>}
-        {error && (
-          <div className="mt-3 p-3 bg-desk-gold-wash border border-desk-gold rounded-lg">
-            <p className="text-desk-gold-ink text-sm">{error}</p>
-          </div>
-        )}
       </div>
 
       {/* Filter bar */}
@@ -97,7 +95,9 @@ export default function ChairSchedule() {
               >
                 <button
                   type="button"
-                  className="w-full text-left px-5 py-4 hover:bg-desk-wash transition-colors"
+                  className="w-full text-left px-5 py-4 enabled:hover:bg-desk-wash transition-colors"
+                  disabled={!event.description}
+                  aria-expanded={event.description ? isExpanded : undefined}
                   onClick={() => event.description ? setExpandedEvent(isExpanded ? null : id) : undefined}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -120,7 +120,7 @@ export default function ChairSchedule() {
                           )}
                         </div>
                         {/* Title */}
-                        <h4 className="text-desk-ink font-semibold text-sm leading-snug">{event.title}</h4>
+                        <h2 className="text-desk-ink font-semibold text-sm leading-snug">{event.title}</h2>
                       </div>
                     </div>
 

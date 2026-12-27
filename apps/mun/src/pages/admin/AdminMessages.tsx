@@ -8,6 +8,7 @@ import { CheckCircle, Mail, Trash2, Reply, Loader2, CornerDownRight } from 'luci
 import { useToast } from '@/hooks/use-toast';
 import { buildEmail, loadEmailTexts, sendEmails } from '@/lib/email';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Message {
   id: string;
@@ -36,6 +37,7 @@ const formatDate = (dateString: string) =>
 const AdminMessages = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>('open');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
@@ -55,8 +57,9 @@ const AdminMessages = () => {
         .order('created_at', { ascending: false });
       if (error) throw error;
       setMessages((data as Message[]) || []);
-    } catch (error: any) {
-      toast({ title: 'Could not load messages', description: error?.message, variant: 'destructive' });
+      setFailed(false);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -155,7 +158,7 @@ const AdminMessages = () => {
                     filter === f.key ? 'bg-panel-600 text-white' : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
-                  {f.label} <span className="opacity-70">({counts[f.key]})</span>
+                  {f.label} <span className="font-normal tabular-nums">({counts[f.key]})</span>
                 </button>
               ))}
             </div>
@@ -167,14 +170,16 @@ const AdminMessages = () => {
           <div className="flex justify-center py-12">
             <div className="loader w-8 h-8 border-4 border-panel-500 border-t-transparent rounded-full animate-spin"></div>
           </div>
+        ) : failed ? (
+          <LoadFailed what="the messages" onRetry={fetchMessages} />
         ) : shown.length > 0 ? (
           <div className="grid grid-cols-1 gap-6">
             {shown.map((message) => (
               <Card key={message.id} className={message.is_read ? 'bg-gray-50' : 'bg-white border-l-4 border-l-panel-500'}>
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
                   <div className="min-w-0 break-words">
-                    <CardTitle className="text-xl flex items-center gap-2">
-                      {message.subject}
+                    <CardTitle as="h2" className="text-xl flex items-center gap-2">
+                      {message.subject || '(No subject)'}
                       {!message.is_read && <Badge variant="default" className="ml-2">New</Badge>}
                       {message.responded_at && <Badge variant="secondary" className="ml-2">Replied</Badge>}
                     </CardTitle>

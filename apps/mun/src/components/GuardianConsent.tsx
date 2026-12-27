@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { consentQuestion } from '@/lib/consent';
 import { HUB_URL } from '@/lib/domains';
+import { FieldProblem } from '@/components/CheckedForm';
 
 /**
  * Age / parent or guardian question. With a date of birth it appears only for
@@ -22,6 +23,7 @@ export default function GuardianConsent({ dateOfBirth, checked, onChange, proble
     <div className={className}>
       <label className="flex cursor-pointer items-start gap-3 py-1">
         <input
+          id="guardian-consent"
           type="checkbox"
           name="guardianConsent"
           checked={checked}
@@ -42,6 +44,7 @@ export default function GuardianConsent({ dateOfBirth, checked, onChange, proble
         <a href={`${HUB_URL}/privacy`} target="_blank" rel="noopener noreferrer" className={linkClass}>How we use your details</a>
       </p>
       {problem && <p id={`${id}-problem`} className="ml-8 mt-1 text-sm font-medium text-red-700">{problem}</p>}
+      <div className="ml-8"><FieldProblem of="guardian-consent" /></div>
     </div>
   );
 }

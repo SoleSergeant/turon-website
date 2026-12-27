@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { tashkentDate } from '@/lib/tashkentTime';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 export interface CustomQuestion {
@@ -131,9 +132,9 @@ export const useFormSettings = (formType: 'delegate' | 'chair' | 'volunteer') =>
     if (!settings) return settings === null ? null : settings?.closed_message;
     if (!settings.is_open) return settings.closed_message;
     if (settings.opens_at && new Date(settings.opens_at) > new Date())
-      return `Applications open on ${new Date(settings.opens_at).toLocaleDateString()}.`;
+      return `Applications open on ${tashkentDate(settings.opens_at)}.`;
     if (settings.deadline && new Date(settings.deadline) < new Date())
-      return `The application deadline passed on ${new Date(settings.deadline).toLocaleDateString()}.`;
+      return `The application deadline passed on ${tashkentDate(settings.deadline)}.`;
     if (settings.max_capacity !== null && approvedCount >= settings.max_capacity)
       return `All ${settings.max_capacity} spots have been filled.`;
     return null;

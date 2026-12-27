@@ -6,6 +6,7 @@ import AdditionalInfoStep from './AdditionalInfoStep';
 import ConfirmationStep from './ConfirmationStep';
 import type { FormQuestion } from '@/hooks/useFormSettings';
 import { questionsForStep } from '@/lib/defaultQuestions';
+import { Link } from 'react-router-dom';
 
 interface RegistrationContentProps {
   step: number;
@@ -102,6 +103,11 @@ const RegistrationContent: React.FC<RegistrationContentProps> = ({
 
           {step === 6 && <ConfirmationStep fee={fee} />}
         </motion.div>
+        {step <= 5 && (
+          <p className="mt-4 text-center text-sm">
+            <Link to="/register" className="inline-block py-2 text-diplomatic-700 underline underline-offset-2">← Back to registration</Link>
+          </p>
+        )}
       </div>
     </div>
   );

@@ -273,6 +273,22 @@ Every role and story walked through in a browser on the local copy. Merged and m
 - **Drafts** of the application forms are kept per account on the device; deadlines are shown and set in Tashkent time (`lib/tashkentTime.ts`); dashboards read only the current season.
 - Not changed, for the user to decide: a paper marked "Needs revision" can't be replaced; the delegate form stays open when a new season starts.
 
+## UI audit and fixes (2026-12-27, branch `claude/determined-tesla-g86eo0`)
+`UI_AUDIT.md` holds the report, what is still open and before/after pictures. No database change. What to keep using:
+- **Loading failed is never "empty":** show `components/LoadFailed.tsx` (`what`, `onRetry`) when a query fails, and keep "failed" apart from "nothing there" in the data code. Buttons that act on the list are off until it has loaded. Loading areas are at least as tall as the page (`min-h-[100dvh]`), or the footer jumps.
+- **Forms:** `CheckedForm` + `FieldProblem` (`components/CheckedForm.tsx`): every problem beside its field, focus on the first. No browser bubbles, no `window.confirm` (use `confirmAction`).
+- **Windows:** `components/DialogPanel.tsx` for every window (name, focus inside, Escape, focus back). An editor that opens inside a page: `admin/FormTitle` / `useFocusFirst`.
+- **Wide tables and tab bars:** `ScrollX` / `useScrollEdges` (fade at the edge, current tab in view).
+- **Dates and times** people read or type in the admin: `lib/tashkentTime.ts` ("20 March 2027", "09:00–10:30", always Tashkent). Never `toLocaleDateString()` without a locale. Statuses: `statusWord()`.
+- **Page heads:** `scripts/share-cards.mjs` writes `dist/page-meta/<site>-<page>.html`, and `<site>-other.html` for every other address (no canonical, so an unknown address doesn't claim to be the home page; the catch-all rewrites in `vercel.json` point there). `/verify/CODE` uses the `/verify` head (`noindex`). Photo covers are JPEG (`jpeg-js`); each season has its own picture (`munPhotos`): a new past season needs a line there and in `share-pages.js`.
+- **Icons and names per site** live in the static HTML (`index.html`, `host-meta.mjs`, `vibe-meta.mjs`), not in `Seo.tsx`; each site has its own manifest.
+- **Season photos** in `public/seasons/` need a 720px WebP copy beside them (`1.jpg` → `1-720.webp`, `photoSet()` in `content/seasons.ts`), or the grid shows a missing picture. Uploaded photos don't.
+- `Unbounded Fallback` in `index.css`: a system font stretched to Unbounded's width, so headings don't re-wrap when the font arrives.
+- framer-motion's `whileTap` makes its element focusable: don't wrap a link or button in it.
+- After changing `tailwind.config.ts` or admin class names run `npm run admin-theme`.
+- The hidden message (easter egg) is gone, on the user's word. The footer phone number and the personal Telegram credit link are meant to be public.
+- **Still to do by the user:** a new Observer form link before applications open (the card says "Not open yet" until then) and a new Android app version (the squeezed filter row, M26).
+
 ## Suggested next steps
 1. Fill the placeholders (team form, partner logos, hub Telegram/Instagram, Debate/Vibe pricing in the FAQ).
 2. Email secrets for `send-email`, then the Telegram login (launch step 5).

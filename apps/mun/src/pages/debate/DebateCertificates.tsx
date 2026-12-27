@@ -1,4 +1,3 @@
-import { plainError } from '@/lib/plainError';
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Award, Download, Loader2 } from 'lucide-react';
@@ -10,6 +9,7 @@ import { downloadCertificate } from '@/lib/certificate';
 import { ROLE_LABEL, type Participation } from '@/lib/participations';
 import DebateLayout, { focusRing, headingCls, secondaryButton } from './DebateLayout';
 import { useDebatePath } from './paths';
+import LoadFailed from '@/components/LoadFailed';
 
 /**
  * The signed-in account's Turon Debate certificates (debaters and judges).
@@ -22,7 +22,7 @@ export default function DebateCertificates() {
   const design = useCertificateDesign();
   const { toast } = useToast();
   const [rows, setRows] = useState<Participation[] | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function DebateCertificates() {
       .eq('user_id', user.id).in('role', ['debater', 'judge'])
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (error) setError(plainError(error.message));
+        if (error) setError(true);
         setRows(data ?? []);
       });
   }, [user?.id]);
@@ -60,7 +60,7 @@ export default function DebateCertificates() {
         {rows === null ? (
           <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-debate-blue" /></div>
         ) : error ? (
-          <p className="mt-8 text-red-700">Could not load your certificates: {error}</p>
+          <LoadFailed what="your certificates" className="mt-8" />
         ) : rows.length === 0 ? (
           <p className="mt-8 rounded-xl border-l-4 border-debate-maroon bg-slate-50 px-5 py-4 text-slate-700">
             Nothing here yet. Certificates appear after the event, once the results are published.

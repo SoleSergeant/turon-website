@@ -105,7 +105,7 @@ function Record({ r }: { r: TeamRecord }) {
             <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#E3EAF7]" style={{ boxShadow: `inset 0 0 0 2px ${group.accent}` }}>
               {r.photo_url
                 ? <img src={r.photo_url} alt="" className="h-full w-full object-cover" style={photoStyle({ photo_x: r.photo_x ?? 50, photo_y: r.photo_y ?? 50, photo_zoom: r.photo_zoom ?? 1 })} />
-                : <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-vibe text-xl font-bold text-[#7D8FB8]">{initials(r.name)}</span>}
+                : <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-vibe text-xl font-bold text-[#42557E]">{initials(r.name)}</span>}
             </div>
             <div>
               <p className="font-semibold">{r.name}</p>

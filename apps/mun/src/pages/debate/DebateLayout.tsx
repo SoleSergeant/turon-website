@@ -136,7 +136,7 @@ export default function DebateLayout({ title, children, nav }: {
           </div>
         </header>
 
-        <main id="content" className="flex-1 pt-14 sm:pt-16">{children}</main>
+        <main id="content" className="min-h-[100dvh] flex-1 pt-14 sm:pt-16">{children}</main>
 
         <footer className="bg-debate-blue-900 text-sm text-white/75">
           <div className="container mx-auto flex flex-col items-center justify-between gap-6 px-4 py-10 sm:flex-row">

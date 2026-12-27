@@ -1,11 +1,12 @@
 import React, { useLayoutEffect } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { ExternalLink, LogOut } from 'lucide-react';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuth } from '@/hooks/useAuth';
 import { ConfirmHost } from '@/components/admin/ConfirmDialog';
 import { TeamMark, teamFocus } from './TeamShell';
+import { useScrollEdges } from '@/hooks/useScrollEdges';
 import '@/styles/admin-theme.css';
 
 const TABS = [
@@ -22,6 +23,7 @@ const TABS = [
 const TeamAdminLayout: React.FC<{ children: React.ReactNode; title: string }> = ({ children, title }) => {
   const { user, logout } = useAuth();
   const { isRealOwner } = useAdminRole();
+  const tabRow = useScrollEdges<HTMLElement>(useLocation().pathname);
   const tabs = TABS.filter(t => isRealOwner || !t.owners); // Directors: applications only
 
   // Same light surfaces as the admin panel; this shell has no dark mode.
@@ -33,6 +35,7 @@ const TeamAdminLayout: React.FC<{ children: React.ReactNode; title: string }> = 
   return (
     <div className="admin-canvas min-h-screen font-sans text-gray-900">
       <Helmet><title>{`${title} · Turon Team admin`}</title><meta name="robots" content="noindex" /></Helmet>
+      <a href="#team-admin-main" className="skip-link">Skip to content</a>
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/admin" className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-md text-[#013399] ${teamFocus}`}>
@@ -49,7 +52,7 @@ const TeamAdminLayout: React.FC<{ children: React.ReactNode; title: string }> = 
             </button>
           </div>
         </div>
-        <nav aria-label="Team admin" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
+        <nav ref={tabRow} aria-label="Team admin" className="scroll-edges mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
           {tabs.map(t => (
             <NavLink
               key={t.to}
@@ -62,7 +65,7 @@ const TeamAdminLayout: React.FC<{ children: React.ReactNode; title: string }> = 
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main id="team-admin-main" tabIndex={-1} className="relative mx-auto max-w-6xl outline-none px-4 py-6 sm:px-6">
         <h1 className="sr-only">{title}</h1>
         {children}
       </main>

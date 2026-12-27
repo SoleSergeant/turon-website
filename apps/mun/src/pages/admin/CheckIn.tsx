@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { usePhone } from '@/hooks/usePhone';
@@ -12,6 +13,8 @@ import {
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import QrScanDialog from '@/components/admin/QrScanDialog';
 import { parseCheckInCode } from '@/lib/checkInCode';
+import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 type PersonKind = 'delegate' | 'chair';
 
@@ -38,6 +41,7 @@ const CheckIn = () => {
   const [search, setSearch] = useState('');
   const [hideArrived, setHideArrived] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<Person | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -64,8 +68,9 @@ const CheckIn = () => {
       if (list.error) throw list.error;
       setPeople((list.data as Person[]) ?? []);
       setCommittees(comms.data ?? []);
-    } catch (err: any) {
-      if (!quiet) toast({ title: 'Error loading check-in list', description: err.message, variant: 'destructive' });
+      setFailed(false);
+    } catch {
+      if (!quiet) setFailed(true);
     } finally {
       if (!quiet) setLoading(false);
     }
@@ -176,7 +181,7 @@ const CheckIn = () => {
         committeeName(p.committee_id),
         displayLocation(p) || '',
         p.checked_in_at ? 'Arrived' : 'No-show',
-        p.checked_in_at ? new Date(p.checked_in_at).toLocaleString() : '',
+        p.checked_in_at ? tashkentDateTime(p.checked_in_at) : '',
       ]);
     });
     downloadCsv(datedFilename('turonmun_checkin'), rows);
@@ -219,7 +224,7 @@ const CheckIn = () => {
         </div>
 
         {/* Progress: one compact line so search stays near the top on a phone */}
-        <div className="rounded-lg border bg-white px-4 py-3">
+        <div hidden={failed} className="rounded-lg border bg-white px-4 py-3">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span><span className="text-xl font-semibold tabular-nums text-gray-900">{arrivedCount}</span> <span className="text-gray-500">of {totalCount} arrived</span></span>
             <span className="text-gray-500">{totalCount - arrivedCount} to come</span>
@@ -269,6 +274,8 @@ const CheckIn = () => {
         {/* People grid */}
         {loading ? (
           <div className="text-center py-16 text-gray-500"><Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" /> Loading…</div>
+        ) : failed ? (
+          <LoadFailed what="the check-in list" onRetry={() => fetchAll()} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {filtered.length === 0 && (
@@ -295,7 +302,7 @@ const CheckIn = () => {
                         p.kind === 'chair' ? 'bg-purple-100 text-purple-700' : 'bg-sky-100 text-sky-700'
                       }`}>{roleLabel(p)}</span>
                     </div>
-                    <p className="text-xs text-gray-500 truncate">{committeeName(p.committee_id)} · {displayLocation(p)}</p>
+                    <p className="text-xs text-gray-500 truncate">{[committeeName(p.committee_id), displayLocation(p)].filter(Boolean).join(' · ')}</p>
                   </div>
                   {isIn ? (
                     <button
@@ -321,7 +328,7 @@ const CheckIn = () => {
         {/* Badge handoff modal */}
         {selected && (
           <div className="!mt-0 fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <DialogPanel label={`Check in ${selected.full_name}`} onClose={() => setSelected(null)} className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
               <div className={`px-6 py-4 text-white flex items-center justify-between ${
                 selected.kind === 'chair'
                   ? 'bg-purple-700'
@@ -382,7 +389,7 @@ const CheckIn = () => {
                   <button
                     onClick={confirmCheckIn}
                     disabled={confirming}
-                    className="w-full px-4 py-4 bg-green-600 text-white rounded-xl font-bold text-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full px-4 py-4 bg-green-700 text-white rounded-xl font-bold text-lg hover:bg-green-800 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {confirming ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
                     Confirm & Check In
@@ -394,7 +401,7 @@ const CheckIn = () => {
                   className="w-full min-h-[44px] px-4 py-2 text-gray-500 hover:text-gray-800 text-sm"
                 >{selected.checked_in_at ? (fromScan ? 'Scan the next person' : 'Close') : 'Wrong person: go back'}</button>
               </div>
-            </div>
+            </DialogPanel>
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Download, X } from 'lucide-react';
@@ -7,6 +8,7 @@ import { downloadCsv, datedFilename } from '@/lib/csv';
 
 import { PrivateFileLink } from '@/components/PrivateFile';
 import { hasFile } from '@/lib/storedPath';
+import ScrollX from '@/components/ScrollX';
 interface DelegatesProps {
   committees: any[];
   applications: any[];
@@ -93,7 +95,7 @@ export default function ChairDelegates() {
             {searchTerm ? 'No delegate matches that search.' : 'Delegates appear here once the Secretariat seats them in your committee.'}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <ScrollX>
             <table className="w-full min-w-[640px] text-left text-[0.9375rem]">
               <thead className="bg-desk-paper text-sm text-desk-muted">
                 <tr>
@@ -129,7 +131,7 @@ export default function ChairDelegates() {
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollX>
         )}
       </div>
 
@@ -143,10 +145,7 @@ export default function ChairDelegates() {
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={() => setViewingPaper(null)}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+            <DialogPanel label="Position paper" onClose={() => setViewingPaper(null)}
               className="bg-white border border-desk-line rounded-2xl p-6 w-full max-w-3xl max-h-[85vh] flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
@@ -185,7 +184,7 @@ export default function ChairDelegates() {
                   </p>
                 )}
               </div>
-            </motion.div>
+            </DialogPanel>
           </motion.div>
         )}
       </AnimatePresence>

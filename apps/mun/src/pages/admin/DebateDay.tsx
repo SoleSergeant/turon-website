@@ -14,6 +14,8 @@ import {
   type EventData, type Debater, loadEvent, generatePairings, splitIntoTeams, nextSlot, seatLabel, TEAM_TONES,
   teamRankings, pairResults,
 } from '@/lib/debateEvent';
+import LoadFailed from '@/components/LoadFailed';
+import { useScrollEdges } from '@/hooks/useScrollEdges';
 
 type Tab = 'teams' | 'pairings' | 'rounds' | 'results';
 
@@ -22,8 +24,9 @@ export default function DebateDay() {
   const { toast } = useToast();
   const debate = useContent('debate');
   const [data, setData] = useState<EventData | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('teams');
+  const tabRow = useScrollEdges<HTMLDivElement>(`${tab}${!!data}`);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -36,8 +39,9 @@ export default function DebateDay() {
       if (arrived.error) throw arrived.error;
       const ids = new Set((arrived.data || []).map(r => r.id));
       setData({ ...event, roster: event.roster.filter(d => ids.has(d.id)) });
+      setFailed(false);
     } catch {
-      setMissing(true);
+      setFailed(true);
     }
   }, []);
 
@@ -200,22 +204,20 @@ export default function DebateDay() {
       <div className="space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-gray-600">Teams, one-on-one pairings and live results for {debate.name}. Only debaters checked in at <Link to={adminPath('/debate-check-in')} className="text-panel-700 hover:underline">Check-in</Link> appear here.</p>
+            <p className="text-gray-600">Teams, one-on-one pairings and live results for {debate.name}. Only debaters checked in at <Link to={adminPath('/debate-check-in')} className="text-panel-700 underline underline-offset-2">Check-in</Link> appear here.</p>
           </div>
           <Link to={adminPath('/judging')} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
             <Gavel className="h-4 w-4" /> Open the judges' panel
           </Link>
         </div>
 
-        {missing ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            Debate day isn't set up yet. Run <code className="font-mono">supabase/migrations/045_debate_judging.sql</code> first.
-          </div>
+        {failed && !data ? (
+          <LoadFailed what="debate day" onRetry={load} />
         ) : !data ? (
           <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : (
           <>
-            <div className="flex gap-2 overflow-x-auto border-b" role="tablist">
+            <div ref={tabRow} className="scroll-edges flex gap-2 overflow-x-auto border-b" role="tablist">
               {tabs.map(t => (
                 <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); if (t.key === 'results') load(); }}
                   className={`-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-sm font-medium sm:px-4 ${tab === t.key ? 'border-panel-600 text-panel-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>
@@ -229,7 +231,7 @@ export default function DebateDay() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-gray-600">
                     {data.roster.length} accepted · {seated.length} in teams.{' '}
-                    Debaters see their team only when <Link to={adminPath('/debate-site')} className="text-panel-700 hover:underline">Debate website → Show teams to debaters</Link> is on
+                    Debaters see their team only when <Link to={adminPath('/debate-site')} className="text-panel-700 underline underline-offset-2">Debate website → Show teams to debaters</Link> is on
                     {debate.reveal_teams ? ' (it is).' : ' (it is off).'}
                   </p>
                   <div className="flex gap-2">
@@ -273,7 +275,7 @@ export default function DebateDay() {
                 </div>
 
                 <div className="rounded-xl border bg-white shadow-sm">
-                  <h3 className="border-b px-5 py-3 font-semibold text-gray-900">Arrived debaters</h3>
+                  <h2 className="border-b px-5 py-3 font-semibold text-gray-900">Arrived debaters</h2>
                   {data.roster.length === 0 ? (
                     <p className="px-5 py-8 text-center text-sm text-gray-500">Nobody has checked in yet. Check debaters in on the Check-in page; they appear here within 15 seconds.</p>
                   ) : (
@@ -342,7 +344,7 @@ export default function DebateDay() {
               <div className="space-y-6">
                 <DebateResults data={data} criteria={debate.judging_criteria} />
                 <section className="rounded-xl border bg-white p-5 shadow-sm">
-                  <h3 className="font-semibold text-gray-900">Save to participation history</h3>
+                  <h2 className="font-semibold text-gray-900">Save to participation history</h2>
                   <p className="mt-1 text-sm text-gray-600">
                     After the event: adds every accepted debater (with team, "Winning team" and one-on-one wins) and every judge to their My History.
                     Saving again updates the same event.

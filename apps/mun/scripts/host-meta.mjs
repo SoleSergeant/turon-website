@@ -34,7 +34,7 @@ const PAGES = [
     url: `${TEAM}/`,
     // The team page's own address, so the card names team.turon.one.
     image: `${TEAM}/hub/assets/img/og.jpg?v=3`,
-    icon: HUB_ICONS, touch: HUB_TOUCH, theme: '#013399',
+    icon: HUB_ICONS, touch: HUB_TOUCH, theme: '#013399', manifest: '/icons/team.webmanifest',
   },
   {
     dir: 'tasks-app',
@@ -68,7 +68,7 @@ const PAGES = [
     description: 'Sign in to chair your TuronMUN committee: roll call, speakers and motions.',
     url: `${CHAIR}/`,
     image: `${SITE}/og-image.png?v=2`,
-    noindex: true,
+    noindex: true, manifest: '/icons/chair.webmanifest',
   },
 ];
 
@@ -94,7 +94,8 @@ for (const p of PAGES) {
   if (p.theme) set(/<meta name="theme-color" content="[^"]*"/, `<meta name="theme-color" content="${p.theme}"`);
   if (p.manifest) set(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="${p.manifest}" />`);
   if (p.viewport) set(/<meta name="viewport"[^>]*>/, p.viewport);
-  if (p.noindex) set(/<meta name="viewport"[^>]*>/, (m) => `${m}\n  <meta name="robots" content="noindex" />`);
+  // data-rh: the page's own noindex replaces it (the chair pages don't set one).
+  if (p.noindex) set(/<meta name="viewport"[^>]*>/, (m) => `${m}\n  <meta name="robots" content="noindex"${p.dir === 'chair-app' ? '' : ' data-rh="true"'} />`);
   mkdirSync(`dist/${p.dir}`, { recursive: true });
   writeFileSync(`dist/${p.dir}/index.html`, html);
 }

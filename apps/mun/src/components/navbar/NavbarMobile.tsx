@@ -210,7 +210,6 @@ const NavbarMobile: React.FC<NavbarMobileProps> = ({
                         <motion.div
                           key={item.name}
                           whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
                           className="transition-all duration-300"
                         >
                           <MobileDropdownItem
@@ -254,7 +253,6 @@ const NavbarMobile: React.FC<NavbarMobileProps> = ({
               {user ? (
                 <motion.div
                   whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
                 >
                   <Link
                     to="/dashboard"
@@ -268,7 +266,6 @@ const NavbarMobile: React.FC<NavbarMobileProps> = ({
               ) : (
                 <motion.div
                   whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
                 >
                   <Link
                     to="/login"

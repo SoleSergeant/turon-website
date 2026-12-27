@@ -8,6 +8,7 @@ import ProgramSignIn from '@/components/program/ProgramSignIn';
 import { TEAM_THEME } from '@/components/program/theme';
 import { TeamBrand, TeamHead } from './TeamShell';
 import TwoStepGate from '@/components/admin/TwoStepGate';
+import { LoadFailedPage } from '@/components/LoadFailed';
 
 const Spinner = () => (
   <div className="flex min-h-screen items-center justify-center bg-[#F3F6FB]">
@@ -27,9 +28,10 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
 
 /** Checked after sign-in (keyed by user, so a fresh sign-in re-reads the access). */
 const Allowed = ({ children, directors }: { children: React.ReactNode; directors: boolean }) => {
-  const { isRealOwner, realMemberships, loading } = useAdminRole();
+  const { isRealOwner, realMemberships, loading, failed } = useAdminRole();
   const { user, logout } = useAuth();
   if (loading) return <Spinner />;
+  if (failed) return <LoadFailedPage />;
   const director = can(realMemberships, TEAM_APPLICATIONS.project, TEAM_APPLICATIONS.roles);
   if (isRealOwner || (directors && director)) return <TwoStepGate>{children}</TwoStepGate>;
   // A Director on an owners' page (form, team list): back to the applications.

@@ -4,7 +4,7 @@ import { ListChecks } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { errorMessage } from '@/lib/program';
-import { fromLocalInput, toLocalInput } from '@/lib/programRules';
+import { fromTashkentInput, toTashkentInput } from '@/lib/programRules';
 import { roundDetails, saveRoundDetails, studentChecklist, type StudentChecklist } from '@/lib/research';
 import { tashkentDate } from '@/lib/tashkentTime';
 
@@ -21,7 +21,7 @@ export function AcceptedDetails({ roundId }: { roundId: string }) {
   useEffect(() => {
     let on = true;
     setState('loading'); setDirty(false);
-    roundDetails(roundId).then(d => { if (on) { setGroup(d.group_url ?? ''); setBy(toLocalInput(d.confirm_by)); setState('ready'); } }, () => { if (on) setState('failed'); });
+    roundDetails(roundId).then(d => { if (on) { setGroup(d.group_url ?? ''); setBy(toTashkentInput(d.confirm_by)); setState('ready'); } }, () => { if (on) setState('failed'); });
     return () => { on = false; };
   }, [roundId]);
 
@@ -31,7 +31,7 @@ export function AcceptedDetails({ roundId }: { roundId: string }) {
     if (url && !/^https:\/\/t\.me\/\S+$/.test(url)) { toast({ title: 'Check the group link', description: 'It should start with https://t.me/', variant: 'destructive' }); return; }
     setState('saving');
     try {
-      await saveRoundDetails(roundId, { group_url: url || null, confirm_by: fromLocalInput(by) });
+      await saveRoundDetails(roundId, { group_url: url || null, confirm_by: fromTashkentInput(by) });
       setDirty(false);
       toast({ title: 'Saved for accepted students' });
     } catch (err) { toast({ title: 'Could not save', description: errorMessage(err), variant: 'destructive' }); }

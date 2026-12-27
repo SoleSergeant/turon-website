@@ -7,6 +7,7 @@ import type { Committee, CommitteeFormData, initialFormState } from '../types';
 export const useCommitteeData = () => {
   const [committees, setCommittees] = useState<Committee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const { toast } = useToast();
@@ -47,13 +48,10 @@ export const useCommitteeData = () => {
       if (error) throw error;
 
       setCommittees(data || []);
+      setFailed(false);
     } catch (error) {
       console.error('Error fetching committees:', error);
-      toast({
-        title: "Could not load committees",
-        description: (error as any)?.message,
-        variant: "destructive",
-      });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -62,6 +60,7 @@ export const useCommitteeData = () => {
   return {
     committees,
     loading,
+    failed,
     authLoading,
     isAuthenticated,
     setIsAuthenticated,

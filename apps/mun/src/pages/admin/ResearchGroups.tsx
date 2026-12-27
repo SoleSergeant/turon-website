@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PROGRAMS, errorMessage, fetchCurrentRound } from '@/lib/program';
 import { deleteGroup, placeStudent, saveGroup, schoolAdmin, type SchoolGroup } from '@/lib/research';
 import { LAST_WEEK, MAY_MISS, TEAM_NUMBERS } from '@/lib/researchSchool';
+import LoadFailed from '@/components/LoadFailed';
 
 type Data = NonNullable<Awaited<ReturnType<typeof schoolAdmin>>>;
 type Draft = Omit<SchoolGroup, 'id'> & { id?: string };
@@ -60,7 +61,7 @@ export default function ResearchGroups() {
 
   return (
     <AdminLayout title="Groups">
-      {error ? <p role="alert" className="text-sm text-red-700">{error} <button type="button" onClick={() => void load()} className="underline">Try again</button></p>
+      {error ? <LoadFailed what="the groups" onRetry={() => void load()} />
         : round === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading" />
         : !data ? <p className="rounded-lg border bg-white p-5 text-sm text-gray-600">There is no round yet. An owner starts one on the Round page.</p>
         : (
@@ -96,7 +97,7 @@ export default function ResearchGroups() {
                   </li>
                 ))}
               </ul>
-              {data.groups.length > 0 && <p className="border-t border-gray-100 p-4 text-sm sm:px-5"><a href={`${PROGRAMS.research.site}/group`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-[#013399] underline">Open the group leaders’ page <ExternalLink className="h-3.5 w-3.5" aria-hidden /></a><span className="ml-2 text-gray-600">Teams, papers and attendance of every group. Sign in there with this account.</span></p>}
+              {data.groups.length > 0 && <p className="border-t border-gray-100 p-4 text-sm sm:px-5"><a href={`${PROGRAMS.research.site}/group`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-panel-700 underline">Open the group leaders’ page <ExternalLink className="h-3.5 w-3.5" aria-hidden /></a><span className="ml-2 text-gray-600">Teams, papers and attendance of every group. Sign in there with this account.</span></p>}
             </section>
             <section className="rounded-lg border bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">

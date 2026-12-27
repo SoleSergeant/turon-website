@@ -14,8 +14,9 @@ import {
 } from '@/lib/program';
 import { PROGRAMS } from '@/lib/program';
 import {
-  MAX_QUESTIONS, choiceQuestionsBefore, cleanQuestions, followRenamedOptions, formatWhen, fromLocalInput, newQuestionId, questionProblem, roundState, toLocalInput,
+  MAX_QUESTIONS, choiceQuestionsBefore, cleanQuestions, followRenamedOptions, formatWhen, fromTashkentInput, newQuestionId, questionProblem, roundState, toTashkentInput,
 } from '@/lib/programRules';
+import LoadFailed from '@/components/LoadFailed';
 
 const TYPES: { value: QuestionType; label: string }[] = [
   { value: 'short', label: 'Short answer' },
@@ -39,7 +40,7 @@ function WhoTags({ q }: { q: Question }) {
   return (
     <p className="mt-1.5 flex flex-wrap gap-1.5">
       {values.length
-        ? values.map(v => <span key={v} className={`${tag} bg-blue-50 text-[#013399]`}>{v}</span>)
+        ? values.map(v => <span key={v} className={`${tag} bg-panel-100 text-panel-800`}>{v}</span>)
         : <span className={`${tag} bg-gray-100 text-gray-700`}>Everyone</span>}
     </p>
   );
@@ -89,7 +90,7 @@ function WhoSees({ q, index, questions, onChange }: {
               {(source.options ?? []).map(o => o.trim()).filter(Boolean).map(o => {
                 const on = values.includes(o);
                 return (
-                  <label key={o} className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm ${on ? 'border-[#013399] bg-blue-50 text-[#013399]' : 'border-gray-300 bg-white text-gray-700'}`}>
+                  <label key={o} className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm ${on ? 'border-panel-600 bg-panel-100 text-panel-800' : 'border-gray-300 bg-white text-gray-700'}`}>
                     <input type="checkbox" checked={on} onChange={e => toggle(o, e.target.checked)} /> {o}
                   </label>
                 );
@@ -141,8 +142,8 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
       const r = await fetchCurrentRound(project);
       setRound(r);
       if (r) {
-        setOpens(toLocalInput(r.opens_at));
-        setCloses(toLocalInput(r.closes_at));
+        setOpens(toTashkentInput(r.opens_at));
+        setCloses(toTashkentInput(r.closes_at));
         setTeamMax(r.team_max);
         setQuestions(r.questions);
         setNewTeamMax(r.team_max);
@@ -186,8 +187,8 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!round) return;
-    const opensIso = fromLocalInput(opens);
-    const closesIso = fromLocalInput(closes);
+    const opensIso = fromTashkentInput(opens);
+    const closesIso = fromTashkentInput(closes);
     if (opensIso && closesIso && Date.parse(closesIso) <= Date.parse(opensIso)) {
       toast({ title: 'Check the dates', description: 'The closing date must be after the opening date.', variant: 'destructive' });
       return;
@@ -268,9 +269,9 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
     <AdminLayout title={`${program.name} round`}>
       <div className="max-w-3xl space-y-6">
         {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
+          <div className="flex min-h-[80dvh] justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
         ) : loadError ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Could not load the round: {loadError}</div>
+          <LoadFailed what="the round" onRetry={load} />
         ) : !round ? (
           <div className="rounded-lg border bg-white p-6 text-sm text-gray-600">No round yet. {isOwner ? 'Start one below: it comes with the basic questions, ready to edit.' : 'An owner starts the first round.'}</div>
         ) : (
@@ -303,7 +304,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
                   </label>
                 )}
               </div>
-              <p className="mt-3 text-xs text-gray-500">Times are in your computer's time zone. The form takes applications only between these two dates, and people can change their application until it closes.</p>
+              <p className="mt-3 text-xs text-gray-500">Times are Tashkent time. The form takes applications only between these two dates, and people can change their application until it closes.</p>
             </section>
 
             <section className="rounded-lg border bg-white p-5 shadow-sm">
@@ -378,9 +379,10 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
           </form>
         )}
 
-        {project === 'research' && round && <AcceptedDetails roundId={round.id} />}
+        {project === 'research' && !loading && round && <AcceptedDetails roundId={round.id} />}
 
-        {project === 'vibe' && (
+        {/* Nothing below makes sense while the round is unknown: a new one could be started by mistake. */}
+        {project === 'vibe' && !loading && !loadError && (
           <section className="rounded-lg border bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Vibe Turon site</h2>
             <p className="mt-1 text-sm text-gray-500">What the landing page at {PROGRAMS.vibe.site.replace('https://', '')} shows.</p>
@@ -409,7 +411,7 @@ export default function ProgramRoundSettings({ project }: { project: ProgramProj
           </section>
         )}
 
-        {isOwner && (
+        {isOwner && !loading && !loadError && (
           <form onSubmit={start} className="rounded-lg border bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Start a new round</h2>
             <p className="mt-1 text-sm text-gray-500">For the next edition. The current round and its applications are kept; the new one starts with the same questions (the basic questions if there are none) and no dates.</p>

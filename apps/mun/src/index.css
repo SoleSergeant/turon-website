@@ -4,6 +4,9 @@
 @tailwind components;
 @tailwind utilities;
  
+/* Until Unbounded has loaded: a system font stretched to the same width, so headings don't re-wrap and push the page down. */
+@font-face{font-family:'Unbounded Fallback';src:local('Arial Bold'),local('Arial'),local('Roboto Bold'),local('Roboto'),local('Liberation Sans Bold');size-adjust:131%;ascent-override:76%;descent-override:19%;line-gap-override:0%}
+
 @layer base {
   /* Hidden screen-reader labels inside a scrolling table stay inside it, instead of widening the page. */
   .overflow-x-auto { position: relative; }
@@ -30,7 +33,7 @@
     --accent: 39 93% 54%;
     --accent-foreground: 222.2 47.4% 11.2%;
  
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 210 40% 98%;
  
     --border: 214.3 31.8% 91.4%;
@@ -229,3 +232,15 @@
   }
 }
 
+
+/* CheckedForm: the field with a problem, beside its message. */
+.checked-form :is(input, select, textarea)[aria-invalid="true"]:not([type="radio"], [type="checkbox"]) { border-color: #dc2626; }
+
+/* Rows and tables that scroll sideways fade where there is more (hooks/useScrollEdges.ts). */
+.scroll-edges[data-more-right] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+.scroll-edges[data-more-left] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+.scroll-edges[data-more-left][data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent); }
+
+/* Off the screen until it gets the focus (the first Tab on a page). */
+.skip-link { position: fixed; left: 0.75rem; top: -6rem; z-index: 100; border-radius: 0.5rem; background: #fff; color: #013399; padding: 0.75rem 1rem; font-weight: 600; box-shadow: 0 2px 12px rgba(0, 22, 68, 0.25); }
+.skip-link:focus { top: 0.75rem; }

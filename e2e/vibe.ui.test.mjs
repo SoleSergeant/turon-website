@@ -61,9 +61,10 @@ const S = {};
 test('captain creates an account on the apply page and applies as a team', async () => {
   const { ctx, page } = await as(null, 'https://vibe.turon.one/apply');
   await signUpOnApply(page, 'Kamola Captain', 'kamola@test.local');
-  // Sending with nothing filled shows a clear message instead of failing on the server.
+  // Sending with nothing filled marks every empty field and moves to the first one.
   await page.getByRole('button', { name: 'Send application' }).click();
-  await page.getByRole('alert').waitFor();
+  await page.getByText('Please fill this in.').nth(2).waitFor();
+  assert.equal(await page.getByLabel('Phone').evaluate((el) => el === document.activeElement), true, 'the first empty field has the focus');
   await page.getByLabel('Phone').fill('+998 90 111 22 33');
   await page.getByLabel(/School/).fill('Presidential School');
   await page.getByLabel('Grade or year').fill('11');

@@ -10,6 +10,8 @@ import ImageUpload from './ImageUpload';
 import { useFlagOverrides } from '@/hooks/useFlagOverrides';
 import { getCountryCode } from '@/utils/countryCodes';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
+import FormTitle from '@/components/admin/FormTitle';
 
 // ── Inline flag override control ──────────────────────────────────────
 // Renders the current best-available flag (override → flagcdn → icon)
@@ -251,14 +253,6 @@ const CommitteeForm = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.description || !formData.topics.some(t => t.trim())) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill out all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
     
     // Relying on AdminRoute and standard session for authentication
     try {
@@ -349,22 +343,24 @@ const CommitteeForm = ({
   return (
     <div className="bg-white p-6 rounded-lg shadow-sm">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">
+        <FormTitle>
           {formData.id ? 'Edit Committee' : 'Create Committee'}
-        </h2>
+        </FormTitle>
         <button
+          type="button"
           onClick={onCancel}
+          aria-label="Close"
           className="p-2 text-gray-500 hover:text-gray-700"
         >
           <X size={20} />
         </button>
       </div>
       
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <CheckedForm onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Committee Name</label>
-            <input
+            <label htmlFor="committee-name" className="block text-sm font-medium text-gray-700 mb-1">Committee Name</label>
+            <input id="committee-name"
               type="text"
               name="name"
               value={formData.name}
@@ -372,11 +368,12 @@ const CommitteeForm = ({
               className="w-full px-4 py-2 border border-gray-300 rounded-md"
               required
             />
+            <FieldProblem of="committee-name" />
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Abbreviation</label>
-            <input
+            <label htmlFor="committee-abbreviation" className="block text-sm font-medium text-gray-700 mb-1">Abbreviation</label>
+            <input id="committee-abbreviation"
               type="text"
               name="abbreviation"
               value={formData.abbreviation}
@@ -388,8 +385,8 @@ const CommitteeForm = ({
         </div>
         
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-          <textarea
+          <label htmlFor="committee-description" className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+          <textarea id="committee-description"
             name="description"
             value={formData.description}
             onChange={handleChange}
@@ -397,11 +394,12 @@ const CommitteeForm = ({
             className="w-full px-4 py-2 border border-gray-300 rounded-md"
             required
           />
+          <FieldProblem of="committee-description" />
         </div>
         
         <div>
           <div className="flex justify-between items-center mb-2">
-            <label className="block text-sm font-medium text-gray-700">Topics</label>
+            <label htmlFor="committee-topic-0" className="block text-sm font-medium text-gray-700">Topics</label>
             <button
               type="button"
               onClick={addTopic}
@@ -414,16 +412,19 @@ const CommitteeForm = ({
           {formData.topics.map((topic, index) => (
             <div key={index} className="flex items-center mb-2">
               <input
+                id={`committee-topic-${index}`}
+                aria-label={`Topic ${index + 1}`}
                 type="text"
                 value={topic}
                 onChange={(e) => handleTopicChange(index, e.target.value)}
                 className="flex-grow px-4 py-2 border border-gray-300 rounded-md mr-2"
                 placeholder={`Topic ${index + 1}`}
-                required
+                required={index === 0}
               />
               <button
                 type="button"
                 onClick={() => removeTopic(index)}
+                aria-label={`Remove topic ${index + 1}`}
                 className="p-2 text-red-500 hover:text-red-700"
                 disabled={formData.topics.length <= 1}
               >
@@ -431,12 +432,13 @@ const CommitteeForm = ({
               </button>
             </div>
           ))}
+          <FieldProblem of="committee-topic-0" />
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Chair</label>
-            <select
+            <label htmlFor="committee-chair" className="block text-sm font-medium text-gray-700 mb-1">Chair</label>
+            <select id="committee-chair"
               name="chair"
               value={formData.chair}
               onChange={handleChange}
@@ -458,8 +460,8 @@ const CommitteeForm = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Co-Chair</label>
-            <select
+            <label htmlFor="committee-co_chair" className="block text-sm font-medium text-gray-700 mb-1">Co-Chair</label>
+            <select id="committee-co_chair"
               name="co_chair"
               value={formData.co_chair}
               onChange={handleChange}
@@ -492,8 +494,8 @@ const CommitteeForm = ({
             return (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Total Spots</label>
-                  <input
+                  <label htmlFor="committee-total_spots" className="block text-sm font-medium text-gray-700 mb-1">Total Spots</label>
+                  <input id="committee-total_spots"
                     type="number"
                     name="total_spots"
                     min={1}
@@ -503,6 +505,7 @@ const CommitteeForm = ({
                     className={`w-full px-4 py-2 border border-gray-300 rounded-md ${rosterMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
                     placeholder="e.g. 20"
                   />
+                  <FieldProblem of="committee-total_spots" />
                   <p className="text-xs text-gray-400 mt-1">
                     {rosterMode
                       ? `Derived from the country roster below (${rosterCount} ${rosterCount === 1 ? 'country' : 'countries'}).`
@@ -585,7 +588,7 @@ const CommitteeForm = ({
             {isSubmitting ? 'Saving...' : formData.id ? 'Update Committee' : 'Create Committee'}
           </button>
         </div>
-      </form>
+      </CheckedForm>
     </div>
   );
 };

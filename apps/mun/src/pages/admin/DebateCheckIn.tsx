@@ -6,6 +6,8 @@ import { downloadCsv, datedFilename } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { Search, CheckCircle2, Download, Loader2, Gavel, Mic, Undo2 } from 'lucide-react';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 /**
  * Turon Debate check-in: approved debaters and active judges, one tap to mark
@@ -44,6 +46,7 @@ const DebateCheckIn = () => {
   const [search, setSearch] = useState('');
   const [hideArrived, setHideArrived] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   const fetchAll = useCallback(async (quiet = false) => {
@@ -69,8 +72,9 @@ const DebateCheckIn = () => {
         team_id: r.team_id,
         checked_in_at: r.checked_in_at,
       })).sort((a, b) => a.full_name.localeCompare(b.full_name)));
-    } catch (e: any) {
-      if (!quiet) toast({ title: 'Could not load the list', description: e.message, variant: 'destructive' });
+      setFailed(false);
+    } catch {
+      if (!quiet) setFailed(true);
     } finally {
       if (!quiet) setLoading(false);
     }
@@ -107,7 +111,7 @@ const DebateCheckIn = () => {
   const exportCSV = () => downloadCsv(datedFilename('turon_debate_checkin'), [
     ['Type', 'Name', 'Team / institution', 'Status', 'Checked in at'],
     ...people.map(p => [p.kind === 'judge' ? 'Judge' : 'Debater', p.full_name, p.detail,
-      p.checked_in_at ? 'Arrived' : 'No-show', p.checked_in_at ? new Date(p.checked_in_at).toLocaleString() : '']),
+      p.checked_in_at ? 'Arrived' : 'No-show', p.checked_in_at ? tashkentDateTime(p.checked_in_at) : '']),
   ]);
 
   const total = people.length, done = arrived(people);
@@ -125,7 +129,7 @@ const DebateCheckIn = () => {
           </div>
         </div>
 
-        <div className="rounded-lg border bg-white px-4 py-3">
+        <div hidden={failed} className="rounded-lg border bg-white px-4 py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-3 text-sm">
             <span><span className="text-xl font-semibold tabular-nums text-gray-900">{done}</span> <span className="text-gray-500">of {total} arrived</span></span>
             <span className="text-gray-500">Debaters {arrived(debaters)}/{debaters.length} · Judges {arrived(judges)}/{judges.length}</span>
@@ -162,6 +166,8 @@ const DebateCheckIn = () => {
 
         {loading ? (
           <div className="text-center py-16 text-gray-500"><Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" /> Loading…</div>
+        ) : failed ? (
+          <LoadFailed what="the check-in list" onRetry={() => fetchAll()} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {filtered.length === 0 && (

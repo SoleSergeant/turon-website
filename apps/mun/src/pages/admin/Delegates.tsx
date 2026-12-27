@@ -19,6 +19,11 @@ import { getCurrentSeason, inSeason } from '@/lib/season';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 import { buildEmail, customEmail, loadEmailTexts, paymentAmount, sendEmails, partialResult, wasDelivered, type SendResult } from '@/lib/email';
 import { describe, type Participation } from '@/lib/participations';
+import LoadFailed from '@/components/LoadFailed';
+import DialogPanel from '@/components/DialogPanel';
+import ScrollX from '@/components/ScrollX';
+import { shortDate, tashkentDate, tashkentDateTime } from '@/lib/tashkentTime';
+import { statusWord } from '@/lib/statusWord';
 
 /**
  * Delegates: the whole delegate pipeline on one page, from application to
@@ -72,6 +77,7 @@ const Delegates = () => {
   const [seats, setSeats] = useState<Record<string, Seat>>({});
   const [committees, setCommittees] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [committeeFilter, setCommitteeFilter] = useState('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -105,7 +111,8 @@ const Delegates = () => {
         supabase.from('country_assignments').select('application_id, committee_id, country, country_name, committees(name)'),
         supabase.from('committees').select('id, name').eq('is_active', true).order('name'),
       ]);
-      if (apps.error) throw apps.error;
+      const failure = apps.error || asg.error || comms.error;
+      if (failure) throw failure;
       setRows(((apps.data || []) as Row[]).map(r => ({ ...r, status: r.status || 'pending' })));
       const map: Record<string, Seat> = {};
       for (const a of (asg.data || []) as any[]) {
@@ -114,8 +121,11 @@ const Delegates = () => {
       setSeats(map);
       setCommittees((comms.data || []) as any);
       loadedRef.current = true;
+      setFailed(false);
     } catch (err: any) {
-      toast({ title: 'Could not load delegates', description: err.message, variant: 'destructive' });
+      // With a list on screen, keep it and say so; with none, the page says it didn't load.
+      if (loadedRef.current) toast({ title: 'Could not refresh the list', description: err.message, variant: 'destructive' });
+      else setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -288,7 +298,7 @@ const Delegates = () => {
         STAGES.find(s => s.key === stageOf(r))?.label, r.payment_status, r.payment_amount,
         seats[r.id]?.committee, seats[r.id]?.country, r.committee_preference1, r.committee_preference2, r.committee_preference3,
         r.emergency_contact_name, r.emergency_contact_phone, r.emergency_contact_relation, r.dietary_restrictions,
-        r.checked_in_at ? new Date(r.checked_in_at).toLocaleString() : '', new Date(r.created_at).toLocaleDateString(),
+        r.checked_in_at ? tashkentDateTime(r.checked_in_at) : '', tashkentDate(r.created_at),
       ]),
     ]);
     toast({ title: `Exported ${shown.length} delegates` });
@@ -306,6 +316,8 @@ const Delegates = () => {
     <AdminLayout title="Delegates">
       {loading ? (
         <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-panel-600" /></div>
+      ) : failed ? (
+        <LoadFailed what="the delegates" onRetry={load} />
       ) : (
         <div className="space-y-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -313,7 +325,7 @@ const Delegates = () => {
               <p className="text-gray-600">Every delegate from application to check-in. Chair applications are in Chairs.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => remind(false)} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50">
+              <button onClick={() => remind(false)} disabled={busy || !counts.unpaid} title={counts.unpaid ? undefined : 'Every accepted delegate has paid'} className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50">
                 <Mail className="h-4 w-4" /> Remind unpaid
               </button>
               {isOwner && <div className="relative">
@@ -349,7 +361,7 @@ const Delegates = () => {
                 onClick={() => setStage(s.key)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${stage === s.key ? 'bg-panel-600 text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}
               >
-                {s.label} <span className="opacity-70">({counts[s.key] ?? 0})</span>
+                {s.label} <span className="font-normal tabular-nums">({counts[s.key] ?? 0})</span>
               </button>
             ))}
           </div>
@@ -368,7 +380,7 @@ const Delegates = () => {
           {selected.size > 0 && (
             <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-panel-200 bg-panel-50 px-4 py-3">
               <span className="mr-1 text-sm font-semibold text-panel-900">{selected.size} selected</span>
-              <button onClick={() => setStatus([...selected], 'approved')} className="rounded-md bg-green-600 px-3 py-1.5 text-sm text-white hover:bg-green-700">Accept</button>
+              <button onClick={() => setStatus([...selected], 'approved')} className="rounded-md bg-green-700 px-3 py-1.5 text-sm text-white hover:bg-green-800">Accept</button>
               <button onClick={() => setStatus([...selected], 'waitlisted')} className="rounded-md bg-orange-700 px-3 py-1.5 text-sm text-white hover:bg-orange-800">Waitlist</button>
               <button onClick={() => setStatus([...selected], 'rejected')} className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700">Reject</button>
               <span className="mx-1 hidden h-5 w-px bg-panel-200 sm:block" />
@@ -393,7 +405,7 @@ const Delegates = () => {
                       lines={[r.institution, seat ? `${seat.country} · ${seat.committee}` : r.committee_preference1 ? `1. ${r.committee_preference1}` : null]}
                       status={STATUS_LABEL[r.status] ?? r.status} tone={STATUS_TONE[r.status] ?? ''}
                       extra={(r.status === 'approved' || past > 0) && <>
-                        {r.status === 'approved' && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentTone(r.payment_status)}`}>Payment: {r.payment_status || 'pending'}</span>}
+                        {r.status === 'approved' && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentTone(r.payment_status)}`}>Payment: {statusWord(r.payment_status || 'pending')}</span>}
                         {r.checked_in_at && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Checked in</span>}
                         {past > 0 && <span className="rounded-full bg-panel-50 px-2 py-0.5 text-xs font-medium text-panel-700">Returning</span>}
                       </>}
@@ -402,7 +414,7 @@ const Delegates = () => {
                 })}
               </ul>
             ) : (
-              <div className="overflow-x-auto">
+              <ScrollX>
                 <table className="min-w-full divide-y divide-gray-200 text-sm max-lg:[&_th:nth-child(6)]:hidden max-lg:[&_td:nth-child(6)]:hidden max-lg:[&_th:nth-child(7)]:hidden max-lg:[&_td:nth-child(7)]:hidden">
                   <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     <tr>
@@ -488,7 +500,7 @@ const Delegates = () => {
                                   aria-label={`Payment of ${r.full_name}`}
                                   className={`rounded-full border-0 px-2 py-1 text-xs font-semibold ${paymentTone(r.payment_status)}`}
                                 >
-                                  {PAYMENT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                                  {PAYMENT_STATUSES.map(s => <option key={s} value={s}>{statusWord(s)}</option>)}
                                 </select>
                                 {r.payment_amount != null && <div className="mt-1 text-xs text-gray-500">{r.payment_amount.toLocaleString()} UZS</div>}
                               </>
@@ -500,7 +512,7 @@ const Delegates = () => {
                             ) : <span className="text-gray-400">—</span>}
                             {r.checked_in_at && <div className="mt-1 font-medium text-green-700">Checked in</div>}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-gray-500">{new Date(r.created_at).toLocaleDateString()}</td>
+                          <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-gray-500">{shortDate(r.created_at)}</td>
                           <td className="px-4 py-3 align-top text-right">
                             <button onClick={() => setOpenId(r.id)} className="inline-flex items-center gap-1 rounded-lg bg-panel-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-panel-700">
                               <Settings className="h-3.5 w-3.5" /> Manage
@@ -511,7 +523,7 @@ const Delegates = () => {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </ScrollX>
             )}
           </div>
         </div>
@@ -545,16 +557,17 @@ const Delegates = () => {
 
       {emailTo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <DialogPanel label="Write an email" onClose={() => setEmailTo(null)} className="w-full max-w-xl rounded-lg bg-white">
           <form
             onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); sendCustom(String(f.get('subject')), String(f.get('body'))); }}
-            className="w-full max-w-xl space-y-4 rounded-lg bg-white p-6"
+            className="space-y-4 p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">Email {emailTo.length === 1 ? emailTo[0].full_name : `${emailTo.length} delegates`}</h3>
-              <button type="button" onClick={() => setEmailTo(null)} aria-label="Close"><X className="h-5 w-5 text-gray-400" /></button>
+              <button type="button" onClick={() => setEmailTo(null)} aria-label="Close"><X className="h-5 w-5 text-gray-500" /></button>
             </div>
-            <input name="subject" required placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
-            <textarea name="body" required rows={7} placeholder="Message" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
+            <input name="subject" aria-label="Subject" autoFocus required placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
+            <textarea name="body" aria-label="Message" required rows={7} placeholder="Message" className="w-full rounded-lg border border-gray-300 px-3 py-2" />
             <p className="text-xs text-gray-500">Each person gets their own copy.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEmailTo(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm">Cancel</button>
@@ -563,6 +576,7 @@ const Delegates = () => {
               </button>
             </div>
           </form>
+          </DialogPanel>
         </div>
       )}
     </AdminLayout>

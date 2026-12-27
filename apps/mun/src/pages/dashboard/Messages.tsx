@@ -4,31 +4,35 @@ import { useAuth } from '@/hooks/useAuth';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import { supabase } from '@/integrations/supabase/client';
 import { useContent } from '@/content/store';
+import LoadFailed from '@/components/LoadFailed';
 
 export default function Messages() {
   const general = useContent('general');
   const { user } = useAuth();
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       if (!user?.id) { setLoading(false); return; }
 
       // Get delegate's assigned committee
-      const { data: app } = await inSeason(supabase
+      const { data: app, error } = await inSeason(supabase
         .from('applications')
         .select('assigned_committee_id')
         .eq('user_id', user.id), await getCurrentSeason())
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (error) { setFailed(true); setLoading(false); return; }
 
       if (app?.assigned_committee_id) {
-        const { data } = await supabase.from('committee_announcements')
+        const { data, error: listError } = await supabase.from('committee_announcements')
           .select('*')
           .eq('committee_id', app.assigned_committee_id)
           .order('created_at', { ascending: false });
+        if (listError) setFailed(true);
         setAnnouncements(data || []);
       }
 
@@ -39,6 +43,7 @@ export default function Messages() {
   }, [user]);
 
   if (loading) return <Loading />;
+  if (failed) return <LoadFailed what="your messages" />;
 
   return (
     <>

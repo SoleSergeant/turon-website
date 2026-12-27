@@ -30,14 +30,7 @@ const CallToAction: React.FC<CallToActionProps> = ({ selectedSeason }) => {
           <p className="text-lg mb-8 max-w-2xl mx-auto">
             {text.cta_text}
           </p>
-          <motion.div 
-            whileHover={{ scale: 1.05 }} 
-            whileTap={{ scale: 0.95 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.4 }}
-          >
-            <ApplyButton variant="accent" size="lg" label={text.cta_button} />
-          </motion.div>
+          <ApplyButton variant="accent" size="lg" label={text.cta_button} />
         </motion.div>
       </motion.section>
     </AnimatePresence>

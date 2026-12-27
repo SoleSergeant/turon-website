@@ -1,12 +1,14 @@
 
 import React, { useState, useEffect } from 'react';
-import { Trash2, Upload, File } from 'lucide-react';
+import { X, Upload, File } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CustomButton } from '@/components/ui/custom-button';
 import { categories } from './resourcesConfig';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
+import FormTitle from '@/components/admin/FormTitle';
 
 export interface ResourceFormData {
   id: string;
@@ -57,15 +59,6 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!formData.category || !formData.title || !formData.description) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill out required fields",
-        variant: "destructive",
-      });
-      return;
-    }
 
     try {
       setIsSubmitting(true);
@@ -155,22 +148,24 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
   return (
     <div className="bg-white p-6 rounded-lg shadow-sm">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">
+        <FormTitle>
           {formData.id ? 'Edit Resource' : 'Create Resource'}
-        </h2>
+        </FormTitle>
         <button
+          type="button"
           onClick={resetForm}
+          aria-label="Close"
           className="p-2 text-gray-500 hover:text-gray-700"
         >
-          <Trash2 size={20} />
+          <X size={20} />
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <CheckedForm onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <Label className="block text-sm font-medium text-gray-700 mb-1">Category</Label>
-            <select
+            <Label htmlFor="resource-category" className="block text-sm font-medium text-gray-700 mb-1">Category</Label>
+            <select id="resource-category"
               name="category"
               value={formData.category}
               onChange={handleChange}
@@ -184,11 +179,12 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
                 </option>
               ))}
             </select>
+            <FieldProblem of="resource-category" />
           </div>
 
           <div>
-            <Label className="block text-sm font-medium text-gray-700 mb-1">Committee (Optional)</Label>
-            <select
+            <Label htmlFor="resource-committee_id" className="block text-sm font-medium text-gray-700 mb-1">Committee (Optional)</Label>
+            <select id="resource-committee_id"
               name="committee_id"
               value={formData.committee_id || ""}
               onChange={handleChange}
@@ -205,8 +201,8 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
         </div>
 
         <div>
-          <Label className="block text-sm font-medium text-gray-700 mb-1">Title</Label>
-          <Input
+          <Label htmlFor="resource-title" className="block text-sm font-medium text-gray-700 mb-1">Title</Label>
+          <Input id="resource-title"
             type="text"
             name="title"
             value={formData.title}
@@ -215,11 +211,12 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
             placeholder="e.g., ECOSOC Background Guide"
             required
           />
+          <FieldProblem of="resource-title" />
         </div>
 
         <div>
-          <Label className="block text-sm font-medium text-gray-700 mb-1">Description</Label>
-          <textarea
+          <Label htmlFor="resource-description" className="block text-sm font-medium text-gray-700 mb-1">Description</Label>
+          <textarea id="resource-description"
             name="description"
             value={formData.description}
             onChange={handleChange}
@@ -228,17 +225,19 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
             placeholder="Provide a brief overview of this resource"
             required
           />
+          <FieldProblem of="resource-description" />
         </div>
 
         <div className="space-y-4">
           <div>
-            <Label className="block text-sm font-medium text-gray-700 mb-1">Resource Source</Label>
+            <p className="mb-1 block text-sm font-medium text-gray-700">Resource Source</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <p className="text-xs text-gray-500">Option 1: Upload File</p>
                 <div className="relative border-2 border-dashed border-gray-200 rounded-lg p-4 hover:border-panel-400 transition-colors">
                   <input
                     type="file"
+                    aria-label="Upload a file"
                     onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
@@ -255,6 +254,8 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
               <div className="space-y-2">
                 <p className="text-xs text-gray-500">Option 2: External Link</p>
                 <Input
+                  id="resource-link"
+                  aria-label="Link to the resource"
                   type="url"
                   name="link"
                   value={formData.link}
@@ -262,6 +263,7 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
                   className="w-full h-full min-h-[5.5rem]"
                   placeholder="https://example.com/document.pdf"
                 />
+                <FieldProblem of="resource-link" />
               </div>
             </div>
           </div>
@@ -285,7 +287,7 @@ const ResourceForm: React.FC<ResourceFormProps> = ({
             {isSubmitting ? (uploading ? 'Uploading...' : 'Saving...') : formData.id ? 'Update Resource' : 'Create Resource'}
           </CustomButton>
         </div>
-      </form>
+      </CheckedForm>
     </div>
   );
 };

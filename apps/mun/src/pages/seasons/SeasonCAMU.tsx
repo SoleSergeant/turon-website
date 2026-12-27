@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
-import { usePastSeason, photoSrc } from '@/content/seasons';
+import { usePastSeason, photoSrc, photoSet } from '@/content/seasons';
 import PageLayout from '@/components/layout/PageLayout';
 import CallToAction from '@/components/past-conferences/CallToAction';
 import { ArrowLeft, Globe, Users, Award, Languages } from 'lucide-react';
@@ -72,28 +72,6 @@ export default function SeasonCAMU() {
             </div>
           </div>
           
-          {/* Floating partnership symbols animation */}
-          <div className="absolute inset-0 overflow-hidden">
-            {[...Array(12)].map((_, i) => (
-              <motion.div
-                key={`partnership-${i}`}
-                className="absolute text-white/20"
-                animate={{ 
-                  x: `${Math.random() * 100}%`,
-                  y: `${Math.random() * 100}%`,
-                  rotate: Math.random() * 20 - 10,
-                }}
-                transition={{ 
-                  duration: 20 + Math.random() * 10, 
-                  repeat: Infinity, 
-                  repeatType: "reverse",
-                  ease: "easeInOut"
-                }}
-              >
-                {i % 3 === 0 ? <Globe size={24} /> : i % 3 === 1 ? <Users size={24} /> : <Languages size={24} />}
-              </motion.div>
-            ))}
-          </div>
           
           <div className="container mx-auto px-4 relative z-10">
             <motion.div
@@ -265,7 +243,7 @@ export default function SeasonCAMU() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
-                className="text-4xl md:text-5xl font-bold mb-6 bg-gradient-to-r from-diplomatic-200 via-diplomatic-100 to-diplomatic-300 bg-clip-text text-transparent"
+                className="pb-2 text-4xl md:text-5xl font-bold leading-tight mb-6 bg-gradient-to-r from-diplomatic-200 via-diplomatic-100 to-diplomatic-300 bg-clip-text text-transparent"
               >
                 {seasonData.theme}
               </motion.h2>
@@ -312,6 +290,8 @@ export default function SeasonCAMU() {
                 >
                   <img
                     src={photoSrc(seasonData.photos[num - 1]?.url)}
+                    srcSet={photoSet(seasonData.photos[num - 1]?.url)}
+                    sizes="(min-width: 1024px) 324px, (min-width: 768px) 50vw, 100vw"
                     alt={`${seasonData.title} highlight ${num}`}
                     className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"

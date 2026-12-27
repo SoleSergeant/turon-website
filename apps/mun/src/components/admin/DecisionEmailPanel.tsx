@@ -27,9 +27,11 @@ const DecisionEmailPanel: React.FC<{ applications: DecisionApp[]; onSent: () => 
 
   const pending = useMemo(() => {
     const delegates = applications.filter(a => !isChairApplication(a) && !a.decision_emailed_at);
+    const decided = (status: string) => applications.some(a => !isChairApplication(a) && a.status === status);
     return {
       approved: delegates.filter(a => a.status === 'approved'),
       rejected: delegates.filter(a => a.status === 'rejected'),
+      any: { approved: decided('approved'), rejected: decided('rejected') },
     };
   }, [applications]);
 
@@ -90,7 +92,9 @@ const DecisionEmailPanel: React.FC<{ applications: DecisionApp[]; onSent: () => 
         <div>
           <p className="text-sm font-semibold text-gray-900">{title}</p>
           <p className="text-xs text-gray-600">
-            {n === 0 ? (
+            {n === 0 && !pending.any[kind] ? (
+              kind === 'approved' ? 'Nobody accepted yet' : 'Nobody rejected yet'
+            ) : n === 0 ? (
               <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Everyone has been emailed</span>
             ) : (
               `${n} delegate${n === 1 ? '' : 's'} not emailed yet`

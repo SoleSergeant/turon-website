@@ -1,0 +1,21 @@
+{
+  "name": "TuronMUN Chairs",
+  "short_name": "MUN Chairs",
+  "description": "For TuronMUN chairs: roll call, speakers and motions.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1a30",
+  "theme_color": "#00235c",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

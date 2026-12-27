@@ -45,6 +45,7 @@ export default function ResearchHelp() {
       </>}>
         <h1 className="sm">Help a student find something out</h1>
         <p className="lead top14">Three ways to help. Pick one and leave your contact.</p>
+        <h2 className="vh">Ways to help</h2>
         <ul className="claims roles">
           {HELPER_ROLES.map(r => (
             <li key={r.id}><div><h3>{r.title}</h3><p className="by">{r.time}</p><p>{r.text}</p></div>

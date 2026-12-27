@@ -8,6 +8,7 @@ import { COMMON_COUNTRIES } from '@/data/countries';
 import {
   Users, MapPin, Search, Trash2, RefreshCw, Check, Flag,
 } from 'lucide-react';
+import LoadFailed from '@/components/LoadFailed';
 
 interface Committee {
   id: string;
@@ -39,6 +40,7 @@ const ByCommitteeView = () => {
   const [delegates, setDelegates] = useState<Delegate[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   // editable draft country label for open numbered slots, keyed `${committeeId}:${index}`
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -51,14 +53,13 @@ const ByCommitteeView = () => {
     setLoading(true);
     try {
       const season = await getCurrentSeason();
-      const [{ data: comms, error: commErr }, { data: dels }, { data: asgs }] = await Promise.all([
+      const [{ data: comms, error: commErr }, { data: dels, error: delErr }, { data: asgs, error: asgErr }] = await Promise.all([
         supabase.from('committees').select('*').order('name'),
         inSeason(supabase.from('applications').select('id, full_name, email, institution, status, payment_status'), season).eq('status', 'approved'),
         supabase.from('country_assignments').select('id, application_id, committee_id, country'),
       ]);
-      if (commErr) {
-        toast({ title: 'Could not load committees', description: commErr.message, variant: 'destructive' });
-      }
+      if (commErr || delErr || asgErr) { setFailed(true); return; }
+      setFailed(false);
       setCommittees((comms as any) || []);
       setDelegates((dels as any) || []);
       setAssignments((asgs as any) || []);
@@ -67,8 +68,8 @@ const ByCommitteeView = () => {
       const { data: matrixCountries } = await supabase.from('matrix_countries').select('country_name');
       const custom = (matrixCountries || []).map((m: any) => m.country_name).filter(Boolean);
       setCountryOptions(Array.from(new Set([...COMMON_COUNTRIES, ...custom])).sort());
-    } catch (err: any) {
-      toast({ title: 'Something went wrong', description: err.message || 'Failed to load allocation data', variant: 'destructive' });
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -165,6 +166,8 @@ const ByCommitteeView = () => {
           </button>
         </div>
 
+        {failed ? <LoadFailed what="the seats" onRetry={fetchAll} /> : (
+        <>
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white rounded-lg shadow-sm p-4 border">
@@ -173,11 +176,11 @@ const ByCommitteeView = () => {
           </div>
           <div className="bg-white rounded-lg shadow-sm p-4 border">
             <p className="text-sm text-gray-500">Filled</p>
-            <p className="text-2xl font-semibold text-green-600">{totalFilled}</p>
+            <p className="text-2xl font-semibold text-green-700">{totalFilled}</p>
           </div>
           <div className="bg-white rounded-lg shadow-sm p-4 border">
             <p className="text-sm text-gray-500">Paid &amp; Unassigned</p>
-            <p className="text-2xl font-semibold text-amber-600">{availableDelegates.length}</p>
+            <p className="text-2xl font-semibold text-amber-700">{availableDelegates.length}</p>
             <p className="text-[11px] text-gray-400 mt-0.5">Only paid delegates can be allocated</p>
           </div>
         </div>
@@ -369,7 +372,7 @@ const ByCommitteeView = () => {
                     })}
 
                     {!rosterMode && openCount === 0 && committeeAssignments.length > 0 && (
-                      <div className="md:col-span-2 flex items-center justify-center gap-2 py-2 text-sm text-green-600">
+                      <div className="md:col-span-2 flex items-center justify-center gap-2 py-2 text-sm text-green-700">
                         <Check className="h-4 w-4" /> All seats filled
                       </div>
                     )}
@@ -402,6 +405,8 @@ const ByCommitteeView = () => {
               );
             })}
           </div>
+        )}
+        </>
         )}
       </div>
     </>

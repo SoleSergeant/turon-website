@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import { tashkentDateTime } from '@/lib/tashkentTime';
 import { Empty } from '@/components/desk/Desk';
 import React, { useState, useEffect } from 'react';
@@ -6,6 +7,8 @@ import { Send, X, Clock, Users, CheckCircle, Search, Trash2 } from 'lucide-react
 import { useOutletContext } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import LoadFailed from '@/components/LoadFailed';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 interface AnnouncementsProps {
   committees: any[];
@@ -25,6 +28,7 @@ export default function ChairAnnouncements() {
   const [loadingAnn, setLoadingAnn] = useState(true);
   const [showNewModal, setShowNewModal] = useState(false);
   const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcementContent, setAnnouncementContent] = useState('');
   const [selectedCommittee, setSelectedCommittee] = useState('');
@@ -40,6 +44,7 @@ export default function ChairAnnouncements() {
       .in('committee_id', ids)
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
+        setFailed(!!error);
         if (!error && data) setAnnouncements(data);
         setLoadingAnn(false);
       });
@@ -91,7 +96,7 @@ export default function ChairAnnouncements() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this announcement?')) return;
+    if (!(await confirmAction('Delegates will no longer see it on their dashboard.', { title: 'Delete this announcement?', danger: true }))) return;
     const { data, error } = await supabase.from('committee_announcements').delete().eq('id', id).select('id');
     if (error || !data?.length) {
       toast({ title: "Couldn't delete the announcement", description: error?.message, variant: 'destructive' });
@@ -141,20 +146,22 @@ export default function ChairAnnouncements() {
       </div>
 
       <p className="text-desk-ink2">
-        {announcements.length ? `${announcements.length} sent so far` : 'Nothing sent yet'}, to {assignedDelegates?.length || 0} delegate{(assignedDelegates?.length || 0) === 1 ? '' : 's'} in your committee.
+        {failed ? 'Announcements go' : announcements.length ? `${announcements.length} sent so far,` : 'Nothing sent yet,'} to {assignedDelegates?.length || 0} delegate{(assignedDelegates?.length || 0) === 1 ? '' : 's'} in your committee.
       </p>
 
       {/* List */}
       <div className="space-y-4">
-        {filtered.length === 0 ? (
-          <Empty title="No announcements yet">Write one with “New announcement”. Your delegates see it under Messages on their dashboard.</Empty>
+        {failed ? (
+          <LoadFailed what="your announcements" />
+        ) : filtered.length === 0 ? (
+          <Empty title={announcements.length ? 'No announcement matches' : 'No announcements yet'}>Write one with “New announcement”. Your delegates see it under Messages on their dashboard.</Empty>
         ) : (
           filtered.map((ann) => (
             <motion.div key={ann.id} className="border-t border-desk-line-strong pt-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
-                    <h3 className="text-lg font-semibold text-desk-ink">{ann.title}</h3>
+                    <h2 className="text-lg font-semibold text-desk-ink">{ann.title}</h2>
                     <span className="px-2 py-0.5 bg-desk-pass-wash text-desk-pass text-xs rounded-full flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" /> Sent
                     </span>
@@ -197,15 +204,12 @@ export default function ChairAnnouncements() {
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={() => setShowNewModal(false)}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+            <DialogPanel label="New announcement" onClose={() => setShowNewModal(false)}
               className="bg-white border border-desk-line rounded-2xl p-6 w-full max-w-lg"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-5">
-                <h3 className="text-xl font-bold text-desk-ink">New announcement</h3>
+                <h2 className="text-xl font-bold text-desk-ink">New announcement</h2>
                 <button onClick={() => setShowNewModal(false)} aria-label="Close" className="text-desk-ink2 hover:text-desk-ink transition-colors">
                   <X className="w-5 h-5" />
                 </button>
@@ -266,7 +270,7 @@ export default function ChairAnnouncements() {
                   {sending ? 'Sending…' : 'Send to All Delegates'}
                 </button>
               </div>
-            </motion.div>
+            </DialogPanel>
           </motion.div>
         )}
       </AnimatePresence>

@@ -12,7 +12,9 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { useToast } from '@/hooks/use-toast';
 import { RUN_SHEET_STORE } from '@/components/admin/DebateRunSheet';
 import { errorMessage, setDebateRegistration } from '@/lib/program';
-import { fromLocalInput, toLocalInput } from '@/lib/programRules';
+import { fromTashkentInput, toTashkentInput } from '@/lib/programRules';
+import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 interface Snapshot {
   byStatus: Record<string, number>;
@@ -92,10 +94,7 @@ export default function DebateHome() {
   return (
     <AdminLayout title="Turon Debate">
       {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
-          <h3 className="mb-1 flex items-center gap-2 font-semibold"><AlertCircle className="h-5 w-5" /> Couldn't load Turon Debate</h3>
-          <p className="text-sm">{error}</p>
-        </div>
+        <LoadFailed what="Turon Debate" onRetry={() => { setError(null); setReload(n => n + 1); }} />
       ) : !snap ? (
         <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-panel-600" /></div>
       ) : (
@@ -109,7 +108,7 @@ export default function DebateHome() {
               {!canSwitch && (
                 <p className="mt-1 text-sm text-gray-500">
                   Registration is {registration.open ? 'open' : 'closed'}
-                  {registration.deadline ? ` · deadline ${registration.deadline.toLocaleString()}` : ''}
+                  {registration.deadline ? ` · deadline ${tashkentDateTime(registration.deadline)}` : ''}
                 </p>
               )}
             </div>
@@ -189,15 +188,15 @@ export default function DebateHome() {
 /** Open / close registration and set the deadline (owner or Debate lead). */
 function RegistrationSwitch({ open, deadline }: { open: boolean; deadline: string }) {
   const { toast } = useToast();
-  const [when, setWhen] = useState(toLocalInput(deadline || null));
+  const [when, setWhen] = useState(toTashkentInput(deadline || null));
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setWhen(toLocalInput(deadline || null)); }, [deadline]);
-  const past = when !== '' && Date.parse(fromLocalInput(when) ?? '') <= Date.now();
+  useEffect(() => { setWhen(toTashkentInput(deadline || null)); }, [deadline]);
+  const past = when !== '' && Date.parse(fromTashkentInput(when) ?? '') <= Date.now();
 
   const save = async (nextOpen: boolean) => {
     setBusy(true);
     try {
-      await setDebateRegistration(nextOpen, fromLocalInput(when));
+      await setDebateRegistration(nextOpen, fromTashkentInput(when));
       await reloadContent();
       toast({ title: nextOpen ? 'Registration is open' : 'Registration is closed' });
     } catch (err) {
@@ -227,7 +226,7 @@ function RegistrationSwitch({ open, deadline }: { open: boolean; deadline: strin
           <span className="mb-1 block font-medium text-gray-700">Closes automatically at (optional)</span>
           <input id="debate-deadline" type="datetime-local" value={when} onChange={e => setWhen(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2" />
         </label>
-        <button type="button" disabled={busy || when === toLocalInput(deadline || null)} onClick={() => save(open)}
+        <button type="button" disabled={busy || when === toTashkentInput(deadline || null)} onClick={() => save(open)}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700 hover:bg-gray-50 disabled:opacity-50">Save deadline</button>
         {when && <button type="button" disabled={busy} onClick={() => setWhen('')} className="px-1 py-2 text-gray-500 hover:text-gray-800 hover:underline">Clear</button>}
       </div>

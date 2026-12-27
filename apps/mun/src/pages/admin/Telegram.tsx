@@ -10,6 +10,8 @@ import { getCurrentSeason, inSeason } from '@/lib/season';
 import { readProject } from '@/lib/adminNav';
 import { fillMessage, normalizeUsername, parsePasted, unknownPlaceholder, type Fields } from '@/lib/telegramText';
 import type { Tables } from '@/integrations/supabase/types';
+import LoadFailed from '@/components/LoadFailed';
+import { tashkentDate } from '@/lib/tashkentTime';
 
 /**
  * Admin → Telegram: write a message, pick people, queue it. The
@@ -57,7 +59,7 @@ const inQuietHours = (s: Sender) => {
 const ago = (iso: string | null, now: number) => {
   if (!iso) return null;
   const m = Math.round((now - new Date(iso).getTime()) / 60000);
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString();
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : tashkentDate(iso);
 };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const STATUS_TONE: Record<string, string> = {
@@ -90,7 +92,9 @@ export default function Telegram() {
     return { key: id ?? `${name}|${raw}`, type, id, name, username, raw, problem: !name.trim() ? 'No name' : problem, fields: { name, ...fields } };
   };
 
+  const [peopleFailed, setPeopleFailed] = useState(false);
   const loadPeople = useCallback(async () => {
+    setPeopleFailed(false);
     if (list === 'paste') {
       setPeople(parsePasted(pasted).map((p, i) => ({ ...person('other', null, p.name, p.username, { event: general.site_name }), key: `p${i}` })));
       return;
@@ -121,10 +125,11 @@ export default function Telegram() {
         setPeople((data ?? []).map(d => person('debater', d.id, d.full_name, d.telegram ?? '', { event: debate.name })));
       }
     } catch (e) {
-      fail('Could not load the list', e);
+      console.error('Could not load the list', e);
       setPeople([]);
+      setPeopleFailed(true);
     }
-  }, [list, pasted, debate.name, general.site_name]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [list, pasted, debate.name, general.site_name]);
 
   useEffect(() => { if (list !== 'paste') loadPeople(); }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -155,7 +160,7 @@ export default function Telegram() {
 
   const queue = async () => {
     if (!chosen.length || !text.trim() || bad) return;
-    const title = `${LISTS[list].label} · ${new Date().toLocaleDateString()}`;
+    const title = `${LISTS[list].label} · ${tashkentDate(new Date())}`;
     if (!(await confirmAction(
       `Queue ${chosen.length} Telegram message${chosen.length === 1 ? '' : 's'} from the TuronMUN account? Sending takes about ${minutes(chosen.length)} minutes${sender?.quiet_enabled ? `, with a break from ${hh(sender.quiet_from)} to ${hh(sender.quiet_to)} Tashkent time` : ''}.`,
       { title: 'Queue messages', confirmLabel: 'Queue' },
@@ -188,6 +193,7 @@ export default function Telegram() {
   const loadStatusRef = React.useRef<(() => void) | null>(null);
   const onLogin = useCallback((v: boolean) => { setLoggedIn(v); loadStatusRef.current?.(); }, []);
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [statusFailed, setStatusFailed] = useState(false);
   const [counts, setCounts] = useState<Record<string, Record<string, number>>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -198,6 +204,9 @@ export default function Telegram() {
       supabase.from('telegram_sender').select('*').eq('id', 1).maybeSingle(),
       supabase.from('telegram_batches').select('*').order('created_at', { ascending: false }).limit(12),
     ]);
+    // A refresh that failed keeps what is on screen.
+    setStatusFailed(!!(s.error || b.error));
+    if (s.error || b.error) return;
     setSender(s.data ?? null);
     setBatches(b.data ?? []);
     setNow(Date.now());
@@ -271,7 +280,7 @@ export default function Telegram() {
     <AdminLayout title="Telegram">
       <div className="space-y-6">
         {/* Sender status + settings */}
-        <section className={`space-y-4 rounded-xl border p-4 ${TONE}`}>
+        <section className={`space-y-4 rounded-xl border p-4 ${TONE} ${sender ? '' : 'min-h-[14rem] sm:min-h-[8rem]'}`}>
           <div className="flex flex-wrap items-center gap-3">
             <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT}`} aria-hidden />
             <div className="min-w-0 flex-1 text-sm">
@@ -324,9 +333,11 @@ export default function Telegram() {
                   <button type="button" onClick={loadPeople} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Check list</button>
                 </div>
               )}
-              <div className="max-h-80 overflow-y-auto rounded-lg border border-gray-200">
+              <div tabIndex={0} role="group" aria-label="People on this list" className="max-h-80 min-h-[11rem] overflow-y-auto rounded-lg border border-gray-200">
                 {people === null ? (
                   <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-gray-400" /></div>
+                ) : peopleFailed ? (
+                  <LoadFailed what="this list" onRetry={loadPeople} className="border-0" />
                 ) : people.length === 0 ? (
                   <p className="p-4 text-sm text-gray-500">{list === 'paste' ? 'Paste names and usernames, then Check list.' : 'Nobody in this list right now.'}</p>
                 ) : (
@@ -399,7 +410,9 @@ export default function Telegram() {
         {/* Batches */}
         <section className="rounded-xl border bg-white shadow-sm">
           <h2 className="border-b px-5 py-3 text-lg font-semibold text-gray-900">Sending</h2>
-          {batches.length === 0 ? (
+          {statusFailed && batches.length === 0 ? (
+            <LoadFailed what="the queue" onRetry={loadStatus} className="border-0" />
+          ) : batches.length === 0 ? (
             <p className="p-5 text-sm text-gray-500">Nothing queued yet.</p>
           ) : (
             <ul className="divide-y divide-gray-100">

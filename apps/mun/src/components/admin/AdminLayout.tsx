@@ -25,6 +25,8 @@ import {
   Settings, Shield, Smartphone, Sun, Sunrise, Swords, Users, X,
   type LucideIcon,
 } from 'lucide-react';
+import { useScrollEdges } from '@/hooks/useScrollEdges';
+import { useWide } from '@/hooks/usePhone';
 import '@/styles/admin-theme.css';
 import '@/styles/admin-dark.css';
 
@@ -61,6 +63,9 @@ const Count = ({ n, strong }: { n: number; strong?: boolean }) => (n > 0 ? (
   </span>
 ) : null);
 
+/** React 18 has no `inert` prop yet; the attribute works. */
+const inert = (on: boolean) => (on ? { inert: '' } : {}) as Record<string, string>;
+
 interface AdminLayoutProps {
   children: React.ReactNode;
   title: string;
@@ -72,6 +77,10 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const tabRow = useScrollEdges<HTMLElement>(location.pathname);
+  const wide = useWide();
+  const menuOpen = sidebarOpen && !wide;
+  const closeMenu = useRef<HTMLButtonElement>(null);
   const { memberships, realMemberships, preview, isRealOwner, fullName, loading: roleLoading } = useAdminRole();
   const displayName = fullName || 'Admin';
   const isRealAdminSubdomain = window.location.hostname.startsWith('admin.');
@@ -95,6 +104,26 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   useEffect(() => {
     getCurrentSeason().then(season => setSeasonName(season?.name ?? null));
   }, []);
+
+  // The phone menu: focus goes into it and back to the button that opened it; Escape closes it.
+  // While it is open the page behind is inert, and while it is closed the menu is.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const before = document.activeElement as HTMLElement | null;
+    closeMenu.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setSidebarOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); setTimeout(() => before?.focus({ preventScroll: true })); };
+  }, [menuOpen]);
+
+  // Sent here from a page this admin can't open, or an address that doesn't exist: say so once.
+  const notice = (location.state as { notice?: string } | null)?.notice;
+  useEffect(() => {
+    if (!notice) return;
+    toast({ title: notice });
+    navigate(location.pathname + location.search, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per notice
+  }, [notice]);
 
   // Menu counts: shared with the Today page, refreshed after writes and on focus.
   useEffect(() => onTodayInvalidated(() => setRefresh(n => n + 1)), []);
@@ -229,10 +258,12 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
   const tabs = !noProject && group && group.tabs.length > 1 ? group.tabs : [];
   const heading = onToday ? 'Today' : noProject ? title : group?.label ?? title;
   const subtitle = noProject ? null
+    : group && shared.includes(group) ? 'Turon'
     : project ? `${project.label}${seasonName && projectId === 'mun' ? ` · ${seasonName}` : ''}` : null;
 
   return (
     <div className="flex h-dvh flex-col admin-canvas pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      <a href="#admin-main" className="skip-link">Skip to content</a>
       {preview && (
         <div role="status" className="z-40 flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#fde68a] px-4 py-2 text-sm text-[#422006]">
           <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -255,6 +286,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
 
         {/* Sidebar */}
         <aside
+          {...inert(!wide && !sidebarOpen)}
           className={`fixed inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] transform flex-col border-r pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] lg:w-64 border-gray-200 text-gray-700 shadow-xl transition-transform duration-300 ease-in-out admin-chrome lg:static lg:inset-0 lg:translate-x-0 lg:shadow-none ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
           <div className="flex shrink-0 items-center justify-between px-5 py-4">
@@ -263,6 +295,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
               <span className="text-[17px] font-bold tracking-tight text-gray-900">turon <span className="font-medium text-gray-600">admin</span></span>
             </div>
             <button
+              ref={closeMenu}
               onClick={() => setSidebarOpen(false)}
               aria-label="Close menu"
               className="p-2 text-gray-500 transition-colors hover:text-gray-800 lg:hidden"
@@ -398,7 +431,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
         </aside>
 
         {/* Main content */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div {...inert(menuOpen)} className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Header: the menu item's name, and its pages as tabs */}
           <header className="z-10 border-b border-gray-200 admin-chrome">
             <div className={`flex items-center px-4 ${tabs.length ? 'pb-2 pt-4' : 'py-4'}`}>
@@ -417,7 +450,7 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
               </div>
             </div>
             {tabs.length > 0 && (
-              <nav className="flex gap-1 overflow-x-auto px-4" aria-label={`${group!.label} pages`}>
+              <nav ref={tabRow} className="scroll-edges flex gap-1 overflow-x-auto px-4" aria-label={`${group!.label} pages`}>
                 {tabs.map(t => {
                   const active = location.pathname === t.path;
                   return (
@@ -443,7 +476,9 @@ const FullAdminLayout: React.FC<AdminLayoutProps> = ({ children, title }) => {
             <title>{`${heading} · Turon Admin`}</title>
             <meta name="robots" content="noindex" />
           </Helmet>
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          {/* relative: labels hidden with sr-only are positioned, and would otherwise stretch the page past the panel.
+              scroll-pb: a field that gets the focus stops above the save bar some forms keep at the bottom. */}
+          <main id="admin-main" tabIndex={-1} className="relative flex-1 scroll-pb-28 overflow-y-auto p-4 outline-none sm:p-6">
             {children}
           </main>
           {ready && <AppTabBar memberships={memberships} pathname={location.pathname} items={today?.items ?? []} go={go} onMore={() => setSidebarOpen(true)} />}

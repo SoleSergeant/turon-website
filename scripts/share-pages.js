@@ -42,10 +42,11 @@ export const sharePages = {
     page('/awards', 'awards', 'Awards · TuronMUN', 'See the delegates recognised for their work in committee.'),
     page('/login', 'login', 'Sign in · TuronMUN', 'Sign in to your TuronMUN account.'),
     page('/signup', 'signup', 'Create an account · TuronMUN', 'Create a TuronMUN account to apply and manage your registration.'),
-    page('/verify', 'verify', 'Verify a certificate · TuronMUN', 'Check a certificate issued by TuronMUN.'),
+    { ...page('/verify', 'verify', 'Certificate · TuronMUN', 'Open a certificate issued by TuronMUN.'), noindex: true },
     ...['1', '2', '3', '4', '5', '6', '7', 'camu'].map(season => {
       const label = season === 'camu' ? 'CAMU' : `Season ${season}`;
-      return page(`/seasons/${season}`, `season-${season}`, `${label} · TuronMUN`, `Look back at ${label} of TuronMUN.`);
+      return page(`/seasons/${season}`, `season-${season}`, `${label} · TuronMUN`, `Look back at ${label} of TuronMUN.`,
+        art([season === 'camu' ? 'TuronMUN x CAMU' : label], 'TuronMUN, Model United Nations in Fergana'));
     }),
   ],
   debate: [
@@ -56,14 +57,14 @@ export const sharePages = {
     page('/register', 'register', 'Register · Turon Debate', 'Check registration for the next Turon Debate tournament in Fergana.', art(['Tournament', 'registration'], 'Enter the next Fergana tournament')),
     page('/login', 'login', 'Sign in · Turon Debate', 'Sign in to register or check your Turon Debate registration.'),
     page('/certificates', 'certificates', 'Certificates · Turon Debate', 'Find certificates issued by Turon Debate.', art(['Participant', 'certificates'], 'Find your tournament certificate')),
-    page('/verify', 'verify', 'Verify a certificate · Turon Debate', 'Check a certificate issued by Turon Debate.'),
+    { ...page('/verify', 'verify', 'Certificate · Turon Debate', 'Open a certificate issued by Turon Debate.'), noindex: true },
   ],
   team: [
     page('/', 'home', 'Turon Team', 'Meet the students and volunteers behind the Turon projects.', art(['Meet the team'], 'Students and volunteers in Fergana')),
     page('/roles', 'roles', 'Roles · Turon Team', 'Browse open roles, responsibilities and application details.', art(['Open roles'], 'Find a role on a Turon project')),
     page('/apply', 'apply', 'Join the team · Turon Team', 'Apply to join a Turon project team or volunteer.', art(['Join the', 'Turon team'], 'Team and volunteer applications')),
     page('/dashboard', 'dashboard', 'Team dashboard · Turon Team', 'Sign in to view your Turon team service record.'),
-    page('/verify', 'verify', 'Verify a service record · Turon Team', 'Check a service record issued by the Turon team.'),
+    { ...page('/verify', 'verify', 'Service record · Turon Team', 'Open the service record of a Turon team member.'), noindex: true },
   ],
   vibe: [
     page('/', 'home', 'Vibe Turon', 'A two-day hackathon in Fergana. Bring a local problem and build a working app.', art(['Vibe Turon'], 'Two-day hackathon in Fergana')),

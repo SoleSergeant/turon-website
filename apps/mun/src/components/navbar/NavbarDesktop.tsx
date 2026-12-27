@@ -59,9 +59,6 @@ const DropdownItem = memo(({
         onClick={handleClick}
       >
         <div className="text-sm font-medium">{item.name}</div>
-        <div className="line-clamp-2 text-xs text-neutral-500">
-          {item.name}
-        </div>
       </a>
     </li>
   );
@@ -218,7 +215,6 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
           // Logged In - Show Dashboard Button
           <motion.div
             whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
           >
             <Link
               to="/dashboard"
@@ -234,7 +230,6 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
           <>
             <motion.div
               whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
             >
               <Link
                 to="/login"
@@ -252,7 +247,6 @@ const NavbarDesktop: React.FC<NavbarDesktopProps> = ({ scrolled, isHomePage, nav
 
             <motion.div
               whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
             >
               <Link
                 to="/signup"

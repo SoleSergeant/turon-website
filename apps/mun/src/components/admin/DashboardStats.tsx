@@ -136,11 +136,11 @@ export default function DashboardStats({ delegates, chairs, volunteers }: Props)
                 className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white shadow"
                 style={{ left: `${((hover + 0.5) / DAYS) * 100}%` }}
               >
-                {days[hover].date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}: <b>{days[hover].count}</b>
+                {days[hover].date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: <b>{days[hover].count}</b>
               </div>
             )}
             <div className="mt-1 flex justify-between text-[11px] text-gray-400">
-              <span>{days[0].date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+              <span>{days[0].date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
               <span>Today</span>
             </div>
           </div>
@@ -214,7 +214,7 @@ export default function DashboardStats({ delegates, chairs, volunteers }: Props)
             <div className="h-full rounded-full bg-panel-500" style={{ width: `${expected ? (collected / expected) * 100 : 0}%` }} />
           </div>
           <p className="mt-1 text-xs text-gray-500">
-            {expected ? `${Math.round((collected / expected) * 100)}% of ${money(expected)} expected from accepted delegates` : 'No accepted delegates yet'}
+            {expected ? `${Math.round((collected / expected) * 100)}% of ${money(expected)} expected from accepted delegates` : approved.length ? 'No fee is set for the accepted delegates' : 'No accepted delegates yet'}
           </p>
         </div>
       </div>

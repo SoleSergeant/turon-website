@@ -4,13 +4,14 @@ import { Loader2, LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import ProgramSignIn from '@/components/program/ProgramSignIn';
 import { TEAM_THEME } from '@/components/program/theme';
-import { TeamBrand, TeamFooter, TeamHead, teamFocus, teamFocusDark } from './TeamShell';
+import { TeamBrand, TeamFooter, TeamHead, TeamSkip, teamFocus, teamFocusDark } from './TeamShell';
 
 /** Page frame for the member pages: blue bar, white page, footer. */
 export function MemberFrame({ title, children, wide }: { title: string; children: React.ReactNode; wide?: boolean }) {
   const { user, logout } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F6FB] font-sans text-[#0D1E4A] antialiased">
+      <TeamSkip />
       <TeamHead title={title} description="Your record on the Turon team." />
       <header className="bg-[#013399]">
         <div className={`mx-auto flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}>
@@ -22,7 +23,7 @@ export function MemberFrame({ title, children, wide }: { title: string; children
           )}
         </div>
       </header>
-      <main id="content" className="flex-1">{children}</main>
+      <main id="content" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <TeamFooter />
     </div>
   );

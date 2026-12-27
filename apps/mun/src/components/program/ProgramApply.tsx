@@ -6,12 +6,15 @@ import {
   type MyApplication, type Profile, type ProgramMember, type ProgramProject, type ProgramRound, type ProgramStatus, type Question,
   errorMessage,
 } from '@/lib/program';
-import { APPLICANT_STATUS, formatWhen, missingAnswers, normaliseCode, roundState, visibleAnswers, visibleQuestions } from '@/lib/programRules';
+import { APPLICANT_STATUS, formatWhen, normaliseCode, roundState, visibleAnswers, visibleQuestions } from '@/lib/programRules';
 import GuardianConsent from '@/components/GuardianConsent';
 import { CONSENT_PROBLEM, consentMissing } from '@/lib/consent';
 import { draftKey, readDraft, useDraft } from '@/hooks/useFormAutosave';
 import ProgramSignIn from './ProgramSignIn';
 import type { ApplyTheme } from './theme';
+import LoadFailed from '@/components/LoadFailed';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 export interface ApplyCopy {
   /** Under the title, before signing in. */
@@ -47,11 +50,7 @@ const profileOf = (m: ProgramMember | undefined, fallbackEmail: string): Profile
   school: m?.school ?? '', grade: m?.grade ?? '', city: m?.city ?? '',
 });
 const trimProfile = (p: Profile): Profile => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, (v ?? '').trim()])) as unknown as Profile;
-const profileProblem = (p: Profile) =>
-  !p.full_name.trim() ? 'Please enter your full name.'
-    : !/^\S+@\S+\.\S+$/.test(p.email.trim()) ? 'Please enter a valid email.'
-      : p.phone.replace(/\D/g, '').length < 7 ? 'Please enter a phone number we can call.'
-        : !p.school.trim() ? 'Please enter your school.' : null;
+const phoneProblem = (p: Profile) => p.phone.replace(/\D/g, '').length < 7 && 'Please enter a phone number we can call.';
 
 /** Sign in → apply (or join a team) → status. Shared by vibe.turon.one/apply and research.turon.one/apply. */
 export default function ProgramApply({ project, name, t, returnTo, copy, prefill }: Props) {
@@ -94,7 +93,7 @@ export default function ProgramApply({ project, name, t, returnTo, copy, prefill
       {loading || authLoading ? (
         <div className="flex justify-center py-16"><Loader2 className={`h-7 w-7 animate-spin ${t.accentText}`} aria-label="Loading" /></div>
       ) : loadError ? (
-        <div role="alert" className={t.card}><p className={t.error}>{loadError}</p></div>
+        <LoadFailed what="the application form" onRetry={() => { setLoading(true); load(); }} />
       ) : !user ? (
         state === 'open' || showSignIn ? (
           <ProgramSignIn t={t} returnTo={returnTo} intro={state === 'open' ? 'Sign in or create an account to start your application.' : 'Sign in to see your application.'} />
@@ -149,6 +148,7 @@ function ProfileFields({ t, value, onChange, schoolLabel }: { t: ApplyTheme; val
     <label className="block text-sm">
       <span className={t.label}>{label}{opts.required && <span className={t.accentText}> *</span>}</span>
       <input
+        id={`profile-${key}`}
         required={opts.required}
         readOnly={opts.readOnly}
         type={opts.type ?? 'text'}
@@ -160,6 +160,7 @@ function ProfileFields({ t, value, onChange, schoolLabel }: { t: ApplyTheme; val
         className={t.input}
       />
       {opts.hint && <span className={`mt-1 block text-xs ${t.muted}`}>{opts.hint}</span>}
+      <FieldProblem of={`profile-${key}`} />
     </label>
   );
   return (
@@ -224,11 +225,12 @@ function QuestionList({ t, questions, value, onChange }: { t: ApplyTheme; questi
               <div className="mt-2 space-y-2">
                 {(q.options ?? []).map(o => (
                   <label key={o} className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${value[q.id] === o ? 'border-current' : 'border-black/10'} ${t.body}`}>
-                    <input type="radio" name={id} value={o} checked={value[q.id] === o} onChange={() => set(q.id, o)} required={q.required} className="h-4 w-4" />
+                    <input type="radio" name={id} value={o} checked={value[q.id] === o} onChange={() => set(q.id, o)} required={q.required} className="h-5 w-5 shrink-0" />
                     {o}
                   </label>
                 ))}
               </div>
+              <FieldProblem of={id} />
             </fieldset>
           );
         }
@@ -239,6 +241,7 @@ function QuestionList({ t, questions, value, onChange }: { t: ApplyTheme; questi
               ? <textarea id={id} rows={5} value={value[q.id] ?? ''} onChange={e => set(q.id, e.target.value)} required={q.required} aria-describedby={q.help ? `${id}-help` : undefined} className={t.input} />
               : <input id={id} value={value[q.id] ?? ''} onChange={e => set(q.id, e.target.value)} required={q.required} aria-describedby={q.help ? `${id}-help` : undefined} className={t.input} />}
             {help}
+            <FieldProblem of={id} />
           </label>
         );
       })}
@@ -289,15 +292,6 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const problem = profileProblem(profile)
-      ?? (mode === 'apply' && teams && !teamName.trim() ? 'Please give your team a name.' : null)
-      ?? (mode === 'join' && normaliseCode(code).length !== 6 ? 'The team code has 6 characters.' : null);
-    if (problem) { setError(problem); return; }
-    if (mode === 'apply') {
-      const missing = missingAnswers(round.questions, answers);
-      if (missing.length) { setError(`Please answer: ${missing.join('; ')}`); return; }
-    }
-    if (consentMissing(consent)) { setError(CONSENT_PROBLEM); return; }
     const ok = await run(() => mode === 'apply'
       ? applyToRound(round.id, teams ? teamName.trim() : null, visibleAnswers(round.questions, answers), trimProfile(profile))
       : joinTeam(normaliseCode(code), trimProfile(profile)));
@@ -305,7 +299,15 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
   };
 
   return (
-    <form onSubmit={submit} className="space-y-6" noValidate>
+    <CheckedForm
+      onSubmit={submit}
+      className="space-y-6"
+      check={() => ({
+        'profile-phone': phoneProblem(profile),
+        'team-code': normaliseCode(code).length !== 6 && 'The team code has 6 characters.',
+        'guardian-consent': consentMissing(consent) && CONSENT_PROBLEM,
+      })}
+    >
       {saved && <p role="status" className={`text-sm ${t.muted}`}>We kept the answers you typed in this browser. You can carry on.</p>}
       {teams && (
         <div className="grid grid-cols-2 gap-1 rounded-xl border border-black/10 bg-white p-1" role="group" aria-label="How do you want to apply?">
@@ -330,8 +332,9 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
         <div className={t.card}>
           <label className="block text-sm">
             <span className={t.label}>Team code<span className={t.accentText}> *</span></span>
-            <input value={code} onChange={e => setCode(normaliseCode(e.target.value))} autoCapitalize="characters" autoComplete="off" spellCheck={false}
+            <input id="team-code" required value={code} onChange={e => setCode(normaliseCode(e.target.value))} autoCapitalize="characters" autoComplete="off" spellCheck={false}
               placeholder="ABC234" maxLength={8} className={`${t.input} font-mono text-lg uppercase tracking-[0.3em]`} />
+            <FieldProblem of="team-code" />
           </label>
         </div>
       )}
@@ -348,8 +351,9 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
             {teams && (
               <label className="block text-sm">
                 <span className={t.label}>Team name<span className={t.accentText}> *</span></span>
-                <input value={teamName} onChange={e => setTeamName(e.target.value)} maxLength={60} className={t.input} />
+                <input id="team-name" required value={teamName} onChange={e => setTeamName(e.target.value)} maxLength={60} className={t.input} />
                 <span className={`mt-1 block text-xs ${t.muted}`}>Applying alone? Use your own name or your idea's name.</span>
+                <FieldProblem of="team-name" />
               </label>
             )}
             <AnswerFields t={t} questions={round.questions} value={answers} onChange={setAnswers} />
@@ -363,7 +367,7 @@ function NewApplication({ t, round, teams, userName, userEmail, schoolLabel, rel
       <button type="submit" disabled={busy} className={`${t.primary} w-full sm:w-auto`}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} {mode === 'apply' ? 'Send application' : 'Join the team'}
       </button>
-    </form>
+    </CheckedForm>
   );
 }
 
@@ -397,14 +401,9 @@ function StatusView({ t, app, round, teams, open, userEmail, schoolLabel, reload
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editing === 'profile') {
-      const problem = profileProblem(profile);
-      if (problem) { setError(problem); return; }
       if (!me) { setError('Could not find your details. Please reload the page.'); return; }
       if (await run(() => updateMyProfile(me.id, trimProfile(profile)))) { setEditing(null); await reload(); }
     } else {
-      if (teams && !teamName.trim()) { setError('Please give your team a name.'); return; }
-      const missing = missingAnswers(round.questions, answers);
-      if (missing.length) { setError(`Please answer: ${missing.join('; ')}`); return; }
       if (await run(() => updateMyApplication(app.id, teams ? teamName.trim() : null, visibleAnswers(round.questions, answers)))) { setEditing(null); await reload(); }
     }
   };
@@ -418,18 +417,20 @@ function StatusView({ t, app, round, teams, open, userEmail, schoolLabel, reload
   };
 
   const remove = async (m: ProgramMember) => {
-    if (!window.confirm(`Remove ${m.full_name} from the team?`)) return;
+    if (!(await confirmAction(`${m.full_name} will need the team code to join again.`, { title: `Remove ${m.full_name}?`, confirmLabel: 'Remove', danger: true }))) return;
     if (await run(() => removeTeamMember(m.id))) await reload();
   };
   const leave = async () => {
-    const question = isCaptain ? 'Withdraw your application? You can apply again while applications are open.' : 'Leave this team?';
-    if (!window.confirm(question)) return;
+    const sure = isCaptain
+      ? confirmAction('You can apply again while applications are open.', { title: 'Withdraw your application?', confirmLabel: 'Withdraw', danger: true })
+      : confirmAction('You will need the team code to join again.', { title: 'Leave this team?', confirmLabel: 'Leave', danger: true });
+    if (!(await sure)) return;
     if (await run(() => leaveTeam(app.id))) await reload();
   };
 
   if (editing) {
     return (
-      <form onSubmit={save} className="space-y-6" noValidate>
+      <CheckedForm onSubmit={save} className="space-y-6" check={() => ({ 'profile-phone': phoneProblem(profile) })}>
         <section className={t.card}>
           <h2 className={`${t.heading} mb-4 text-lg`}>{editing === 'profile' ? 'Your details' : teams ? 'Your team' : 'Your application'}</h2>
           {editing === 'profile' ? (
@@ -439,7 +440,8 @@ function StatusView({ t, app, round, teams, open, userEmail, schoolLabel, reload
               {teams && (
                 <label className="block text-sm">
                   <span className={t.label}>Team name<span className={t.accentText}> *</span></span>
-                  <input value={teamName} onChange={e => setTeamName(e.target.value)} maxLength={60} className={t.input} />
+                  <input id="team-name" required value={teamName} onChange={e => setTeamName(e.target.value)} maxLength={60} className={t.input} />
+                  <FieldProblem of="team-name" />
                 </label>
               )}
               <AnswerFields t={t} questions={round.questions} value={answers} onChange={setAnswers} />
@@ -451,7 +453,7 @@ function StatusView({ t, app, round, teams, open, userEmail, schoolLabel, reload
           <button type="submit" disabled={busy} className={t.primary}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Save changes</button>
           <button type="button" onClick={() => setEditing(null)} className={t.secondary}>Cancel</button>
         </div>
-      </form>
+      </CheckedForm>
     );
   }
 

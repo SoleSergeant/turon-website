@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2 } from 'lucide-react';
+import { LoadFailedPage } from '@/components/LoadFailed';
 
 interface ChairRouteProps {
   children: React.ReactNode;
@@ -10,13 +11,15 @@ interface ChairRouteProps {
 export default function ChairRoute({ children }: ChairRouteProps) {
   const [loading, setLoading] = useState(true);
   const [isChair, setIsChair] = useState(false);
+  const [failed, setFailed] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
     const checkChairRole = async () => {
       try {
         // Get current user
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
         if (!user) {
           setIsChair(false);
           setLoading(false);
@@ -31,7 +34,9 @@ export default function ChairRoute({ children }: ChairRouteProps) {
           .eq('is_active', true)
           .maybeSingle();
 
-        if (error || !adminUser) {
+        // Not being able to ask is not the same as not being a chair.
+        if (error) throw error;
+        if (!adminUser) {
           setIsChair(false);
           setLoading(false);
           return;
@@ -50,7 +55,7 @@ export default function ChairRoute({ children }: ChairRouteProps) {
         setLoading(false);
       } catch (error) {
         console.error('Error checking chair role:', error);
-        setIsChair(false);
+        setFailed(true);
         setLoading(false);
       }
     };
@@ -60,14 +65,13 @@ export default function ChairRoute({ children }: ChairRouteProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-diplomatic-900 via-diplomatic-800 to-diplomatic-700 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 text-gold-400 animate-spin mx-auto mb-4" />
-          <p className="text-white">Checking authorization...</p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-[#F3F6FB]">
+        <Loader2 className="h-8 w-8 animate-spin text-[#013399]" role="status" aria-label="Loading" />
       </div>
     );
   }
+
+  if (failed) return <LoadFailedPage />;
 
   if (!isChair && !loading) {
     const isChairSubdomain = window.location.hostname.startsWith('chair.');

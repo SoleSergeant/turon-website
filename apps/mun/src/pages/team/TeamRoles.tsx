@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Link2, X } from 'lucide-react';
-import { TeamBrand, TeamFooter, TeamHead, teamFocus, teamFocusDark } from '@/components/team/TeamShell';
+import { TeamBrand, TeamFooter, TeamHead, TeamSkip, teamFocus, teamFocusDark } from '@/components/team/TeamShell';
 import { TEAM_ROLES, applyHref, findRole, type TeamRole } from '@/lib/teamRoles';
 
 /**
@@ -108,7 +108,7 @@ const StructureChart = ({ onOpen }: { onOpen: (r: TeamRole) => void }) => (
     </div>
     <p className="mt-5 flex items-center gap-2.5 text-sm text-[#D5DFF7]">
       <span aria-hidden className="h-[18px] w-7 shrink-0 rounded-md border-2 border-dashed border-[#F6A81C]" />
-      Open role, recruiting now. Tap one to see what it involves and apply.
+      Open role, recruiting now. Choose one to see what it involves and apply.
     </p>
   </div>
 );
@@ -284,6 +284,7 @@ export default function TeamRoles() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white font-sans text-[#0D1E4A] antialiased">
+      <TeamSkip />
       <TeamHead
         title={open ? `${open.name} · Turon Team` : 'Roles · Turon Team'}
         description={open ? `${open.pitch} ${open.hours}, ${open.period}. Applications close ${DEADLINE}.` : `What each open role on the Turon team does, and how to apply. Applications close ${DEADLINE}.`}
@@ -310,11 +311,11 @@ export default function TeamRoles() {
         </div>
       </header>
 
-      <main id="content" className="flex-1">
+      <main id="content" tabIndex={-1} className="flex-1 outline-none">
         <section aria-labelledby="how" className="mx-auto w-full max-w-5xl px-4 pt-14 sm:px-6 sm:pt-16">
           <p className={label}>Open roles</p>
           <h2 id="how" className="mt-3 max-w-[20em] font-vibe text-[28px] font-bold leading-[1.15] tracking-[-0.02em] sm:text-[38px]">
-            Tap a role to see what it involves.
+            Choose a role to see what it involves.
           </h2>
           <p className="mt-3 max-w-[40em] text-lg leading-relaxed text-[#42557E]">
             The chart shows how the team works. Each open role sits under the person it works with.

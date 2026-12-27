@@ -6,6 +6,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { supabase } from '@/integrations/supabase/client';
 import { useContent, useFill, rich } from '@/content/store';
+import LoadFailed from '@/components/LoadFailed';
 
 const AWARD_DEFS = [
   { key: 'best_delegate', label: 'Best Delegate' },
@@ -20,23 +21,28 @@ const Awards = () => {
   const [committees, setCommittees] = useState<any[]>([]);
   const [awards, setAwards] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     const load = async () => {
       try {
-        const { data: settings } = await supabase.from('award_settings')
+        const { data: settings, error } = await supabase.from('award_settings')
           .select('published').eq('id', 1).single();
+        if (error) throw error;
         const isPub = !!settings?.published;
         setPublished(isPub);
         if (isPub) {
-          const [{ data: aw }, { data: comms }] = await Promise.all([
+          const [{ data: aw, error: e1 }, { data: comms, error: e2 }] = await Promise.all([
             supabase.from('committee_awards').select('*'),
             supabase.from('committees').select('id, name').order('name'),
           ]);
+          if (e1 || e2) throw e1 || e2;
           setAwards(aw || []);
           setCommittees(comms || []);
         }
+      } catch {
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -55,7 +61,7 @@ const Awards = () => {
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
       <Navbar />
-      <main className="flex-grow pt-24 pb-16">
+      <main className="min-h-[100dvh] flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4">
           <motion.div animate={{ opacity: 1, y: 0 }} className="text-center mb-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gold-100 text-gold-600 mb-4">
@@ -66,7 +72,9 @@ const Awards = () => {
           </motion.div>
 
           {loading ? (
-            <div className="text-center py-16 text-neutral-400">Loading…</div>
+            <div key="loading" className="min-h-[100dvh] text-center py-16 text-neutral-600" role="status">Loading…</div>
+          ) : failed ? (
+            <LoadFailed what="the awards" className="mx-auto max-w-xl" />
           ) : !published ? (
             <div className="max-w-lg mx-auto text-center bg-white rounded-2xl border border-neutral-200 p-12 shadow-sm">
               <Trophy className="h-10 w-10 text-neutral-300 mx-auto mb-4" />
@@ -77,7 +85,7 @@ const Awards = () => {
               </Link>
             </div>
           ) : committeesWithAwards.length === 0 ? (
-            <div className="text-center py-16 text-neutral-400">Winners will appear here shortly.</div>
+            <div className="text-center py-16 text-neutral-600">Winners will appear here shortly.</div>
           ) : (
             <div className="space-y-10 max-w-5xl mx-auto">
               {committeesWithAwards.map(c => (

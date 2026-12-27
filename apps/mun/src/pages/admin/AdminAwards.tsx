@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { downloadCsv, datedFilename } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { Trophy, Lock, Unlock, Globe, EyeOff, Upload, Download, RefreshCw } from 'lucide-react';
+import LoadFailed from '@/components/LoadFailed';
 
 const AWARD_DEFS = [
   { key: 'best_delegate', label: 'Best Delegate' },
@@ -19,17 +20,19 @@ const AdminAwards = () => {
   const [locked, setLocked] = useState(false);
   const [published, setPublished] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
 
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [{ data: comms, error: commErr }, { data: aw }, { data: settings }] = await Promise.all([
+      const [{ data: comms, error: commErr }, { data: aw, error: awErr }, { data: settings, error: setErr }] = await Promise.all([
         supabase.from('committees').select('id, name').order('name'),
         supabase.from('committee_awards').select('*'),
         supabase.from('award_settings').select('*').eq('id', 1).single(),
       ]);
-      if (commErr) toast({ title: 'Could not load committees', description: commErr.message, variant: 'destructive' });
+      if (commErr || awErr || setErr) { setFailed(true); return; }
+      setFailed(false);
       setCommittees(comms || []);
       setAwards(aw || []);
       setLocked(!!settings?.locked);
@@ -74,6 +77,8 @@ const AdminAwards = () => {
     }
   };
 
+  // Nothing to lock or publish until a chair has picked somebody (switching either off always works).
+  const none = !awards.some(a => a.winner_name);
   const exportCSV = () => {
     const rows = [['Committee', 'Award', 'Winner', 'Country']];
     committees.forEach(c => AWARD_DEFS.forEach(d => {
@@ -89,6 +94,7 @@ const AdminAwards = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <p className="text-gray-600">Chairs pick winners; lock to finalize, then publish to the public page.</p>
+            {!loading && !failed && none && !published && <p className="mt-1 text-sm text-gray-600">No winners yet, so there is nothing to lock or publish.</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={fetchAll} className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
@@ -99,14 +105,16 @@ const AdminAwards = () => {
             </button>
             <button
               onClick={() => updateSettings({ locked: !locked })}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white ${locked ? 'bg-amber-600 hover:bg-amber-700' : 'bg-gray-700 hover:bg-gray-800'}`}
+              disabled={loading || failed || (none && !locked)}
+              className={`disabled:opacity-50 flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white ${locked ? 'bg-amber-600 hover:bg-amber-700' : 'bg-gray-700 hover:bg-gray-800'}`}
             >
               {locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
               {locked ? 'Locked (click to unlock)' : 'Lock awards'}
             </button>
             <button
               onClick={() => updateSettings({ published: !published })}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white ${published ? 'bg-panel-600 hover:bg-panel-700' : 'bg-gray-700 hover:bg-gray-800'}`}
+              disabled={loading || failed || (none && !published)}
+              className={`disabled:opacity-50 flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white ${published ? 'bg-panel-600 hover:bg-panel-700' : 'bg-gray-700 hover:bg-gray-800'}`}
             >
               {published ? <Globe className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
               {published ? 'Published (live)' : 'Publish to website'}
@@ -121,7 +129,9 @@ const AdminAwards = () => {
         )}
 
         {loading ? (
-          <div className="text-center py-16 text-gray-500"><RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" /> Loading…</div>
+          <div className="min-h-[80dvh] text-center py-16 text-gray-500"><RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" /> Loading…</div>
+        ) : failed ? (
+          <LoadFailed what="the awards" onRetry={fetchAll} />
         ) : (
           <div className="space-y-4">
             {committees.length === 0 && (
@@ -135,7 +145,7 @@ const AdminAwards = () => {
                     const a = awardFor(c.id, d.key);
                     return (
                       <div key={d.key} className="border border-gray-200 rounded-lg p-4">
-                        <p className="text-xs font-bold uppercase tracking-wide text-amber-600 mb-2">{d.label}</p>
+                        <p className="text-xs font-bold uppercase tracking-wide text-amber-700 mb-2">{d.label}</p>
                         {a ? (
                           <>
                             <div className="flex items-center gap-3 mb-3">
@@ -173,7 +183,7 @@ const AdminAwards = () => {
           </div>
         )}
 
-        <PastSeasonAwards />
+        {!loading && <PastSeasonAwards />}
       </div>
     </AdminLayout>
   );

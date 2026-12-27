@@ -247,10 +247,10 @@ function TimerControls({ cmd, compact = false }: { cmd: Cmd; compact?: boolean }
           <RotateCcw className="h-4 w-4" aria-hidden /> Reset
         </button>
         <span className="ml-auto inline-flex rounded-lg border border-white/25">
-          <button className="inline-flex h-10 items-center gap-1 px-3 text-sm font-semibold text-white hover:bg-white/10" onClick={() => cmd.adjustTimer(-10)} aria-label="Take 10 seconds off">
+          <button className="inline-flex h-10 items-center gap-1 px-3 text-sm font-semibold text-white hover:bg-white/10" onClick={() => cmd.adjustTimer(-10)} aria-label="10 s less">
             <Minus className="h-3.5 w-3.5" aria-hidden />10 s
           </button>
-          <button className="inline-flex h-10 items-center gap-1 border-l border-white/25 px-3 text-sm font-semibold text-white hover:bg-white/10" onClick={() => cmd.adjustTimer(30)} aria-label="Add 30 seconds">
+          <button className="inline-flex h-10 items-center gap-1 border-l border-white/25 px-3 text-sm font-semibold text-white hover:bg-white/10" onClick={() => cmd.adjustTimer(30)} aria-label="30 s more">
             <Plus className="h-3.5 w-3.5" aria-hidden />30 s
           </button>
         </span>

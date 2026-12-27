@@ -8,15 +8,18 @@ import Footer from '../components/Footer';
 import CountdownMini from '../components/CountdownMini';
 import { useFormSettings } from '@/hooks/useFormSettings';
 import { useContent, useFill, rich } from '@/content/store';
+import LoadFailed from '@/components/LoadFailed';
 
 const RegistrationSelection = () => {
   const general = useContent('general');
   const text = useContent('registration');
   const fill = useFill();
-  const { settings: delegateSettings, isEffectivelyClosed: delegateClosed, loading: delegateLoading, notOpenYet: delegateNotOpenYet } = useFormSettings('delegate');
-  const { settings: chairSettings, isEffectivelyClosed: chairClosed, loading: chairLoading } = useFormSettings('chair');
+  const { settings: delegateSettings, isEffectivelyClosed: delegateClosed, loading: delegateLoading, notOpenYet: delegateNotOpenYet, failed: delegateFailed, refresh: refreshDelegate } = useFormSettings('delegate');
+  const { settings: chairSettings, isEffectivelyClosed: chairClosed, loading: chairLoading, failed: chairFailed, refresh: refreshChair } = useFormSettings('chair');
 
   const loading = delegateLoading || chairLoading;
+  const failed = !loading && (delegateFailed || chairFailed);
+  const known = !loading && !failed; // say nothing about open or closed until we know
   const allClosed = delegateClosed && chairClosed;
 
   // Countdown: prefer the "opens in" countdown when a future opens_at is set,
@@ -44,17 +47,15 @@ const RegistrationSelection = () => {
                 className="text-center mb-10"
               >
                 {/* Status badge */}
-                <span className="inline-block mb-5 px-4 py-1.5 rounded-full bg-gold-500/20 border border-gold-400/30 text-gold-300 text-sm font-semibold tracking-wide uppercase">
-                  {loading
-                    ? 'Loading…'
-                    : allClosed
+                <span className={`${known ? '' : 'invisible '}inline-block mb-5 px-4 py-1.5 rounded-full bg-gold-500/20 border border-gold-400/30 text-gold-300 text-sm font-semibold tracking-wide uppercase`}>
+                  {allClosed
                       ? fill(text.badge_closed)
                       : fill(text.badge_open)}
                 </span>
                 <h1 className="text-4xl md:text-6xl font-display font-bold text-white mb-4">
                   {fill(text.title)}
                 </h1>
-                <p className="text-white/85 text-lg max-w-xl mx-auto">
+                <p className={`text-white/85 text-lg max-w-xl mx-auto ${known ? '' : 'invisible'}`}>
                   {fill(allClosed ? text.intro_closed : text.intro_open)}
                 </p>
               </motion.div>
@@ -70,13 +71,17 @@ const RegistrationSelection = () => {
                 </motion.div>
               )}
 
+              {failed && (
+                <LoadFailed what="the application dates" className="mx-auto mb-10 max-w-xl" onRetry={() => { refreshDelegate(); refreshChair(); }} />
+              )}
+
               {/* Role cards */}
               <div className={`grid grid-cols-1 ${text.observer_enabled ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-6 max-w-4xl mx-auto mb-10`}>
                 {/* Delegate */}
                 <motion.div
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.1 }}
-                  className={`relative backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
+                  className={`relative flex flex-col items-start backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
                     !delegateClosed
                       ? 'border-white/30 hover:bg-white/10 hover:border-white/40'
                       : 'border-white/10 select-none'
@@ -86,12 +91,12 @@ const RegistrationSelection = () => {
                     <Users className={`w-7 h-7 ${!delegateClosed ? 'text-white' : 'text-white/60'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">Delegate</h2>
-                  <p className="text-white/80 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5 flex-1">
                     {fill(text.delegate_description)}
                   </p>
 
-                  {loading ? (
-                    <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
+                  {!known ? (
+                    <div className={`h-7 w-24 rounded-full bg-white/10 ${loading ? 'animate-pulse' : 'invisible'}`} />
                   ) : delegateClosed ? (
                     <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold">
                       <Bell className="w-3 h-3" /> Not open yet
@@ -118,7 +123,7 @@ const RegistrationSelection = () => {
                 <motion.div
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.2 }}
-                  className={`relative backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
+                  className={`relative flex flex-col items-start backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${
                     !chairClosed
                       ? 'border-white/30 hover:bg-white/10 hover:border-white/40'
                       : 'border-white/10 select-none'
@@ -128,12 +133,12 @@ const RegistrationSelection = () => {
                     <Shield className={`w-7 h-7 ${!chairClosed ? 'text-white' : 'text-white/60'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">Chair</h2>
-                  <p className="text-white/80 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5 flex-1">
                     {fill(text.chair_description)}
                   </p>
 
-                  {loading ? (
-                    <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
+                  {!known ? (
+                    <div className={`h-7 w-24 rounded-full bg-white/10 ${loading ? 'animate-pulse' : 'invisible'}`} />
                   ) : chairClosed ? (
                     <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold">
                       <Bell className="w-3 h-3" /> Not open yet
@@ -161,18 +166,18 @@ const RegistrationSelection = () => {
                 <motion.div
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.4 }}
-                  className={`relative backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${allClosed || !text.observer_url ? 'border-white/10' : 'border-white/30 hover:bg-white/10 hover:border-white/40'}`}
+                  className={`relative flex flex-col items-start backdrop-blur-lg bg-white/5 border rounded-3xl p-8 transition-all ${allClosed || !text.observer_url ? 'border-white/10' : 'border-white/30 hover:bg-white/10 hover:border-white/40'}`}
                 >
                   <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-6">
                     <Eye className={`w-7 h-7 ${allClosed || !text.observer_url ? 'text-white/60' : 'text-white'}`} />
                   </div>
                   <h2 className="text-2xl font-bold text-white mb-2">{text.observer_title}</h2>
-                  <p className="text-white/80 text-sm mb-5">
+                  <p className="text-white/80 text-sm mb-5 flex-1">
                     {fill(text.observer_description)}
                   </p>
                   {/* Observers follow the delegate form: no link to an old season's form while applications are closed */}
-                  {loading ? (
-                    <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
+                  {!known ? (
+                    <div className={`h-7 w-24 rounded-full bg-white/10 ${loading ? 'animate-pulse' : 'invisible'}`} />
                   ) : allClosed || !text.observer_url ? (
                     <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold">
                       <Bell className="w-3 h-3" /> Not open yet

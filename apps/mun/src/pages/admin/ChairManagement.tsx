@@ -1,3 +1,4 @@
+import DialogPanel from '@/components/DialogPanel';
 import { statusWord } from '@/lib/statusWord';
 import React, { useState, useEffect, useCallback } from 'react';
 import ApplicantCard from '@/components/admin/ApplicantCard';
@@ -32,6 +33,8 @@ import {
 import { changedMeanwhile, changedMessage } from '@/lib/changedMeanwhile';
 import { useToast } from "@/hooks/use-toast";
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import LoadFailed from '@/components/LoadFailed';
+import { shortDate, tashkentDate } from '@/lib/tashkentTime';
 
 // Secondary Supabase client — used to create auth users without logging out the current admin session
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -61,6 +64,7 @@ const ChairManagement = () => {
   const [chairs, setChairs] = useState<Chair[]>([]);
   const [committees, setCommittees] = useState<Committee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -97,6 +101,7 @@ const ChairManagement = () => {
   const [openAppId, setOpenAppId] = useState<string | null>(null);
   const [chairApps, setChairApps] = useState<ChairApp[]>([]);
   const [chairAppsLoading, setChairAppsLoading] = useState(true);
+  const [chairAppsFailed, setChairAppsFailed] = useState(false);
   const [appStatusFilter, setAppStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [assignModal, setAssignModal] = useState<ChairApp | null>(null);
   const [assignRole, setAssignRole] = useState('chair');
@@ -139,8 +144,10 @@ const ChairManagement = () => {
         }));
 
       setChairApps(apps);
+      setChairAppsFailed(false);
     } catch (err: any) {
       console.error('Error fetching chair apps:', err);
+      setChairAppsFailed(true);
     } finally {
       setChairAppsLoading(false);
     }
@@ -218,7 +225,7 @@ const ChairManagement = () => {
       .filter(line => !line.includes('APPLICATION TYPE: chair'))
       .join('\n')
       .trim();
-    const conversionNote = `Converted from a rejected chair application on ${new Date().toLocaleDateString()}.`;
+    const conversionNote = `Converted from a rejected chair application on ${tashkentDate(new Date())}.`;
     const { error } = await supabase.from('applications')
       .update({
         application_type: 'delegate',
@@ -322,13 +329,10 @@ const ChairManagement = () => {
       });
 
       setChairs(mappedChairs);
+      setFailed(false);
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      toast({
-        title: 'Could not load chair data',
-        description: error?.message,
-        variant: "destructive",
-      });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -558,7 +562,7 @@ const ChairManagement = () => {
             setAssignCommitteeId('');
             setAssignModal(app);
           }}
-          className="flex items-center gap-1 px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 bg-green-700 text-white text-xs rounded hover:bg-green-800 transition-colors"
         >
           <UserCheck className="h-3 w-3" />
           Accept &amp; Assign
@@ -662,19 +666,19 @@ const ChairManagement = () => {
           </button>
         </div>
 
-        <StatTiles items={[
+        {!failed && <StatTiles items={[
           { label: 'Chairs', value: chairs.length },
           { label: 'Active', value: chairs.filter(c => c.is_active).length },
           { label: 'With a committee', value: chairs.filter(c => c.committee_id).length },
           { label: 'Without a committee', value: chairs.filter(c => !c.committee_id).length },
-        ]} />
+        ]} />}
 
         {/* ── Chair Applications ─────────────────────────────────────── */}
         <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
           <div className="px-4 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5 text-panel-600" />
-              <h3 className="text-lg font-semibold text-gray-900">Chair Applications</h3>
+              <h2 className="text-lg font-semibold text-gray-900">Chair Applications</h2>
               <span className="ml-1 text-xs bg-panel-100 text-panel-700 rounded-full px-2 py-0.5 font-medium">
                 {chairApps.filter(a => a.status === 'pending').length} pending
               </span>
@@ -725,6 +729,8 @@ const ChairManagement = () => {
                       Loading applications...
                     </td>
                   </tr>
+                ) : chairAppsFailed ? (
+                  <tr><td colSpan={6} className="p-0"><LoadFailed what="the chair applications" onRetry={fetchChairApps} className="border-0" /></td></tr>
                 ) : filteredChairApps.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
@@ -750,7 +756,7 @@ const ChairManagement = () => {
                       </td>
                       <td className="px-4 py-4">
                         <span className="text-xs text-gray-500">
-                          {new Date(app.created_at).toLocaleDateString()}
+                          {shortDate(app.created_at)}
                         </span>
                       </td>
                       <td className="px-4 py-4">
@@ -803,6 +809,8 @@ const ChairManagement = () => {
                       Loading chairs...
                     </td>
                   </tr>
+                ) : failed ? (
+                  <tr><td colSpan={6} className="p-0"><LoadFailed what="the chairs" onRetry={fetchData} className="border-0" /></td></tr>
                 ) : chairs.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
@@ -840,7 +848,7 @@ const ChairManagement = () => {
                       </td>
                       <td className="px-4 py-4">
                         <span className="text-sm text-gray-900">
-                          {chair.last_login ? new Date(chair.last_login).toLocaleDateString() : 'Never'}
+                          {chair.last_login ? shortDate(chair.last_login) : 'Never'}
                         </span>
                       </td>
                       <td className="px-4 py-4">
@@ -872,15 +880,15 @@ const ChairManagement = () => {
         {/* Add Chair Modal */}
         {showAddModal && (
           <div className="!mt-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl max-w-lg w-full shadow-xl">
+            <DialogPanel label="Add chair" onClose={() => setShowAddModal(false)} className="bg-white rounded-xl max-w-lg w-full shadow-xl">
               <div className="p-6">
                 {/* Header */}
                 <div className="flex justify-between items-start mb-5">
                   <div>
-                    <h3 className="text-xl font-semibold text-gray-900">Add Chair</h3>
+                    <h2 className="text-xl font-semibold text-gray-900">Add Chair</h2>
                     <p className="text-sm text-gray-500 mt-0.5">Promote an existing user or create a new account</p>
                   </div>
-                  <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600">
+                  <button onClick={() => setShowAddModal(false)} aria-label="Close" className="text-gray-400 hover:text-gray-600">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
@@ -1056,7 +1064,7 @@ const ChairManagement = () => {
                   </div>
                 </form>
               </div>
-            </div>
+            </DialogPanel>
           </div>
         )}
 
@@ -1068,14 +1076,14 @@ const ChairManagement = () => {
         {/* Accept & Assign Modal */}
         {assignModal && (
           <div className="!mt-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl max-w-md w-full shadow-xl">
+            <DialogPanel label={`Accept and assign ${assignModal.full_name}`} onClose={() => setAssignModal(null)} className="bg-white rounded-xl max-w-md w-full shadow-xl">
               <div className="p-6">
                 <div className="flex justify-between items-start mb-5">
                   <div>
-                    <h3 className="text-xl font-semibold text-gray-900">Accept &amp; Assign Chair</h3>
+                    <h2 className="text-xl font-semibold text-gray-900">Accept &amp; Assign Chair</h2>
                     <p className="text-sm text-gray-500 mt-0.5">{assignModal.full_name} · {assignModal.email}</p>
                   </div>
-                  <button onClick={() => setAssignModal(null)} className="text-gray-400 hover:text-gray-600">
+                  <button onClick={() => setAssignModal(null)} aria-label="Close" className="text-gray-400 hover:text-gray-600">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
@@ -1125,7 +1133,7 @@ const ChairManagement = () => {
                   <button
                     onClick={handleAcceptAndAssign}
                     disabled={assignLoading || !assignCommitteeId}
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center gap-2 text-sm"
+                    className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 disabled:opacity-50 flex items-center gap-2 text-sm"
                   >
                     {assignLoading && <Loader2 className="h-4 w-4 animate-spin" />}
                     <CheckCircle2 className="h-4 w-4" />
@@ -1133,18 +1141,18 @@ const ChairManagement = () => {
                   </button>
                 </div>
               </div>
-            </div>
+            </DialogPanel>
           </div>
         )}
 
         {/* Edit Chair Modal */}
         {showEditModal && (
           <div className="!mt-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-md w-full">
+            <DialogPanel label="Edit chair" onClose={() => setShowEditModal(false)} className="bg-white rounded-lg max-w-md w-full">
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
-                  <h3 className="text-xl font-semibold">Edit Chair</h3>
-                  <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600">
+                  <h2 className="text-xl font-semibold">Edit Chair</h2>
+                  <button onClick={() => setShowEditModal(false)} aria-label="Close" className="text-gray-400 hover:text-gray-600">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
@@ -1215,7 +1223,7 @@ const ChairManagement = () => {
                   </div>
                 </form>
               </div>
-            </div>
+            </DialogPanel>
           </div>
         )}
       </div>

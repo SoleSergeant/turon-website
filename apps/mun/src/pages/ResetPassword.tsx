@@ -6,6 +6,8 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { CustomButton } from '../components/ui/custom-button';
 import { useAuth } from '../hooks/useAuth';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
+import { plainError } from '@/lib/plainError';
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -26,13 +28,6 @@ const ResetPassword = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSuccessMessage('');
-
-    if (!email) {
-      setError({
-        message: 'Please enter your email address',
-      });
-      return;
-    }
 
     const result = await resetPassword(email);
 
@@ -76,13 +71,13 @@ const ResetPassword = () => {
                 className="inline-flex items-center gap-2 text-diplomatic-600 hover:text-diplomatic-700 font-medium transition-colors"
               >
                 <ArrowLeft size={18} />
-                Back to Login
+                Back to sign in
               </Link>
             </motion.div>
 
             {/* Header */}
             <motion.div variants={itemVariants} className="text-center mb-8">
-              <h1 className="text-4xl font-bold text-diplomatic-900 mb-2">Reset Password</h1>
+              <h1 className="text-4xl font-bold text-diplomatic-900 mb-2">Reset your password</h1>
               <p className="text-neutral-600">Enter your email to receive a password reset link</p>
             </motion.div>
 
@@ -95,8 +90,8 @@ const ResetPassword = () => {
               >
                 <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
                 <div>
-                  <p className="text-red-800 font-medium">Error</p>
-                  <p className="text-red-700 text-sm">{error.message}</p>
+                  <p className="text-red-800 font-medium">We couldn't send the link</p>
+                  <p className="text-red-700 text-sm">{plainError(error.message)}</p>
                 </div>
               </motion.div>
             )}
@@ -122,11 +117,11 @@ const ResetPassword = () => {
             >
               {!isSubmitted ? (
                 <>
-                  <form onSubmit={handleSubmit} className="space-y-6">
+                  <CheckedForm onSubmit={handleSubmit} className="space-y-6">
                     {/* Email Field */}
                     <div>
                       <label htmlFor="email" className="block text-sm font-medium text-neutral-700 mb-2">
-                        Email Address
+                        Email
                       </label>
                       <div className="relative">
                         <Mail className="absolute left-3 top-3.5 text-diplomatic-500" size={20} />
@@ -142,6 +137,7 @@ const ResetPassword = () => {
                           disabled={isLoading}
                         />
                       </div>
+                      <FieldProblem of="email" />
                       <p className="text-xs text-neutral-500 mt-2">
                         We'll send you a link to reset your password
                       </p>
@@ -155,10 +151,10 @@ const ResetPassword = () => {
                       disabled={isLoading}
                       className="w-full group"
                     >
-                      {isLoading ? 'Sending...' : 'Send Reset Link'}
+                      {isLoading ? 'Sending…' : 'Send reset link'}
                       {!isLoading && <ArrowRight className="transition-transform group-hover:translate-x-1" size={18} />}
                     </CustomButton>
-                  </form>
+                  </CheckedForm>
 
                   {/* Info Box */}
                   <div className="mt-6 p-4 bg-diplomatic-50 border border-diplomatic-200 rounded-lg">
@@ -174,7 +170,7 @@ const ResetPassword = () => {
                       <CheckCircle className="text-green-600" size={32} />
                     </div>
                   </div>
-                  <h2 className="text-2xl font-bold text-diplomatic-900 mb-2">Check Your Email</h2>
+                  <h2 className="text-2xl font-bold text-diplomatic-900 mb-2">Check your email</h2>
                   <p className="text-neutral-600 mb-4">
                     We've sent a password reset link to your email address. The link will expire in 1 hour.
                   </p>

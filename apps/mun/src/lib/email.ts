@@ -102,7 +102,7 @@ export const textToHtml = (text: string) =>
 
 // Decision emails go out from a no-reply address (send-email), so they say where to ask instead.
 const layout = (bodyHtml: string, cta?: { label: string; href: string }, brand?: { name: string; url: string }, noReply = false) => `<!doctype html>
-<html><body style="margin:0;background:#f4f6fb;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1f2937">
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#f4f6fb;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1f2937">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">

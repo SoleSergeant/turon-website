@@ -24,6 +24,7 @@ import { adminPath } from '@/lib/adminPath';
 import { isChairApplication } from '@/lib/applications';
 import { getCurrentSeason, inSeason } from '@/lib/season';
 import DashboardStats, { type DelegateRow, type StatRow } from '@/components/admin/DashboardStats';
+import LoadFailed from '@/components/LoadFailed';
 
 type Role = NonNullable<AdminRole>;
 
@@ -140,10 +141,7 @@ const AdminDashboard = () => {
   return (
     <AdminLayout title="Dashboard">
       {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
-          <h3 className="mb-1 flex items-center gap-2 font-semibold"><AlertCircle className="h-5 w-5" /> Couldn't load the dashboard</h3>
-          <p className="text-sm">{error}</p>
-        </div>
+        <LoadFailed what="the overview" />
       ) : !snap || roleLoading ? (
         <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-panel-600" /></div>
       ) : (
@@ -151,7 +149,7 @@ const AdminDashboard = () => {
           <div>
             <h2 className="text-2xl font-semibold text-gray-900">Welcome{fullName ? `, ${fullName.split(' ')[0]}` : ''}</h2>
             <p className="text-gray-600">
-              {open.length === 0 ? 'Nothing needs your attention right now.' : `${open.length} thing${open.length === 1 ? '' : 's'} need${open.length === 1 ? 's' : ''} attention.`}
+              {open.length === 0 ? (unknown.length ? 'Some of this didn’t load.' : 'Nothing needs your attention right now.') : `${open.length} thing${open.length === 1 ? '' : 's'} need${open.length === 1 ? 's' : ''} attention.`}
             </p>
           </div>
 

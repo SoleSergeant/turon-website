@@ -8,6 +8,7 @@ import { dueText, isLate, latest, manages, PROJECTS, statusText, type MediaTask 
 import { confirmLeave } from '@/hooks/useUnsavedChanges';
 import { useWide } from '@/hooks/usePhone';
 import { useMedia } from './MediaGate';
+import { plainError } from '@/lib/plainError';
 
 export const ui = {
   primary: `inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#013399] px-6 text-base font-semibold text-white transition-colors hover:bg-[#001644] disabled:opacity-60 ${teamFocus}`,
@@ -115,7 +116,7 @@ export function MediaPage({ title, sub, back, bar, narrow, children }: PageProps
 }
 
 export const Spinner = () => <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-[#013399]" aria-label="Loading" /></div>;
-export const Problem = ({ children }: { children: React.ReactNode }) => <p role="alert" className="font-semibold text-[#A3123A]">{children}</p>;
+export const Problem = ({ children }: { children: React.ReactNode }) => <p role="alert" className="font-semibold text-[#A3123A]">{typeof children === 'string' ? plainError(children) : children}</p>;
 export const Note = ({ children }: { children: React.ReactNode }) => <div className="rounded-xl bg-[#FFF1D2] px-3.5 py-3 text-[15px] leading-relaxed">{children}</div>;
 export const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section><h2 className={ui.heading}>{title}</h2>{children}</section>

@@ -9,6 +9,7 @@ import type { Tables } from '@/integrations/supabase/types';
 import { useContent } from '@/content/store';
 import DelegateStatusCard from '@/components/dashboard/DelegateStatusCard';
 import { delegateStatus } from '@/lib/delegateStatus';
+import LoadFailed from '@/components/LoadFailed';
 
 const card = 'desk-section';
 
@@ -19,6 +20,7 @@ export default function MyApplication() {
   const [application, setApplication] = useState<Tables<'applications'> | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [savingName, setSavingName] = useState(false);
@@ -74,11 +76,14 @@ export default function MyApplication() {
           .limit(1)
           .maybeSingle();
 
-        if (!error && data) {
+        if (error) throw error;
+        if (data) {
           setApplication(data);
         } else {
           setNotFound(true);
         }
+      } catch {
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -94,6 +99,8 @@ export default function MyApplication() {
       </div>
     );
   }
+
+  if (failed) return <LoadFailed what="your application" />;
 
   if (notFound || !application) {
     return (

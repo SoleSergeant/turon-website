@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Lock, Save, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import LoadFailed from '@/components/LoadFailed';
 
 export const AWARD_DEFS = [
   { key: 'best_delegate', label: 'Best Delegate', color: 'text-desk-gold-ink' },
@@ -28,20 +29,25 @@ export default function ChairAwards() {
   const [countryByApp, setCountryByApp] = useState<Record<string, string>>({});
   const [adminId, setAdminId] = useState<string | null>(null);
   const [loadingData, setLoadingData] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        const { data: admin } = await supabase.from('admin_users').select('id').eq('email', (user?.email || '').toLowerCase()).single();
+        const { data: admin, error: e1 } = await supabase.from('admin_users').select('id').eq('email', (user?.email || '').toLowerCase()).single();
+        if (e1) throw e1;
         setAdminId((admin as any)?.id ?? null);
 
-        const { data: settings } = await supabase.from('award_settings').select('locked').eq('id', 1).single();
+        const { data: settings, error: e2 } = await supabase.from('award_settings').select('locked').eq('id', 1).single();
+        if (e2) throw e2;
         setLocked(!!settings?.locked);
 
         const ids = committees.map((c: any) => c.id);
         if (ids.length) {
-          const { data: awards } = await supabase.from('committee_awards').select('*').in('committee_id', ids);
+          const { data: awards, error: e3 } = await supabase.from('committee_awards').select('*').in('committee_id', ids);
+          // Empty boxes here would let Save wipe the picks already made.
+          if (e3) throw e3;
           const p: Record<string, string> = {};
           (awards || []).forEach((a: any) => { p[`${a.committee_id}:${a.award_type}`] = a.application_id || ''; });
           setPicks(p);
@@ -54,6 +60,8 @@ export default function ChairAwards() {
           (ca || []).forEach((x: any) => { m[x.application_id] = x.country || x.country_name || ''; });
           setCountryByApp(m);
         }
+      } catch {
+        setFailed(true);
       } finally {
         setLoadingData(false);
       }
@@ -105,6 +113,8 @@ export default function ChairAwards() {
     return <div className="flex items-center justify-center min-h-64"><p className="text-desk-muted">Loading…</p></div>;
   }
 
+  if (failed) return <LoadFailed what="the awards" />;
+
   return (
     <motion.div className="space-y-6">
 
@@ -124,7 +134,7 @@ export default function ChairAwards() {
         const dels = delegatesFor(committee.id);
         return (
           <div key={committee.id} className="desk-panel p-6 border border-desk-line">
-            <h3 className="text-lg font-semibold text-desk-ink mb-1">{committee.name}</h3>
+            <h2 className="text-lg font-semibold text-desk-ink mb-1">{committee.name}</h2>
             <p className="text-desk-ink2 text-xs mb-5">{dels.length} delegate{dels.length === 1 ? '' : 's'}</p>
 
             <div className="space-y-4">

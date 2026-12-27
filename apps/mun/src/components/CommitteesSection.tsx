@@ -6,11 +6,12 @@ import { motion, type Variants } from 'framer-motion';
 import { CustomButton } from './ui/custom-button';
 import { useCommittees } from '../hooks/useCommittees';
 import { useContent, useFill, rich } from '@/content/store';
+import LoadFailed from '@/components/LoadFailed';
 
 
 export default function CommitteesSection() {
   const text = useContent('home_sections');
-  const { committees } = useCommittees();
+  const { committees, loading, failed, refresh } = useCommittees();
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
     visible: {
@@ -30,6 +31,8 @@ export default function CommitteesSection() {
       transition: { duration: 0.3, ease: "easeOut" }
     }
   };
+
+  if (!loading && !failed && committees.length === 0) return null; // nothing announced yet
 
   return (
     <section className="section bg-white relative overflow-hidden">
@@ -61,7 +64,13 @@ export default function CommitteesSection() {
           </motion.p>
         </motion.div>
         
-        <motion.div
+        {loading && (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4" aria-hidden>
+            {Array.from({ length: 4 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-xl border border-neutral-100 bg-white shadow-elegant" />)}
+          </div>
+        )}
+        {failed && <LoadFailed what="the committees" onRetry={refresh} className="mx-auto max-w-xl" />}
+        {!loading && !failed && <motion.div
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
           variants={containerVariants}
           initial="hidden"
@@ -85,7 +94,7 @@ export default function CommitteesSection() {
               />
             </motion.div>
           ))}
-        </motion.div>
+        </motion.div>}
         
         <motion.div 
           className="text-center mt-10"

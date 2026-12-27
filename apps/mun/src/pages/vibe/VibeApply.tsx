@@ -16,6 +16,7 @@ export default function VibeApply() {
 
   return (
     <div className="flex min-h-screen flex-col bg-vibe-violet-50 font-sans text-vibe-navy-900 antialiased">
+      <a href="#content" className="skip-link">Skip to content</a>
       <Helmet>
         <title>{`Apply · ${v.name}`}</title>
         <meta name="description" content={`Apply to ${v.name}, alone or as a team.`} />
@@ -38,7 +39,7 @@ export default function VibeApply() {
         </div>
       </header>
 
-      <main id="content" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:pt-12">
+      <main id="content" tabIndex={-1} className="mx-auto min-h-[100dvh] w-full max-w-3xl flex-1 outline-none px-4 pb-16 pt-8 sm:pt-12">
         <ProgramApply
           project="vibe"
           name={v.name}

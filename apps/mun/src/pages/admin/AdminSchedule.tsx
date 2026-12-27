@@ -5,6 +5,10 @@ import { PlusCircle, Edit, Trash2, Clock, MapPin, Calendar } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import LoadFailed from '@/components/LoadFailed';
+import { clock, dayText } from '@/lib/tashkentTime';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
+import FormTitle from '@/components/admin/FormTitle';
 
 interface ScheduleEvent {
   id: string;
@@ -35,6 +39,7 @@ const AdminSchedule = () => {
   const [scheduleEvents, setScheduleEvents] = useState<ScheduleEvent[]>([]);
   const [conferenceDate, setConferenceDate] = useState<string>(todayISO());
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
   const [isSubmittingEvent, setIsSubmittingEvent] = useState(false);
   const [isUpdatingDate, setIsUpdatingDate] = useState(false);
@@ -56,6 +61,7 @@ const AdminSchedule = () => {
 
       const sorted = events || [];
       setScheduleEvents(sorted);
+      setFailed(false);
 
       // Derive conference date from the first event, or keep current
       if (sorted.length > 0) {
@@ -63,7 +69,7 @@ const AdminSchedule = () => {
       }
     } catch (error) {
       console.error('Error fetching schedule:', error);
-      toast({ title: 'Could not load schedule', description: error?.message, variant: 'destructive' });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -181,9 +187,7 @@ const AdminSchedule = () => {
   };
 
   const formattedDate = conferenceDate
-    ? new Date(`${conferenceDate}T00:00:00`).toLocaleDateString('en-US', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-      })
+    ? dayText(conferenceDate, { weekday: 'long' })
     : null;
 
   return (
@@ -195,20 +199,20 @@ const AdminSchedule = () => {
       ) : editingEvent ? (
         /* ── Event form ── */
         <div className="bg-white p-6 rounded-lg shadow-sm">
-          <h2 className="text-xl font-semibold mb-1">
+          <FormTitle className="mb-1">
             {editingEvent.id ? 'Edit Event' : 'Add Event'}
-          </h2>
+          </FormTitle>
           {formattedDate && (
             <p className="text-sm text-gray-500 mb-6 flex items-center gap-1.5">
               <Calendar size={14} /> {formattedDate}
             </p>
           )}
 
-          <form onSubmit={handleSubmitEvent} className="space-y-6">
+          <CheckedForm onSubmit={handleSubmitEvent} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Event Title</label>
-                <input
+                <label htmlFor="event-title" className="block text-sm font-medium text-gray-700 mb-1">Event Title</label>
+                <input id="event-title"
                   type="text"
                   name="title"
                   value={editingEvent.title}
@@ -217,11 +221,12 @@ const AdminSchedule = () => {
                   placeholder="e.g. Opening Ceremony"
                   required
                 />
+                <FieldProblem of="event-title" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Event Type</label>
-                <select
+                <label htmlFor="event-event_type" className="block text-sm font-medium text-gray-700 mb-1">Event Type</label>
+                <select id="event-event_type"
                   name="event_type"
                   value={editingEvent.event_type || 'session'}
                   onChange={handleEventChange}
@@ -236,8 +241,8 @@ const AdminSchedule = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
-                <input
+                <label htmlFor="event-start_time" className="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
+                <input id="event-start_time"
                   type="time"
                   name="start_time"
                   value={editingEvent.start_time}
@@ -245,11 +250,12 @@ const AdminSchedule = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-md"
                   required
                 />
+                <FieldProblem of="event-start_time" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">End Time</label>
-                <input
+                <label htmlFor="event-end_time" className="block text-sm font-medium text-gray-700 mb-1">End Time</label>
+                <input id="event-end_time"
                   type="time"
                   name="end_time"
                   value={editingEvent.end_time}
@@ -257,11 +263,12 @@ const AdminSchedule = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-md"
                   required
                 />
+                <FieldProblem of="event-end_time" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
-                <input
+                <label htmlFor="event-location" className="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                <input id="event-location"
                   type="text"
                   name="location"
                   value={editingEvent.location || ''}
@@ -286,8 +293,8 @@ const AdminSchedule = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description (optional)</label>
-              <textarea
+              <label htmlFor="event-description" className="block text-sm font-medium text-gray-700 mb-1">Description (optional)</label>
+              <textarea id="event-description"
                 name="description"
                 value={editingEvent.description || ''}
                 onChange={handleEventChange}
@@ -314,8 +321,10 @@ const AdminSchedule = () => {
                 {isSubmittingEvent ? 'Saving…' : editingEvent.id ? 'Update Event' : 'Add Event'}
               </button>
             </div>
-          </form>
+          </CheckedForm>
         </div>
+      ) : failed ? (
+        <LoadFailed what="the schedule" onRetry={fetchSchedule} />
       ) : (
         /* ── List view ── */
         <>
@@ -377,16 +386,16 @@ const AdminSchedule = () => {
                     <div className="w-28 flex-shrink-0 pt-0.5">
                       <div className="flex items-center gap-1 text-panel-700 font-semibold text-sm">
                         <Clock size={13} />
-                        {event.start_time}
+                        {clock(event.start_time)}
                       </div>
-                      <div className="text-gray-400 text-xs mt-0.5 pl-[17px]">– {event.end_time}</div>
+                      <div className="text-gray-400 text-xs mt-0.5 pl-[17px]">– {clock(event.end_time)}</div>
                     </div>
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h4 className="font-semibold text-gray-900">{event.title}</h4>
+                          <h2 className="font-semibold text-gray-900">{event.title}</h2>
                           {event.location && (
                             <div className="flex items-center gap-1 text-gray-500 text-xs mt-0.5">
                               <MapPin size={11} />

@@ -31,10 +31,10 @@ const cases = [
   ['mun.turon.one', '/', 200, '/index.html', 'app', false],
   ['mun.turon.one', '/register', 200, '/page-meta/mun-register.html', 'app', false],
   ['admin.turon.one', '/research/applications', 200, '/admin-app/index.html', 'app', false],
-  ['admin.turon.one', '/vibe/round', 200, '/admin-app/index.html', 'app', false],
-  ['chair.turon.one', '/dashboard', 200, '/chair-app/index.html', 'app', false],
+  ['admin.turon.one', '/vibe/round', 200, '/page-meta/admin-other.html', 'app', false],
+  ['chair.turon.one', '/dashboard', 200, '/page-meta/chair-other.html', 'app', false],
   ['admin.turon.one', '/', 200, '/admin-app/index.html', 'app', false],
-  ['admin.turon.one', '/app', 200, '/admin-app/index.html', 'app', false],
+  ['admin.turon.one', '/app', 200, '/page-meta/admin-other.html', 'app', false],
   ['admin.turon.one', '/admin.webmanifest', 200, '/admin.webmanifest', null, false],
   ['admin.turon.one', '/icons/admin/icon-512.png', 200, '/icons/admin/icon-512.png', null, false],
   ['admin.turon.one', '/admin-sw.js', 200, '/admin-sw.js', null, false],
@@ -66,7 +66,7 @@ const cases = [
   ['team.turon.one', '/tasks.webmanifest', 200, '/tasks.webmanifest', null, false],
   ['team.turon.one', '/tasks-sw.js', 200, '/tasks-sw.js', null, false],
   ['team.turon.one', '/icons/tasks/icon-180.png', 200, '/icons/tasks/icon-180.png', null, false],
-  ['team.turon.one', '/admin', 200, '/team-app/index.html', 'app', false],
+  ['team.turon.one', '/admin', 200, '/page-meta/team-other.html', 'app', false],
   ['team.turon.one', '/hub/assets/favicon.svg', 200, '/hub/assets/favicon.svg', null, false],
   // Vercel rewrites answer 200; the page carries <meta name="robots" content="noindex">
   ['research.turon.one', '/missing', 200, '/research/404.html', 'strict', false],
@@ -108,9 +108,9 @@ const cases = [
   ['chair.turonmun.com', '/dashboard', 308, 'https://chair.turon.one/dashboard', null, false],
   // Preview deployments keep same-host routing, noindex
   ['turon-website-git-x.vercel.app', '/', 200, '/hub/v/vibe-research/index.html', 'strict', true],
-  ['turon-website-git-x.vercel.app', '/mun', 200, '/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/mun', 200, '/page-meta/mun-other.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/mun/register', 200, '/page-meta/mun-register.html', 'app', true],
-  ['turon-website-git-x.vercel.app', '/mun/auth/callback', 200, '/index.html', 'app', true],
+  ['turon-website-git-x.vercel.app', '/mun/auth/callback', 200, '/page-meta/mun-other.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/team', 200, '/team-app/index.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/team/tasks', 200, '/team-app/index.html', 'app', true],
   ['turon-website-git-x.vercel.app', '/team/roles', 200, '/page-meta/team-roles.html', 'app', true],
@@ -184,7 +184,7 @@ const sealedCases = [
   ['', 'mun.turon.one', '/vibe', 200, '/hub/soon.html'],
   ['', 'mun.turon.one', '/research/index.html', 200, '/hub/soon.html'],
   ['', 'team.turon.one', '/research-app/index.html', 200, '/hub/soon.html'],
-  ['', 'admin.turon.one', '/vibe/applications', 200, '/admin-app/index.html'],
+  ['', 'admin.turon.one', '/vibe/applications', 200, '/page-meta/admin-other.html'],
   ['', 'turon-website-git-x.vercel.app', '/research/', 200, '/research/index.html'],
   ['vibe,research', 'vibe.turon.one', '/', 200, '/vibe/index.html'],
   // robots.txt for a sealed project says nothing about it, and there is no sitemap
@@ -246,6 +246,20 @@ test('Debate previews and app manifest carry only Debate branding', async () => 
   assert.equal(JSON.parse(readFileSync(manifest.file, 'utf8')).name, 'Turon Debate');
 });
 
+const pngSize = (b) => { assert.equal(b.toString('ascii', 12, 16), 'IHDR'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+const jpegSize = (b) => {
+  assert.equal(b.readUInt16BE(0), 0xffd8);
+  for (let i = 2; i < b.length; i += 2 + b.readUInt16BE(i + 2)) if ([0xc0, 0xc1, 0xc2].includes(b[i + 1])) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+};
+
+test('a certificate link has its own title, and an unknown address does not claim to be the home page', async () => {
+  for (const [host, title] of [['mun.turon.one', 'Certificate · TuronMUN'], ['debat.turon.one', 'Certificate · Turon Debate'], ['team.turon.one', 'Service record · Turon Team']]) {
+    const read = async (path) => readFileSync((await resolve(host, path)).file, 'utf8');
+    assert.ok((await read('/verify/ABC123')).includes(`property="og:title" content="${title}"`), host);
+    for (const path of ['/verify/ABC123', '/no-such-page']) assert.doesNotMatch(await read(path), /rel="canonical"|property="og:url"/, `${host}${path}`);
+  }
+});
+
 test('all share pages advertise a reachable, versioned 1200×630 image', async () => {
   for (const [key, site] of Object.entries(shareSites)) {
     const imagePaths = new Set();
@@ -255,18 +269,22 @@ test('all share pages advertise a reachable, versioned 1200×630 image', async (
       assert.equal(result.status, 200, location);
       const html = readFileSync(result.file, 'utf8');
       assert.ok(html.includes(`property="og:title" content="${page.shareTitle ?? page.title}"`), location);
-      assert.ok(html.includes(`property="og:url" content="${location}"`), location);
-      assert.ok(html.includes(`rel="canonical" href="${location}"`), location);
+      // A certificate's or record's address is private: no address of its own, and noindex.
+      assert.equal(html.includes(`property="og:url" content="${location}"`), !page.noindex, location);
+      assert.equal(html.includes(`rel="canonical" href="${location}"`), !page.noindex, location);
+      if (page.noindex) assert.match(html, /name="robots" content="noindex"/, location);
       assert.equal(html.match(/property="og:image"/g)?.length, 1, location);
       const image = shareImage(html);
       assert.equal(image.hostname, site.host, location);
       const asset = await resolve(image.hostname, image.pathname);
       assert.equal(asset.status, 200, image.href);
-      const png = readFileSync(asset.file);
-      const hash = createHash('sha256').update(png).digest('hex').slice(0, 12);
-      assert.ok(image.pathname.endsWith(`-${hash}.png`), image.href);
-      assert.equal(png.toString('ascii', 12, 16), 'IHDR');
-      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], image.href);
+      const bytes = readFileSync(asset.file);
+      const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+      const photo = image.pathname.endsWith('.jpg');
+      assert.ok(image.pathname.endsWith(`-${hash}.${photo ? 'jpg' : 'png'}`), image.href);
+      assert.deepEqual(photo ? jpegSize(bytes) : pngSize(bytes), [1200, 630], image.href);
+      // Some chat apps skip big pictures.
+      assert.ok(bytes.length < 300_000, `${image.href}: ${bytes.length} bytes`);
       assert.equal(imagePaths.has(image.pathname), !page.art, location);
       imagePaths.add(image.pathname);
     }

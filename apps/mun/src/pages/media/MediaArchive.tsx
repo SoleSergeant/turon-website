@@ -34,7 +34,7 @@ export default function MediaArchive() {
                     <Link to={`/tasks/${t.id}`} className={`flex flex-col gap-1.5 rounded-[10px] text-[15px] leading-snug ${teamFocus}`}>
                       <Tile task={t} src={thumbs[firstFile(t) ?? '']} large className="h-[190px] w-full lg:h-[230px]" />
                       <strong className="break-words">{t.title}</strong>
-                      <span className="text-sm text-[#42557E]">{latest(t)?.made_by} · {PROJECTS[t.project].name}</span>
+                      <span className="text-sm text-[#42557E]">{[latest(t)?.made_by, PROJECTS[t.project].name].filter(Boolean).join(' · ')}</span>
                     </Link>
                   </li>
                 ))}

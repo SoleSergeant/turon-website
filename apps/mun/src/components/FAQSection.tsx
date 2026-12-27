@@ -36,6 +36,8 @@ export default function FAQSection() {
               <button
                 className="flex justify-between items-center w-full p-4 text-left font-medium bg-transparent hover:bg-white/40 transition-colors"
                 onClick={() => toggleFAQ(index)}
+                aria-expanded={openIndex === index}
+                aria-controls={`faq-${index}`}
               >
                 <span>{item.question}</span>
                 {openIndex === index ? (
@@ -44,13 +46,14 @@ export default function FAQSection() {
                   <ChevronDown className="flex-shrink-0 text-neutral-400" size={20} />
                 )}
               </button>
-              <div 
-                className={`overflow-hidden transition-all duration-300 ${
-                  openIndex === index ? 'max-h-96 animate-accordion-down' : 'max-h-0 animate-accordion-up'
-                }`}
+              <div
+                id={`faq-${index}`}
+                className={`grid transition-all duration-300 ${openIndex === index ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'}`}
               >
+                <div className="min-h-0 overflow-hidden">
                 <div className="p-4 pt-0 bg-white/60 text-neutral-700 border-t border-white/40">
                   {item.answer}
+                </div>
                 </div>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
-import { usePastSeason, photoSrc } from '@/content/seasons';
+import { usePastSeason, photoSrc, photoSet } from '@/content/seasons';
 import PageLayout from '@/components/layout/PageLayout';
 import CallToAction from '@/components/past-conferences/CallToAction';
 import { ArrowLeft, Users, Calendar, MapPin, Award } from 'lucide-react';
@@ -262,6 +262,8 @@ export default function Season5() {
                 >
                   <img
                     src={photoSrc(seasonData.photos[num - 1]?.url)}
+                    srcSet={photoSet(seasonData.photos[num - 1]?.url)}
+                    sizes="(min-width: 1024px) 324px, (min-width: 768px) 50vw, 100vw"
                     alt={`${seasonData.title} highlight ${num}`}
                     className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, Printer } from 'lucide-react';
 import { useContent } from '@/content/store';
 import { type EventData, type Criterion, loadEvent, seatLabel } from '@/lib/debateEvent';
+import { LoadFailedPage } from '@/components/LoadFailed';
 
 const line = 'border-b border-gray-400';
 
@@ -19,8 +20,8 @@ export default function JudgingPrint() {
 
   useEffect(() => { loadEvent().then(setData).catch(() => setError(true)); }, []);
 
-  if (error) return <p className="p-8 text-red-700">Could not load the teams.</p>;
-  if (!data) return <div className="flex justify-center p-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>;
+  if (error) return <LoadFailedPage what="the teams" />;
+  if (!data) return <div className="flex min-h-screen justify-center bg-white p-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>;
 
   const header = (title: string) => (
     <div className="mb-6 flex items-end justify-between border-b-2 border-gray-900 pb-2">
@@ -36,7 +37,7 @@ export default function JudgingPrint() {
   );
 
   return (
-    <div className="min-h-screen bg-white [print-color-adjust:exact]">
+    <main className="min-h-screen bg-white [print-color-adjust:exact]">
     <div className="mx-auto max-w-3xl p-8 text-gray-900 print:max-w-none print:p-0">
       <div className="mb-8 flex items-center justify-between rounded-lg border bg-gray-50 p-4 print:hidden">
         <p className="text-sm text-gray-600">{data.teams.length} team sheet{data.teams.length === 1 ? '' : 's'}{data.pairings.length ? ' + one-on-one page' : ''}. Print one set per paper judge.</p>
@@ -106,7 +107,7 @@ export default function JudgingPrint() {
                       </td>
                     );
                   })}
-                  <td className="border border-gray-400 px-2 text-xs text-gray-400">notes</td>
+                  <td className="border border-gray-400 px-2 text-xs text-gray-600">notes</td>
                 </tr>
               ))}
             </tbody>
@@ -114,6 +115,6 @@ export default function JudgingPrint() {
         </section>
       )}
     </div>
-    </div>
+    </main>
   );
 }

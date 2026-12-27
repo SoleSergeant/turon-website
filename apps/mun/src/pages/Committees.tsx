@@ -8,12 +8,15 @@ import ApplyButton from '@/components/ApplyButton';
 import { useFormSettings } from '@/hooks/useFormSettings';
 import { useCommittees } from '../hooks/useCommittees';
 import { useContent, useFill, rich } from '@/content/store';
+import LoadFailed from '@/components/LoadFailed';
 
 const Committees = () => {
   const text = useContent('pages');
   const fill = useFill();
-  const { committees } = useCommittees();
-  const { isEffectivelyClosed: closed } = useFormSettings('delegate');
+  const { committees, loading, failed, refresh } = useCommittees();
+  const { isEffectivelyClosed, loading: formLoading, failed: formFailed } = useFormSettings('delegate');
+  const unknown = formLoading || formFailed; // say nothing about open or closed until we know
+  const closed = !unknown && isEffectivelyClosed;
   
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -43,7 +46,12 @@ const Committees = () => {
             </motion.div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 mb-16">
-              {committees.map((committee, index) => {
+              {loading && Array.from({ length: 4 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-xl border border-neutral-100 bg-white shadow-elegant" />)}
+              {failed && <LoadFailed what="the committees" onRetry={refresh} className="md:col-span-2" />}
+              {!loading && !failed && committees.length === 0 && (
+                <p className="rounded-xl border border-diplomatic-100 bg-white p-8 text-center text-neutral-600 md:col-span-2">The committees for the next conference will be announced here.</p>
+              )}
+              {!failed && committees.map((committee, index) => {
                 // Map icon based on abbreviation
                 const getIcon = (abbr?: string) => {
                   switch (abbr) {
@@ -83,7 +91,7 @@ const Committees = () => {
             <motion.div
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3, delay: 0.2 }}
-              className="mx-auto max-w-3xl rounded-2xl border border-diplomatic-100 bg-white p-8 text-center"
+              className={`mx-auto max-w-3xl rounded-2xl border border-diplomatic-100 bg-white p-8 text-center ${unknown ? 'invisible' : ''}`}
             >
               <h2 className="text-2xl font-display font-semibold mb-4">{closed ? text.committees_closed_title : text.committees_cta_title}</h2>
               <p className="mb-6 text-neutral-600">

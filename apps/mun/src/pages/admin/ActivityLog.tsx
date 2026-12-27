@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { History, Loader2, Search } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
+import LoadFailed from '@/components/LoadFailed';
+import { tashkentDateTime } from '@/lib/tashkentTime';
 
 interface Entry {
   id: number;
@@ -38,13 +40,13 @@ const ACTION_TONE: Record<string, string> = {
 };
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  tashkentDateTime(iso);
 
 /** Who changed what (SG only). Rows are written by database triggers. */
 const ActivityLog = () => {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [area, setArea] = useState('all');
   const [search, setSearch] = useState('');
   const [hasMore, setHasMore] = useState(false);
@@ -58,8 +60,8 @@ const ActivityLog = () => {
     if (area !== 'all') q = q.eq('entity', area);
     if (append && entries.length > 0) q = q.lt('created_at', entries[entries.length - 1].created_at);
     const { data, error } = await q;
+    setFailed(!!error);
     if (error) {
-      setMissing(true);
       setLoading(false);
       return;
     }
@@ -88,16 +90,15 @@ const ActivityLog = () => {
           <p className="text-gray-600">Status, payment, seat, account and email changes, and who made them.</p>
         </div>
 
-        {missing ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            The activity log isn't set up yet. Run <code className="font-mono">supabase/migrations/038_activity_log_and_email.sql</code> first.
-          </div>
+        {failed ? (
+          <LoadFailed what="the activity log" onRetry={() => load()} />
         ) : (
           <>
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <input aria-label="Search activity"
+                <input
+ aria-label="Search activity"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Search names or changes…"

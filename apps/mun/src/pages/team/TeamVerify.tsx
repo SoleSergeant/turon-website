@@ -9,6 +9,7 @@ import { TEAM_THEME } from '@/components/program/theme';
 import { MemberFrame, MemberSpinner } from '@/components/team/TeamMemberFrame';
 import { RecordQr } from '@/components/team/RecordQr';
 import { useLaunched } from '@/hooks/useLaunch';
+import { CheckedForm, FieldProblem } from '@/components/CheckedForm';
 
 /** The public service record: what the member's link, QR code and letter open. */
 function PublicRecord({ r }: { r: TeamRecord }) {
@@ -85,11 +86,16 @@ export default function TeamVerify() {
           <h1 className={`${TEAM_THEME.heading} text-3xl`}>Check a service record</h1>
           <p className="mt-2 text-[#42557E]">Enter the code from a Turon letter of service, or scan its QR code.</p>
 
-          <form className="mt-6 flex flex-wrap gap-3" onSubmit={e => { e.preventDefault(); const c = input.trim().toUpperCase(); if (c) navigate(`/verify/${encodeURIComponent(c)}`); }}>
+          <CheckedForm
+            className="mt-6 flex flex-wrap gap-3"
+            check={() => ({ code: !input.trim() ? 'Please type the code from the letter.' : input.trim().length < 6 && 'That code is too short.' })}
+            onSubmit={() => navigate(`/verify/${encodeURIComponent(input.trim().toUpperCase())}`)}
+          >
             <label htmlFor="code" className="sr-only">Code</label>
             <input id="code" value={input} onChange={e => setInput(e.target.value)} autoComplete="off" spellCheck={false} placeholder="e.g. 3FA9C21B7D" className={`${TEAM_THEME.input} max-w-xs font-mono uppercase`} />
             <button type="submit" className={TEAM_THEME.primary}>Check</button>
-          </form>
+          <div className="basis-full"><FieldProblem of="code" /></div>
+          </CheckedForm>
 
           <div className="mt-8" aria-live="polite">
             {!clean ? null : clean.length < 6 ? (

@@ -19,6 +19,7 @@ import { extraAnswers } from '@/lib/applicationNotes';
 import { CONSENT_PROBLEM, consentMissing, consentNote } from '@/lib/consent';
 import { useContent, useFill, rich } from '@/content/store';
 import { getCurrentSeason, inSeason } from '@/lib/season';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 const TOTAL_STEPS = 3;
 const STEP_SUBTITLES: Record<number, string> = {
@@ -209,6 +210,8 @@ export default function VolunteerApplication() {
   return (
     <div className="page-transition-container min-h-screen flex flex-col bg-gradient-to-b from-white to-diplomatic-50">
       <Navbar />
+      {/* The notes stay inside <main>: above it they'd be hidden under the fixed header. */}
+      <main className="flex-grow pt-16 pb-12">
       {deadlineSoon && formSettings?.deadline && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-center gap-2 text-amber-800 text-sm">
           <Clock size={15} />
@@ -220,14 +223,17 @@ export default function VolunteerApplication() {
           <Save size={15} />
           <span>Restored your saved draft from <strong>{tashkentDateTime(restoredAt)}</strong>. You can carry on where you left off.</span>
           <button
-            onClick={() => { if (confirm('Discard the saved draft and start over?')) { clearDraft(); window.location.reload(); } }}
-            className="ml-2 text-emerald-700 underline hover:text-emerald-900 text-xs"
+            onClick={async () => {
+              if (!(await confirmAction('The answers saved in this browser will be deleted.', { title: 'Start over?', confirmLabel: 'Start over', danger: true }))) return;
+              clearDraft();
+              window.location.reload();
+            }}
+            className="ml-2 min-h-[44px] shrink-0 px-2 font-medium text-emerald-800 underline hover:text-emerald-950"
           >
             Start over
           </button>
         </div>
       )}
-      <main className="flex-grow pt-20 pb-12">
         <div className="container max-w-2xl mx-auto px-4">
           {/* Header */}
           <div className="text-center mb-6 mt-6">
@@ -326,7 +332,7 @@ export default function VolunteerApplication() {
                               value={opt}
                               checked={selected}
                               onChange={handleChange}
-                              className="w-4 h-4 text-diplomatic-700 focus:ring-diplomatic-400"
+                              className="w-5 h-5 text-diplomatic-700 focus:ring-diplomatic-400"
                             />
                             <span className="text-sm font-medium capitalize text-diplomatic-900">{opt}</span>
                           </label>
@@ -363,7 +369,7 @@ export default function VolunteerApplication() {
           )}
 
           <p className="text-center text-xs text-neutral-600 mt-4">
-            <Link to="/register" className="hover:text-neutral-600 transition-colors">← Back to Registration</Link>
+            <Link to="/register" className="inline-block py-2 text-sm text-diplomatic-700 underline underline-offset-2">← Back to registration</Link>
           </p>
         </div>
       </main>

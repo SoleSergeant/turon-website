@@ -177,7 +177,7 @@ const seasonFields: Field[] = [
   { key: 'route', label: 'Page address', type: 'text', hint: 'e.g. /seasons/7 — must start with /seasons/' },
   { key: 'id', label: 'Internal ID', type: 'text', hint: 'Unique, no spaces, e.g. season7' },
   { key: 'year', label: 'Year', type: 'text' },
-  { key: 'date', label: 'Date', type: 'text', hint: 'As shown, e.g. March 29, 2026' },
+  { key: 'date', label: 'Date', type: 'text', hint: 'As shown, e.g. 29 March 2026' },
   { key: 'endDate', label: 'End date (optional)', type: 'text' },
   { key: 'location', label: 'Location', type: 'text' },
   { key: 'theme', label: 'Theme', type: 'text' },
@@ -226,7 +226,7 @@ const registration = {
   observer_enabled: true,
   observer_title: 'Observer',
   observer_description: 'Attend the conference as an observer. Watch debates, take notes, and learn from the floor.',
-  observer_url: 'https://forms.gle/95J7rWqQoTEvo2Rr7',
+  observer_url: '', // the card says "Not open yet" until an Owner adds this season's form link
   chair_form_subtitle: '{season}: lead a committee as a chair',
   volunteer_form_subtitle: '{season}: help us run the conference',
   signup_tip: 'With an account you can apply the moment {season} applications open.',
@@ -297,16 +297,6 @@ const certificates = {
   signature_url: '/certificates/signature-president.png',
 };
 
-const extras = {
-  secret_title: 'If you found this, just know…',
-  secret_lines: [
-    "You're one in a million.",
-    "Your smile can change someone's whole day.",
-    "Never forget: you're more special than you think.",
-  ],
-  secret_signoff: 'Love u :)',
-};
-
 // ── Turon Debate (debat.turonmun.com) ─────────────────────────────────
 const debate = {
   name: 'Turon Debate',
@@ -344,7 +334,7 @@ const debate = {
   form_intro: 'Tell us a little about yourself. Fields marked * are required.',
   side_label: 'Which side would you like to be on?',
   side_hint: "We'll try to match your choice, but sides may be reassigned to balance the rounds.",
-  sides: ['Affirmative', 'Opposition', 'Government', 'Parents'],
+  sides: ['Affirmative', 'Opposition'],
   show_side_stats: true,
   // Event day (Admin → Debate day, judges' panel)
   judging_criteria: [
@@ -571,7 +561,7 @@ export const SECTIONS = {
       { key: 'observer_enabled', label: 'Show the Observer card', type: 'boolean' },
       { key: 'observer_title', label: 'Observer card — title', type: 'text' },
       { key: 'observer_description', label: 'Observer card — text', type: 'textarea' },
-      { key: 'observer_url', label: 'Observer form link', type: 'url' },
+      { key: 'observer_url', label: 'Observer form link', type: 'url', hint: 'Until there is a link, the card says "Not open yet".' },
       { key: 'chair_form_subtitle', label: 'Chair form subtitle', type: 'text' },
       { key: 'volunteer_form_subtitle', label: 'Volunteer form subtitle', type: 'text' },
       { key: 'signup_tip', label: 'Sign-up page tip', type: 'textarea' },
@@ -655,16 +645,6 @@ export const SECTIONS = {
       { key: 'signature_url', label: 'Signature image', type: 'image', hint: 'Transparent PNG of the signature. Optional.' },
     ],
   },
-  extras: {
-    key: 'extras', group: 'Site', title: 'Easter egg',
-    description: 'The hidden message (Ctrl + ? or the Konami code).',
-    defaults: extras,
-    fields: [
-      { key: 'secret_title', label: 'Title', type: 'text' },
-      { key: 'secret_lines', label: 'Lines', type: 'strings' },
-      { key: 'secret_signoff', label: 'Sign-off', type: 'text' },
-    ],
-  },
   debate: {
     key: 'debate', group: 'Turon Debate', title: 'Turon Debate',
     description: 'The Turon Debate site (debat.turon.one): video, text, and whether registration is open. Registrations are in Admin → Turon Debate.',
@@ -698,7 +678,7 @@ export const SECTIONS = {
       { key: 'form_intro', label: 'Form — intro', type: 'textarea' },
       { key: 'side_label', label: 'Form — side question', type: 'text' },
       { key: 'side_hint', label: 'Form — side question hint', type: 'text' },
-      { key: 'sides', label: 'Sides to choose from', type: 'strings', hint: "e.g. Affirmative, Opposition, Government, Parents. Leave empty to hide the question. Renaming a side doesn't change answers already given." },
+      { key: 'sides', label: 'Sides to choose from', type: 'strings', hint: "For example Affirmative, Opposition. Leave empty to hide the question. Renaming a side doesn't change answers already given." },
       { key: 'show_side_stats', label: 'Show what share of registrations picked each side', type: 'boolean', hint: 'e.g. "17% of registrations" under each side on the form. Rejected registrations are not counted.' },
       { key: 'rules_label', label: 'Form — rules checkbox', type: 'text' },
       { key: 'judging_criteria', label: 'Judging criteria', type: 'list', itemLabel: 'Criterion', titleKey: 'label', hint: "Used on the judges' score sheets. Renaming a criterion after judging has started drops the points already given for it.", fields: [
