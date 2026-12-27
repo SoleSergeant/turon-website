@@ -2,10 +2,8 @@ import React, { useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { usePastSeason, photoSrc, photoSet } from '@/content/seasons';
 import PageLayout from '@/components/layout/PageLayout';
-import SeasonOverview from '@/components/past-conferences/SeasonOverview';
 import CallToAction from '@/components/past-conferences/CallToAction';
 import { ArrowLeft, Heart, Users, Award, Leaf, Globe as GlobeIcon } from 'lucide-react';
-import ExperienceSection from '@/components/seasons/ExperienceSection';
 import { Link } from 'react-router-dom';
 
 export default function Season2() {
