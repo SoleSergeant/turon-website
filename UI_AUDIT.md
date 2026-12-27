@@ -19,7 +19,7 @@ Every issue in section 3 (H1–H7, M1–M26, L1–L18) has a fix in the code. Th
 **Still needs a person**
 
 - **M24:** the Observer card now says "Not open yet" until an owner adds a new form link in Website text → Registration.
-- **M26:** the Android app needs a new version with the signing key before phones get the fix.
+- **M26:** done. The fix is in Android app 1.0.8, on the download page since 27 December 2026.
 
 The live database was checked (read only): no saved text there overrides the new Observer, debate side or Research email wording.
 
