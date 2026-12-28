@@ -213,6 +213,16 @@ function sharePage(host, pathname, preview) {
   return page && { site, file: `/page-meta/${site}-${page.slug}.html` };
 }
 
+// /about/ -> /about, /index.html -> /, and the preview-style prefix (/mun, /debat/register) comes off.
+// Folders of real files and the sealed projects' paths keep their own rules below.
+function mainAddress(pathname, prefix) {
+  if (/^\/(?:assets|hub|research|vibe)(?:\/|$)/.test(pathname)) return pathname;
+  let path = pathname;
+  if (path === prefix || path.startsWith(`${prefix}/`)) path = path.slice(prefix.length);
+  path = path.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
+  return path || '/';
+}
+
 export default async function middleware(request) {
   const url = new URL(request.url);
   const host = (request.headers.get('host') || '').split(':')[0];
@@ -250,6 +260,11 @@ export default async function middleware(request) {
       return Response.redirect(`https://debat.turon.one${p.slice('/debat'.length) || '/'}${url.search}`, 308);
     }
     if (p === '/team' || p === '/team/') return Response.redirect('https://team.turon.one/', 308);
+  }
+  // One address per page on mun. and debat.: Google lists every second address as a duplicate.
+  if (MUN_HOST.test(host) || DEBATE_HOST.test(host)) {
+    const clean = mainAddress(url.pathname, MUN_HOST.test(host) ? '/mun' : '/debat');
+    if (clean !== url.pathname) return Response.redirect(`https://${host}${clean}${url.search}`, 308);
   }
 
   const seo = SEO_FILE.exec(url.pathname);

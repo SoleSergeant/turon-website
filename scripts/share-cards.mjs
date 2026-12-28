@@ -195,7 +195,9 @@ export function buildShareCards(hubDirectories) {
           ? [...helmetRoutes, 'og:type', 'og:site_name', 'og:image', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']
           : ['debate', 'team'].includes(key) ? helmetRoutes : key === 'research' ? [] : ['description'];
         // A certificate or service record is a private address: no page of its own for search engines.
-        const html = page.noindex ? defaultHtml.replace('</head>', '  <meta name="robots" content="noindex" data-rh="true" />\n</head>') : defaultHtml;
+        // data-rh: the page's own noindex replaces it. 'fixed' pages set none, so theirs has to stay.
+        const robots = `  <meta name="robots" content="noindex"${page.noindex === 'fixed' ? '' : ' data-rh="true"'} />\n</head>`;
+        const html = page.noindex ? defaultHtml.replace('</head>', robots) : defaultHtml;
         writeFileSync(path, headWithCard(html, site, page, page.noindex ? null : canonical, image, managed));
         // Every other address on this host (vercel.json): it must not claim to be the home page.
         if (page.path === '/') writeFileSync(`dist/page-meta/${key}-other.html`, headWithCard(defaultHtml, site, page, null, image, managed));

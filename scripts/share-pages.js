@@ -55,8 +55,10 @@ export const sharePages = {
       shareTitle: 'Debate in Fergana',
     },
     page('/register', 'register', 'Register · Turon Debate', 'Check registration for the next Turon Debate tournament in Fergana.', art(['Tournament', 'registration'], 'Enter the next Fergana tournament')),
-    page('/login', 'login', 'Sign in · Turon Debate', 'Sign in to register or check your Turon Debate registration.'),
-    page('/certificates', 'certificates', 'Certificates · Turon Debate', 'Find certificates issued by Turon Debate.', art(['Participant', 'certificates'], 'Find your tournament certificate')),
+    // Linked from the home page, so noindex (which Google must be able to read) instead of robots.txt.
+    // 'fixed': only a direct visit has it, not /register, which opens the sign-in page in the browser.
+    { ...page('/login', 'login', 'Sign in · Turon Debate', 'Sign in to register or check your Turon Debate registration.'), noindex: 'fixed' },
+    { ...page('/certificates', 'certificates', 'Certificates · Turon Debate', 'Find certificates issued by Turon Debate.', art(['Participant', 'certificates'], 'Find your tournament certificate')), noindex: 'fixed' },
     { ...page('/verify', 'verify', 'Certificate · Turon Debate', 'Open a certificate issued by Turon Debate.'), noindex: true },
   ],
   team: [
