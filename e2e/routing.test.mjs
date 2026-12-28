@@ -74,6 +74,14 @@ const cases = [
   ['mun.turon.one', '/debat', 308, 'https://debat.turon.one/', null, false],
   ['mun.turon.one', '/debat/register?ref=ig', 308, 'https://debat.turon.one/register?ref=ig', null, false],
   ['mun.turon.one', '/team', 308, 'https://team.turon.one/', null, false],
+  // One address per page: the other spellings redirect to it, with the query kept
+  ['mun.turon.one', '/about/', 308, 'https://mun.turon.one/about', null, false],
+  ['mun.turon.one', '/index.html', 308, 'https://mun.turon.one/', null, false],
+  ['mun.turon.one', '/mun/register?ref=ig', 308, 'https://mun.turon.one/register?ref=ig', null, false],
+  ['mun.turon.one', '/?utm_source=ig', 200, '/index.html', 'app', false],
+  ['debat.turon.one', '/debat', 308, 'https://debat.turon.one/', null, false],
+  ['debat.turon.one', '/debat/register/', 308, 'https://debat.turon.one/register', null, false],
+  ['debat.turon.one', '/debate/manifest.webmanifest', 200, '/debate/manifest.webmanifest', null, false],
   // robots.txt + sitemap.xml per site (apps/mun/public/seo/)
   ['turon.one', '/robots.txt', 200, '/hub/robots.txt', 'strict', false],
   ['turon.one', '/sitemap.xml', 200, '/hub/sitemap.xml', 'strict', false],
@@ -145,7 +153,7 @@ for (const [host, path, status, where, csp, noindex] of cases) {
 
 for (const [host, path, title, canonical] of [
   ['mun.turon.one', '/register', 'Register · TuronMUN', 'https://mun.turon.one/register'],
-  ['debat.turon.one', '/register/', 'Register · Turon Debate', 'https://debat.turon.one/register'],
+  ['debat.turon.one', '/register', 'Register · Turon Debate', 'https://debat.turon.one/register'],
   ['team.turon.one', '/roles', 'Roles · Turon Team', 'https://team.turon.one/roles'],
 ]) {
   test(`static share card for ${host}${path}`, async () => {
@@ -258,6 +266,15 @@ test('a certificate link has its own title, and an unknown address does not clai
     assert.ok((await read('/verify/ABC123')).includes(`property="og:title" content="${title}"`), host);
     for (const path of ['/verify/ABC123', '/no-such-page']) assert.doesNotMatch(await read(path), /rel="canonical"|property="og:url"/, `${host}${path}`);
   }
+});
+
+test('Turon Debate sign-in and certificates: noindex that Google can read and the app does not remove', async () => {
+  const robots = readFileSync((await resolve('debat.turon.one', '/robots.txt')).file, 'utf8');
+  for (const path of ['/login', '/certificates']) {
+    assert.doesNotMatch(robots, new RegExp(`Disallow: ${path}`));
+    assert.match(readFileSync((await resolve('debat.turon.one', path)).file, 'utf8'), /<meta name="robots" content="noindex" \/>/);
+  }
+  for (const path of ['/', '/register']) assert.doesNotMatch(readFileSync((await resolve('debat.turon.one', path)).file, 'utf8'), /noindex/);
 });
 
 test('all share pages advertise a reachable, versioned 1200×630 image', async () => {
